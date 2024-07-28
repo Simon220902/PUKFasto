@@ -1,0 +1,13 @@
+fun bool main () =
+    let div_assoc = not ( 800/80/8 == 800/(80/8) ) in
+    let minus_assoc = not (10-10-10 == 10-(10-10)) in
+    let not_or_and_precedence = not (false || not false && false) in
+    let deq_lth_precedence = false == false && false < true in
+    let plus_minus_div_times_precedence = not (4*4-4/4+4 == 4*(4-4)/(4+4)) in
+    let neg_precedence = not (~ 4 + 4 == ~ (4+4)) in
+    write(div_assoc
+          && minus_assoc
+          && not_or_and_precedence
+          && deq_lth_precedence
+          && plus_minus_div_times_precedence
+          && neg_precedence)

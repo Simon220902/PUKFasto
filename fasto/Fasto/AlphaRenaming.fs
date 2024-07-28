@@ -1,0 +1,91 @@
+module AlphaRenaming
+(*
+    This module does alpha renaming on an expression.
+    This is "aggressive" i.e. if a name has already occured we give it a new one.
+*)
+
+open AbSyn
+
+type RenameTab = SymTab.SymTab<string>
+
+(* newName returns a new (unique) name if name already exists in vtable *)
+let newName (name : string) (vtab : RenameTab) =
+  let rec newNameHelper (name : string) (vtab : RenameTab) =
+    match SymTab.lookup name vtab with
+      | Some _ -> newNameHelper (name + "_") vtab // I use "_" instead of "'" as "'" is not accepted by the lexer
+      | None -> name
+  newNameHelper name vtab
+
+
+let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
+  let rename_simple (e : TypedExp) : TypedExp = rename renametab e
+  match e with
+    | Constant _ | StringLit _ | ArrayLit _ | Read _ -> e
+    | Var (name, p) ->
+      match (SymTab.lookup name renametab) with
+        | Some name' -> Var (name', p)
+        | None -> Var (name, p)
+    | Not    (e, p) -> Not ((rename_simple e), p)
+    | Negate (e, p) -> Negate ((rename_simple e), p)
+    | Iota   (e, p) -> Iota ((rename_simple e), p)
+    | Length (e, t, p) -> Length ((rename_simple e), t, p)
+    | Write  (e, t, p) -> Write ((rename_simple e), t, p)
+    | Plus   (e1, e2, p) -> Plus ((rename_simple e1), (rename_simple e2), p)
+    | Minus  (e1, e2, p) -> Minus ((rename_simple e1), (rename_simple e2), p)
+    | Equal  (e1, e2, p) -> Equal ((rename_simple e1), (rename_simple e2), p)
+    | Less   (e1, e2, p) -> Less ((rename_simple e1), (rename_simple e2), p)
+    | Times  (e1, e2, p) -> Times ((rename_simple e1), (rename_simple e2), p)
+    | Divide (e1, e2, p) -> Divide ((rename_simple e1), (rename_simple e2), p)
+    | And    (e1, e2, p) -> And ((rename_simple e1), (rename_simple e2), p)
+    | Or     (e1, e2, p) -> Or ((rename_simple e1), (rename_simple e2), p)
+    | If (cond, e1, e2, p) -> If ((rename_simple cond), (rename_simple e1), (rename_simple e2), p)
+    | Apply (func, elist, p) -> Apply (func, (List.map rename_simple elist), p)
+    | Index (name, e, t, p) ->
+      let (name', renametab') = match (SymTab.lookup name renametab) with
+                                  | Some name' -> (name', renametab)
+                                  | None -> (name, (SymTab.bind name name renametab))
+      Index (name', (rename_simple e), t, p)
+    | Replicate (e1, e2, t, p) -> Replicate ((rename_simple e1), (rename_simple e2), t, p)
+    | Map (fun_arg, e, t1, t2, p) ->
+      let fun_arg' = renameFunArg renametab fun_arg
+      Map (fun_arg', (rename_simple e), t1, t2, p)
+    | Filter (fun_arg, e, t, p) ->
+      let fun_arg' = renameFunArg renametab fun_arg
+      Filter (fun_arg', (rename_simple e), t, p)
+    | Reduce (fun_arg, e1, e2, t, p) ->
+      let fun_arg' = renameFunArg renametab fun_arg
+      Reduce (fun_arg', (rename_simple e1), (rename_simple e2), t, p)
+    | Scan (fun_arg, e1, e2, t, p) ->
+      let fun_arg' = renameFunArg renametab fun_arg
+      Scan (fun_arg', (rename_simple e1), (rename_simple e2), t, p)
+    | Let (dec, body, p) ->
+      let (name, e, dec_p) = match dec with Dec (name, e, dec_p) -> (name, e, dec_p)
+      let e' = rename renametab e
+      let (new_name, renametab') = match SymTab.lookup name renametab with
+                                    | Some _ ->
+                                      let new_name = newName name renametab
+                                      let renametab' = (SymTab.bind name new_name renametab) |> // We add name->new_name
+                                                       (if name = new_name then id
+                                        // and new_name->new_name (if name and new_name are different) to the renametab
+                                                        else (SymTab.bind new_name new_name))
+                                      (new_name, renametab') 
+                                    | None -> (name, (SymTab.bind name name renametab))
+      let body' = rename renametab' body
+      Let ((Dec (new_name, e', dec_p)), body', p)
+
+and renameFunArg (renametab : RenameTab) (fun_arg : FunArg<Type>) : FunArg<Type> =
+  match fun_arg with
+    | FunName s -> FunName s
+    | Lambda (t, p_list, e, p) ->
+      let (new_p_list, renametab', e') = List.fold ( fun (new_p_list, renametab', e') param ->
+                                                      let name = match param with Param (name, t) -> name
+                                                      match SymTab.lookup name renametab' with
+                                                        | Some _ ->
+                                                          let new_name = newName name renametab'
+                                                          let renametab'' = SymTab.bind name new_name renametab'
+                                                          let e'' = rename renametab'' e'
+                                                          (new_p_list@[Param (new_name, t)], renametab'', e'')
+                                                        | None -> (new_p_list@[param], renametab', e'))
+                                                   ([], renametab, e) p_list
+      let e'' = rename renametab e'
+      Lambda (t, new_p_list, e'', p)

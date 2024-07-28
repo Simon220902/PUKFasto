@@ -1,0 +1,25 @@
+fun int write_int(int x) = write(x)
+fun char write_char(char c) = write(c)
+fun [int] write_int_arr([int] x) = map(write_int, x)
+fun [char] write_char_arr([char] c) = map(write_char, c)
+
+fun [char] main() =
+  let cphinp1_1 = iota(10) in
+  let array_cph1 = [int k-(k/2) | v <- cphinp1_1; int k = v*v] in
+  let output1 = write_int_arr(array_cph1) in
+  let newline1 = write('\n') in
+
+  let cphinp2_1 = map(fn int (int i) => i*i, iota(10)) in
+  let cphinp2_2 = iota(4) in
+  let cphinp2_3 = map(fn int (int i) => i*i*i, iota(2)) in
+  let array_cph2 = [int k*2 | a <- cphinp2_1, b <- cphinp2_2, c <- cphinp2_3; int k = a*a+b*a-a*b*c] in
+  let output2 = write_int_arr(array_cph2) in
+  let newline2 = write('\n') in
+
+  let dif_type_cphinp1 = map(fn char (int i) => chr(i+65), iota(26)) in
+  let dif_type_cphinp2 = map(fn int (int i) => i*(97-65), iota(2)) in
+  let dif_type_array_cph = [char chr(c_val) | base_letter <- dif_type_cphinp1, small_or_upper <- dif_type_cphinp2;
+  int c_val = ord(base_letter)+small_or_upper] in
+  let output3 = write_char_arr(dif_type_array_cph) in
+  let newline3 = write('\n') in
+  output3

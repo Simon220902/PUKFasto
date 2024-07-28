@@ -1,0 +1,9 @@
+fun int write_int(int x) = write(x)
+fun [int] write_int_arr([int] x) = map(write_int, x)
+
+fun [int] main () =
+  let shadowing_chpinp1 = iota(3) in
+  let shadowing_chpinp2 = map(fn int (int i) => i+100, iota(3)) in
+  let shadowing_array_cph = [int i | i <- shadowing_chpinp1, i <- shadowing_chpinp2 ; int i = i] in
+  let output = write_int_arr(shadowing_array_cph) in
+  output
