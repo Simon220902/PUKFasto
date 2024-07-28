@@ -281,6 +281,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
           | IntVal n when n >= 0 ->
             let v = evalExp(ve, vtab, ftab)
             ArrayVal ((List.replicate n v), (Array (valueType v)))
+            //ArrayVal ((List.replicate n v), (valueType v)) // This???
           | IntVal _ -> raise (MyError( "argument n needs to >= 0", pos ))
           | _ -> reportWrongType "argument of \"replicate\"" Int res1 pos
 
