@@ -20,7 +20,11 @@ let newName (name : string) (vtab : RenameTab) =
 let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
   let rename_simple (e : TypedExp) : TypedExp = rename renametab e
   match e with
-    | Constant _ | StringLit _ | ArrayLit _ | Read _ -> e
+    | Constant _ | StringLit _ | Read _ -> e
+    | ArrayLit (e::rst) ->  match (rename_simple (ArrayLit rst)) with
+                            | ArrayLit (newRst) -> ArrayLit ((rename_simple e)::newRst)
+                            |_ ->
+    | ArrayLit (e)      ->  ArrayLit (rename_simple e)
     | Var (name, p) ->
       match (SymTab.lookup name renametab) with
         | Some name' -> Var (name', p)
