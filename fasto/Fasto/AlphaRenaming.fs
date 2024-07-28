@@ -23,7 +23,6 @@ let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
     | Constant _ | StringLit _ | Read _ -> e
     | ArrayLit (e::rst) ->  match (rename_simple (ArrayLit rst)) with
                             | ArrayLit (newRst) -> ArrayLit ((rename_simple e)::newRst)
-                            |_ ->
     | ArrayLit (e)      ->  ArrayLit (rename_simple e)
     | Var (name, p) ->
       match (SymTab.lookup name renametab) with
