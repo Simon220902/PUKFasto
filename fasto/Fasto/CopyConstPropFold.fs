@@ -242,9 +242,10 @@ and copyConstPropFoldFunArg (vtable : VarTable)
 
 let copyConstPropFoldFunDec = function
     | FunDec (fname, rettype, paramls, body, loc) ->
-        let renamed_body = AlphaRenaming.rename (SymTab.empty ()) body
+        let parameterRenameTab : AlphaRenaming.RenameTab = SymTab.fromList (List.map (fun (Param (name, _)) -> (name, name)) paramls)
+        let renamed_body = AlphaRenaming.rename parameterRenameTab body
         let body' = copyConstPropFoldExp (SymTab.empty ()) renamed_body
         FunDec (fname, rettype, paramls, body', loc)
 
-let optimiseProgram (prog : TypedProg) =
+let optimiseProgram (prog : TypedProg) = 
     List.map copyConstPropFoldFunDec prog

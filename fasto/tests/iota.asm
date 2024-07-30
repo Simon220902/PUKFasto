@@ -93,8 +93,8 @@ l.nonneg_23_:
 # was:	add	_arr_data_20_, _arr_data_20_, _arr_ind_19_
 	lw	x10, 0(x12)
 # was:	lw	_tmp_18_, 0(_arr_data_20_)
-# 	mv	_let_tmp_17_,_tmp_18_
-# 	mv	x10,_let_tmp_17_
+# 	mv	_let_tmp__17_,_tmp_18_
+# 	mv	x10,_let_tmp__17_
 	jal	p.putint
 # was:	jal	p.putint, x10
 	li	x11, 2
@@ -120,8 +120,8 @@ l.nonneg_30_:
 # was:	add	_arr_data_27_, _arr_data_27_, _arr_ind_26_
 	lw	x10, 0(x12)
 # was:	lw	_tmp_25_, 0(_arr_data_27_)
-# 	mv	_let_tmp_24_,_tmp_25_
-# 	mv	x10,_let_tmp_24_
+# 	mv	_let_tmp___24_,_tmp_25_
+# 	mv	x10,_let_tmp___24_
 	jal	p.putint
 # was:	jal	p.putint, x10
 	li	x11, 3
@@ -147,8 +147,8 @@ l.nonneg_37_:
 # was:	add	_arr_data_34_, _arr_data_34_, _arr_ind_33_
 	lw	x10, 0(x12)
 # was:	lw	_tmp_32_, 0(_arr_data_34_)
-# 	mv	_let_tmp_31_,_tmp_32_
-# 	mv	x10,_let_tmp_31_
+# 	mv	_let_tmp____31_,_tmp_32_
+# 	mv	x10,_let_tmp____31_
 	jal	p.putint
 # was:	jal	p.putint, x10
 	li	x11, 4
@@ -174,8 +174,8 @@ l.nonneg_44_:
 # was:	add	_arr_data_41_, _arr_data_41_, _arr_ind_40_
 	lw	x10, 0(x10)
 # was:	lw	_tmp_39_, 0(_arr_data_41_)
-# 	mv	_let_tmp_38_,_tmp_39_
-# 	mv	x10,_let_tmp_38_
+# 	mv	_let_tmp_____38_,_tmp_39_
+# 	mv	x10,_let_tmp_____38_
 	jal	p.putint
 # was:	jal	p.putint, x10
 	li	x11, 5
@@ -201,8 +201,8 @@ l.nonneg_51_:
 # was:	add	_arr_data_48_, _arr_data_48_, _arr_ind_47_
 	lw	x10, 0(x10)
 # was:	lw	_tmp_46_, 0(_arr_data_48_)
-# 	mv	_let_tmp_45_,_tmp_46_
-# 	mv	x10,_let_tmp_45_
+# 	mv	_let_tmp______45_,_tmp_46_
+# 	mv	x10,_let_tmp______45_
 	jal	p.putint
 # was:	jal	p.putint, x10
 	li	x11, 6
@@ -228,8 +228,8 @@ l.nonneg_58_:
 # was:	add	_arr_data_55_, _arr_data_55_, _arr_ind_54_
 	lw	x10, 0(x10)
 # was:	lw	_tmp_53_, 0(_arr_data_55_)
-# 	mv	_let_tmp_52_,_tmp_53_
-# 	mv	x10,_let_tmp_52_
+# 	mv	_let_tmp_______52_,_tmp_53_
+# 	mv	x10,_let_tmp_______52_
 	jal	p.putint
 # was:	jal	p.putint, x10
 	li	x10, 0

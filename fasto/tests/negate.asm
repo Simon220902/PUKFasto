@@ -3,203 +3,138 @@
 	jal	f.main
 	jal	p.stop
 # User functions
-# Function write_nl
-f.write_nl:
-	sw	x1, -4(x2)
-	sw	x18, -8(x2)
-	addi	x2, x2, -8
-# 	mv	_param_b_1_,x10
-	mv	x18, x10
-# was:	mv	_tmp_4_, _param_b_1_
-# 	mv	_let_res_3_,_tmp_4_
-	la	x10, s.true
-# was:	la	x10, s.true
-	bne	x18, x0, l.wBoolF_5_
-# was:	bne	_let_res_3_, x0, l.wBoolF_5_
-	la	x10, s.false
-# was:	la	x10, s.false
-l.wBoolF_5_:
-	jal	p.putstring
-# was:	jal	p.putstring, x10
-	la	x10, s.X_8_
-# was:	la	_tmp_7_, s.X_8_
-# s.X_8_: string "\n"
-# 	mv	_let_tmp_6_,_tmp_7_
-# 	mv	x10,_tmp_7_
-	jal	p.putstring
-# was:	jal	p.putstring, x10
-	mv	x10, x18
-# was:	mv	_write_nlres_2_, _let_res_3_
-# 	mv	x10,_write_nlres_2_
-	addi	x2, x2, 8
-	lw	x18, -8(x2)
-	lw	x1, -4(x2)
-	jr	x1
 # Function main
 f.main:
 	sw	x1, -4(x2)
+	sw	x21, -20(x2)
 	sw	x20, -16(x2)
 	sw	x19, -12(x2)
 	sw	x18, -8(x2)
-	addi	x2, x2, -16
-	li	x11, 2
-# was:	li	_divide_R_15_, 2
-	bne	x11, x0, l.safe_16_
-# was:	bne	_divide_R_15_, x0, l.safe_16_
-	li	x10, 7
-# was:	li	x10, 7
-	la	x11, m.DivZero
-# was:	la	x11, m.DivZero
-	j	p.RuntimeError
-l.safe_16_:
-	li	x10, 3
-# was:	li	_divide_L_14_, 3
-	div	x10, x10, x11
-# was:	div	_eq_L_12_, _divide_L_14_, _divide_R_15_
-	li	x12, 1
-# was:	li	_eq_R_13_, 1
+	addi	x2, x2, -20
+	li	x18, 1
+# was:	li	_tmp_3_, 1
+# 	mv	_let_res_2_,_tmp_3_
+	la	x10, s.true
+# was:	la	x10, s.true
+	bne	x18, x0, l.wBoolF_4_
+# was:	bne	_let_res_2_, x0, l.wBoolF_4_
+	la	x10, s.false
+# was:	la	x10, s.false
+l.wBoolF_4_:
+	jal	p.putstring
+# was:	jal	p.putstring, x10
+	la	x10, s.X_7_
+# was:	la	_tmp_6_, s.X_7_
+# s.X_7_: string "\n"
+# 	mv	_let_tmp_5_,_tmp_6_
+# 	mv	x10,_tmp_6_
+	jal	p.putstring
+# was:	jal	p.putstring, x10
+	li	x19, 0
+# was:	li	_tmp_9_, 0
+# 	mv	_let_res__8_,_tmp_9_
+	la	x10, s.true
+# was:	la	x10, s.true
+	bne	x19, x0, l.wBoolF_10_
+# was:	bne	_let_res__8_, x0, l.wBoolF_10_
+	la	x10, s.false
+# was:	la	x10, s.false
+l.wBoolF_10_:
+	jal	p.putstring
+# was:	jal	p.putstring, x10
+	la	x10, s.X_13_
+# was:	la	_tmp_12_, s.X_13_
+# s.X_13_: string "\n"
+# 	mv	_let_tmp__11_,_tmp_12_
+# 	mv	x10,_tmp_12_
+	jal	p.putstring
+# was:	jal	p.putstring, x10
+	li	x20, 0
+# was:	li	_tmp_15_, 0
+# 	mv	_let_res___14_,_tmp_15_
+	la	x10, s.true
+# was:	la	x10, s.true
+	bne	x20, x0, l.wBoolF_16_
+# was:	bne	_let_res___14_, x0, l.wBoolF_16_
+	la	x10, s.false
+# was:	la	x10, s.false
+l.wBoolF_16_:
+	jal	p.putstring
+# was:	jal	p.putstring, x10
+	la	x10, s.X_19_
+# was:	la	_tmp_18_, s.X_19_
+# s.X_19_: string "\n"
+# 	mv	_let_tmp___17_,_tmp_18_
+# 	mv	x10,_tmp_18_
+	jal	p.putstring
+# was:	jal	p.putstring, x10
+	li	x21, 1
+# was:	li	_tmp_21_, 1
+# 	mv	_let_res____20_,_tmp_21_
+	la	x10, s.true
+# was:	la	x10, s.true
+	bne	x21, x0, l.wBoolF_22_
+# was:	bne	_let_res____20_, x0, l.wBoolF_22_
+	la	x10, s.false
+# was:	la	x10, s.false
+l.wBoolF_22_:
+	jal	p.putstring
+# was:	jal	p.putstring, x10
+	la	x10, s.X_25_
+# was:	la	_tmp_24_, s.X_25_
+# s.X_25_: string "\n"
+# 	mv	_let_tmp____23_,_tmp_24_
+# 	mv	x10,_tmp_24_
+	jal	p.putstring
+# was:	jal	p.putstring, x10
+	li	x10, 0
+# was:	li	_let_b_I5_26_, 0
 	li	x11, 0
-# was:	li	_arg_11_, 0
-	bne	x10, x12, l.false_17_
-# was:	bne	_eq_L_12_, _eq_R_13_, l.false_17_
-	li	x11, 1
-# was:	li	_arg_11_, 1
-l.false_17_:
-	mv	x10, x11
-# was:	mv	x10, _arg_11_
-	jal	f.write_nl
-# was:	jal	f.write_nl, x10
-	mv	x20, x10
-# was:	mv	_let_x0_10_, x10
-	li	x10, 2
-# was:	li	_divide_R_23_, 2
-	bne	x10, x0, l.safe_25_
-# was:	bne	_divide_R_23_, x0, l.safe_25_
-	li	x10, 8
-# was:	li	x10, 8
-	la	x11, m.DivZero
-# was:	la	x11, m.DivZero
-	j	p.RuntimeError
-l.safe_25_:
-	li	x11, 3
-# was:	li	_negate_R_24_, 3
-	sub	x11, x0, x11
-# was:	sub	_divide_L_22_, x0, _negate_R_24_
-	div	x10, x11, x10
-# was:	div	_eq_L_20_, _divide_L_22_, _divide_R_23_
-	li	x11, 2
-# was:	li	_negate_R_26_, 2
-	sub	x12, x0, x11
-# was:	sub	_eq_R_21_, x0, _negate_R_26_
-	li	x11, 0
-# was:	li	_arg_19_, 0
-	bne	x10, x12, l.false_27_
-# was:	bne	_eq_L_20_, _eq_R_21_, l.false_27_
-	li	x11, 1
-# was:	li	_arg_19_, 1
-l.false_27_:
-	mv	x10, x11
-# was:	mv	x10, _arg_19_
-	jal	f.write_nl
-# was:	jal	f.write_nl, x10
-	mv	x19, x10
-# was:	mv	_let_x1_18_, x10
-	li	x10, 2
-# was:	li	_negate_R_34_, 2
-	sub	x11, x0, x10
-# was:	sub	_divide_R_33_, x0, _negate_R_34_
-	bne	x11, x0, l.safe_35_
-# was:	bne	_divide_R_33_, x0, l.safe_35_
-	li	x10, 9
-# was:	li	x10, 9
-	la	x11, m.DivZero
-# was:	la	x11, m.DivZero
-	j	p.RuntimeError
-l.safe_35_:
-	li	x10, 3
-# was:	li	_divide_L_32_, 3
-	div	x10, x10, x11
-# was:	div	_eq_L_30_, _divide_L_32_, _divide_R_33_
-	li	x11, 2
-# was:	li	_negate_R_36_, 2
-	sub	x12, x0, x11
-# was:	sub	_eq_R_31_, x0, _negate_R_36_
-	li	x11, 0
-# was:	li	_arg_29_, 0
-	bne	x10, x12, l.false_37_
-# was:	bne	_eq_L_30_, _eq_R_31_, l.false_37_
-	li	x11, 1
-# was:	li	_arg_29_, 1
-l.false_37_:
-	mv	x10, x11
-# was:	mv	x10, _arg_29_
-	jal	f.write_nl
-# was:	jal	f.write_nl, x10
-	mv	x18, x10
-# was:	mv	_let_x2_28_, x10
-	li	x10, 2
-# was:	li	_negate_R_45_, 2
-	sub	x10, x0, x10
-# was:	sub	_divide_R_43_, x0, _negate_R_45_
-	bne	x10, x0, l.safe_46_
-# was:	bne	_divide_R_43_, x0, l.safe_46_
-	li	x10, 10
-# was:	li	x10, 10
-	la	x11, m.DivZero
-# was:	la	x11, m.DivZero
-	j	p.RuntimeError
-l.safe_46_:
-	li	x11, 3
-# was:	li	_negate_R_44_, 3
-	sub	x11, x0, x11
-# was:	sub	_divide_L_42_, x0, _negate_R_44_
-	div	x10, x11, x10
-# was:	div	_eq_L_40_, _divide_L_42_, _divide_R_43_
-	li	x12, 1
-# was:	li	_eq_R_41_, 1
-	li	x11, 0
-# was:	li	_arg_39_, 0
-	bne	x10, x12, l.false_47_
-# was:	bne	_eq_L_40_, _eq_R_41_, l.false_47_
-	li	x11, 1
-# was:	li	_arg_39_, 1
-l.false_47_:
-	mv	x10, x11
-# was:	mv	x10, _arg_39_
-	jal	f.write_nl
-# was:	jal	f.write_nl, x10
-# 	mv	_let_x3_38_,x10
-	li	x11, 0
-# was:	li	_arg_48_, 0
+# was:	li	_and_L_28_, 0
 	li	x12, 0
-# was:	li	_and_L_50_, 0
-	li	x13, 0
-# was:	li	_and_L_52_, 0
-# 	mv	_and_L_54_,_let_x0_10_
-	beq	x20, x0, l.end_and_53_
-# was:	beq	_and_L_54_, x0, l.end_and_53_
-# 	mv	_not_R_55_,_let_x1_18_
-	xori	x13, x19, 1
-# was:	xori	_and_L_52_, _not_R_55_, 1
-l.end_and_53_:
-	beq	x13, x0, l.end_and_51_
-# was:	beq	_and_L_52_, x0, l.end_and_51_
-# 	mv	_not_R_56_,_let_x2_28_
-	xori	x12, x18, 1
-# was:	xori	_and_L_50_, _not_R_56_, 1
-l.end_and_51_:
-	beq	x12, x0, l.end_and_49_
-# was:	beq	_and_L_50_, x0, l.end_and_49_
-	mv	x11, x10
-# was:	mv	_arg_48_, _let_x3_38_
-l.end_and_49_:
-	mv	x10, x11
-# was:	mv	x10, _arg_48_
-	jal	f.write_nl
-# was:	jal	f.write_nl, x10
-# 	mv	_mainres_9_,x10
-# 	mv	x10,_mainres_9_
-	addi	x2, x2, 16
+# was:	li	_and_L_30_, 0
+# 	mv	_and_L_32_,_let_res_2_
+	beq	x18, x0, l.end_and_31_
+# was:	beq	_and_L_32_, x0, l.end_and_31_
+# 	mv	_not_R_33_,_let_res__8_
+	xori	x12, x19, 1
+# was:	xori	_and_L_30_, _not_R_33_, 1
+l.end_and_31_:
+	beq	x12, x0, l.end_and_29_
+# was:	beq	_and_L_30_, x0, l.end_and_29_
+# 	mv	_not_R_34_,_let_res___14_
+	xori	x11, x20, 1
+# was:	xori	_and_L_28_, _not_R_34_, 1
+l.end_and_29_:
+	beq	x11, x0, l.end_and_27_
+# was:	beq	_and_L_28_, x0, l.end_and_27_
+	mv	x10, x21
+# was:	mv	_let_b_I5_26_, _let_res____20_
+l.end_and_27_:
+# 	mv	_tmp_36_,_let_b_I5_26_
+	mv	x18, x10
+# was:	mv	_let_res_____35_, _tmp_36_
+	la	x10, s.true
+# was:	la	x10, s.true
+	bne	x18, x0, l.wBoolF_37_
+# was:	bne	_let_res_____35_, x0, l.wBoolF_37_
+	la	x10, s.false
+# was:	la	x10, s.false
+l.wBoolF_37_:
+	jal	p.putstring
+# was:	jal	p.putstring, x10
+	la	x10, s.X_40_
+# was:	la	_tmp_39_, s.X_40_
+# s.X_40_: string "\n"
+# 	mv	_let_tmp_____38_,_tmp_39_
+# 	mv	x10,_tmp_39_
+	jal	p.putstring
+# was:	jal	p.putstring, x10
+	mv	x10, x18
+# was:	mv	_mainres_1_, _let_res_____35_
+# 	mv	x10,_mainres_1_
+	addi	x2, x2, 20
+	lw	x21, -20(x2)
 	lw	x20, -16(x2)
 	lw	x19, -12(x2)
 	lw	x18, -8(x2)
@@ -287,7 +222,23 @@ m.DivZero:
 	.asciz	"division by zero"
 # String literals (including lengths) from program
 	.align	2
-s.X_8_:
+s.X_40_:
+	.word	1
+	.ascii	"\n"
+	.align	2
+s.X_25_:
+	.word	1
+	.ascii	"\n"
+	.align	2
+s.X_19_:
+	.word	1
+	.ascii	"\n"
+	.align	2
+s.X_13_:
+	.word	1
+	.ascii	"\n"
+	.align	2
+s.X_7_:
 	.word	1
 	.ascii	"\n"
 	.align	2

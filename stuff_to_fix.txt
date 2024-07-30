@@ -5,10 +5,13 @@ FROM MATHIAS GRAAE LARSEN:
 FROM FILINSKI:
 Also, excellent job on both the comprehensions and the renaming!👏
 The latter has a couple of minor bugs, though.
+
 In the example from Figure 6 in the exam text,
 you also need to put the parameter 'a' in the symtab of names to avoid.
 (You may not have noticed this in testing, because when 'f' gets inlined,
 the 'a' becomes just another let-bound variable and thus handled correctly;
 but if you disable inlining, or make f() recursive, the problem shows itself.)
+
+
 And you also need to alpha-rename recursively inside array literals,
 which (despite the name) may actually contain arbitrary expressions.

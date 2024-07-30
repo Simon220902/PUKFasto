@@ -238,11 +238,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "/Users/simonlykkeandersen/Desktop/IPS/Group/fasto/Fasto/Fasto.fsproj",
+      "projectUniqueName": "/Users/simonlykkeandersen/Desktop/PUKFasto/fasto/Fasto/Fasto.fsproj",
       "projectName": "Fasto",
-      "projectPath": "/Users/simonlykkeandersen/Desktop/IPS/Group/fasto/Fasto/Fasto.fsproj",
+      "projectPath": "/Users/simonlykkeandersen/Desktop/PUKFasto/fasto/Fasto/Fasto.fsproj",
       "packagesPath": "/Users/simonlykkeandersen/.nuget/packages/",
-      "outputPath": "/Users/simonlykkeandersen/Desktop/IPS/Group/fasto/Fasto/obj/",
+      "outputPath": "/Users/simonlykkeandersen/Desktop/PUKFasto/fasto/Fasto/obj/",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "/Users/simonlykkeandersen/.nuget/NuGet/NuGet.Config"
