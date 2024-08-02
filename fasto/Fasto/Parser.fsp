@@ -86,7 +86,7 @@ let make_filter last_pos cph_res_id cph_res_type cond_exp final_map =
 
 //information-carrying tokens
 %token <int * Position> NUM
-%token <char * Position> CHARLIT
+%token <char * Position> CHARLIT TYPEVAR
 %token <string * Position> ID STRINGLIT
 //keywords
 %token <Position> BOOL CHAR ELSE FN FUN IF IN INT LET THEN TRUE FALSE
@@ -96,6 +96,7 @@ let make_filter last_pos cph_res_id cph_res_type cond_exp final_map =
 %token <Position> MINUS PLUS DEQ LTH TIMES DIV NEG AND OR NOT
 %token <Position> COMMA SEMICOLON EQ ARROW LPAR RPAR LBRACKET RBRACKET BAR BACKARROW
 %token <Position> LCURLY RCURLY EOF
+%token <Position> TYPE CASE OF UNDERSCORE
 
 %nonassoc ELSE IN
 %left OR
@@ -104,8 +105,11 @@ let make_filter last_pos cph_res_id cph_res_type cond_exp final_map =
 %left DEQ LTH
 %left PLUS MINUS
 %left TIMES DIV
+%right TUPLETYPEMARK
 %nonassoc NEG
 
+
+// WHAT EXACTLY SHOULD THE TYPE DECLARATIONS BE? A separate declaration thing? and how should we implement this in the parser.
 %start Prog
 %type <AbSyn.UntypedProg> Prog
 %type <AbSyn.UntypedFunDec list> FunDecs
@@ -116,7 +120,7 @@ let make_filter last_pos cph_res_id cph_res_type cond_exp final_map =
 %type <AbSyn.UntypedFunArg> FunArg
 %type <AbSyn.UntypedExp> Compreh
 %type <((string * Position) * (string * Position)) list> CphInps
-
+%type <AbSyn.Type list> TupleType
 // TODO: Task 1(b): add any new nonterminals here
 
 %%
@@ -138,6 +142,12 @@ Type :   INT                    { AbSyn.Int }
      |   CHAR                   { AbSyn.Char }
      |   BOOL                   { AbSyn.Bool }
      |   LBRACKET Type RBRACKET { AbSyn.Array $2 }
+     |   TYPEVAR                { AbSyn.TypeVar (fst $1) }
+     |   LPAR TupleType RPAR    { AbSyn.Tuple $2 }
+;
+
+TupleType :   Type TIMES TupleType  { ($1 :: $3) }
+          |   Type TIMES Type       { [$1; $3] }
 ;
 
 Params : Type ID COMMA Params
@@ -197,6 +207,8 @@ Exp : NUM            { Constant (IntVal (fst $1), snd $1) }
     | ID LBRACKET Exp RBRACKET
                      { Index (fst $1, $3, (), $2) }
     | Compreh        { $1 }
+    | LPAR Exp COMMA Exps RPAR
+                     { TupleLit ([$2] @ $4, (), $1) }
 ;
 
 Decs : ID EQ Exp IN Exp         { Let (Dec (fst $1, $3, $2), $5, $2) } // The position is given as where the equal sign is :O (a bit cursed since it is given twice)

@@ -51,6 +51,7 @@ let rec buildFtab (fdecs : UntypedFunDec list) : FunTable =
           (* Report the first occurrence of the name. *)
           raise (MyError ("Already defined function: "+fid, getFunPos ofdecl))
 
+
 (* Check whether a value matches a type. *)
 let rec typeMatch (tpval : Type * Value) : bool =
     match tpval with
@@ -58,7 +59,11 @@ let rec typeMatch (tpval : Type * Value) : bool =
       | ( Bool, BoolVal _) -> true
       | ( Char, CharVal _) -> true
       | ( Array t, ArrayVal (vals, tp) ) ->
-        (t = tp) && (List.map (fun value -> typeMatch (t, value)) vals |> List.fold (&&) true)
+        // (t = tp) && (List.map (fun value -> typeMatch (t, value)) vals |> List.fold (&&) true)
+        List.fold (fun b v -> b && (typeMatch (t, v))) true vals
+      | (Tuple t, TupleVal (vs , tps)) ->
+        List.fold2 (fun b t v -> b || (typeMatch (t, v))) false t vs
+      | (TypeVar _, _) -> true // ??
       | (_, _) -> false
 
 let reportBadType (str : string)
@@ -72,6 +77,36 @@ let reportBadType (str : string)
 let reportWrongType str tp v pos = reportBadType str (ppType tp) v pos
 
 let reportNonArray str v pos = reportBadType str "an array" v pos
+
+let rec containsTypeVar t =
+  match t with 
+    | TypeVar c -> true
+    | Array t_ -> (containsTypeVar t_)
+    | Tuple (t_::ts) -> (containsTypeVar t_) || (containsTypeVar (Tuple ts))
+    | _ -> false
+
+let rec mapTypeVarsToTypes m t vt =
+  match (t, vt) with
+    | (Array t_, Array vt_) ->
+      mapTypeVarsToTypes m t_ vt_
+    | (TypeVar c, _) ->
+      match (Map.tryFind c m) with
+        | Some t_ ->
+          if t_ = vt then
+            m
+          else failwith $"TypeVariable already bounded to type {t_} but also type {vt}"
+        | None ->
+          (Map.add c vt m)
+    | (Tuple t_s, Tuple vt_s) ->
+      List.fold2 (fun m t vt -> mapTypeVarsToTypes m t vt) m t_s vt_s
+    | _ ->
+      if t = vt then m
+      else failwith "No type vars present but types do not match"
+// FunDecs Argumenter har typer (der måske er type variabler)
+// Vi tager reelle argumenter og binder type variabler med typerne af værdierne.
+// Ved return tjekker vi at type variablerne i det stemmer overens med hvad vi forventede ud fra argumenterne.
+let assignTypesToTypeVars (fargs : list<Param>) (args : list<Value>) : Map<char, Type> =
+  List.fold2 (fun m (Param (_, t)) v -> mapTypeVarsToTypes m t (valueType v)) Map.empty fargs args
 
 (* Bind the formal parameters of a function declaration to actual parameters in
    a new vtab. *)
@@ -112,6 +147,11 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
                     | []   -> Int (* Arbitrary *)
                     | v::_ -> valueType v
         ArrayVal (els, elt)
+  // | TupleLit  of Exp<'T> list * 'T * Position
+  | TupleLit (l, t, pos) ->
+        let els = List.map (fun x -> evalExp(x, vtab, ftab)) l
+        let elt = List.map valueType els
+        TupleVal (els, Tuple elt)
   | StringLit(s, pos) ->
         let cvs = List.map (fun c -> CharVal c) (Seq.toList s)
         ArrayVal (cvs, Char)
@@ -404,11 +444,17 @@ and callFunWithVtable (fundec : UntypedFunDec
                     | [v] -> reportWrongType "argument of \"chr\"" Int v pcall
                     | _ -> raise (MyError ("Wrong argument count for \"chr\"", pcall))
       | _ ->
+        let typeVarTable = assignTypesToTypeVars fargs aargs
         let vtab' = SymTab.combine (bindParams fargs aargs fid pdcl pcall) vtab
         let res  = evalExp (body, vtab', ftab)
-        if typeMatch (rtp, res)
-        then res
-        else reportWrongType ("result of function \"" + fid + "\"") rtp res pcall
+        if containsTypeVar rtp then
+          let newTypeVarTable = mapTypeVarsToTypes typeVarTable rtp (valueType res) // This will fail if the type variable in the return type had already been used and bound to another type than what is being returned.
+          res
+        else
+          if typeMatch (rtp, res)
+          then res
+          else reportWrongType ("result of function \"" + fid + "\"") rtp res pcall
+  
 
 (* Interpreter for Fasto programs:
     1. builds the function symbol table,

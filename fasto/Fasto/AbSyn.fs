@@ -70,13 +70,24 @@ type Type =
   | Bool
   | Char
   | Array of Type
+  | TypeVar of char
+  | Tuple of Type list
+//   | Sum of string * (TypeTag list) // TypeTag list has all the different alternatives.
+// and TypeTag =
+//   | TypeTag of string * Type
+//   | Tag of string
 
 type Value =
     IntVal   of int
   | BoolVal  of bool
   | CharVal  of char
-  | ArrayVal of Value list * Type
-    (* Type corresponds to the element-type of the array *)
+  | ArrayVal of Value list * Type     (* Type corresponds to the element-type of the array *)
+  | TupleVal of Value list * Type
+//   | SumVal of TagValue * Type //The type of the sum type.
+// and TagValue =
+//   | JustTag of string
+//   | TagVal of string * Value
+
 
 (* Indentifies value types (for type checking) *)
 let valueType = function
@@ -84,6 +95,7 @@ let valueType = function
   | (BoolVal _)        -> Bool
   | (CharVal _)        -> Char
   | (ArrayVal (_,tp))  -> Array tp
+  | (TupleVal (_,tp))  -> tp
 
 (* pretty printing types *)
 let rec ppType = function
@@ -91,6 +103,9 @@ let rec ppType = function
   | Char     -> "char"
   | Bool     -> "bool"
   | Array tp -> "[" + ppType tp + "]"
+  | Tuple tps -> String.concat "*" (List.map ppType tps)
+  | TypeVar c -> $"'{c}"
+  | _ -> failwith "New types are not implemented yet"
 
 (* Parameter declaration *)
 type Param =
@@ -100,6 +115,7 @@ type Exp<'T> =
     Constant  of Value * Position
   | StringLit of string * Position
   | ArrayLit  of Exp<'T> list * 'T * Position
+  | TupleLit  of Exp<'T> list * 'T * Position
   | Var   of string * Position
   | Plus  of Exp<'T> * Exp<'T> * Position
   | Minus of Exp<'T> * Exp<'T> * Position
@@ -202,6 +218,7 @@ let rec ppVal d = function
   | BoolVal b          -> sprintf "%b" b
   | CharVal c          -> "'" + toCString (string c) + "'"
   | ArrayVal (vals, t) -> "{ " + (String.concat ", " (List.map (ppVal d) vals)) + " }"
+  | TupleVal (vals, t) -> "(" + (String.concat ", " (List.map (ppVal d) vals)) + ")"
 
 let newLine exp = match exp with
                      | Let _ -> ""
@@ -211,6 +228,7 @@ let rec ppExp d = function
   | Constant(v, _)              -> ppVal d v
   | StringLit(s,_)              -> "\"" + toCString s + "\""
   | ArrayLit(es, t, _)          -> "{ " + (String.concat ", " (List.map (ppExp d) es)) + " }"
+  | TupleLit (es, t, _)            -> "( " + (String.concat ", " (List.map (ppExp d) es)) + " )"
   | Var (id, _)                 -> id
   | Plus (e1, e2, _)            -> "(" + ppExp d e1 + " + "  + ppExp d e2 + ")"
   | Minus (e1, e2, _)           -> "(" + ppExp d e1 + " - "  + ppExp d e2 + ")"
@@ -287,6 +305,7 @@ let expPos = function
   | Or (_, _, p) -> p
   | Not (_, p) -> p
   | Negate (_, p) -> p
+  | TupleLit (_, _, p) -> p
 
 
 

@@ -1,0 +1,4 @@
+fun ([char]*int*char) id (([char]*int*char) x) = x
+
+fun ([char]*int*char) main () =
+  id(("hello _",2,'c'))
