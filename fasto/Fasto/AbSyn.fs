@@ -70,7 +70,7 @@ type Type =
   | Bool
   | Char
   | Array of Type
-  | TypeVar of char
+  | TypeVar of char // Maybe a properly typed and then a type (with type variables)
   | Tuple of Type list
 //   | Sum of string * (TypeTag list) // TypeTag list has all the different alternatives.
 // and TypeTag =
@@ -103,7 +103,7 @@ let rec ppType = function
   | Char     -> "char"
   | Bool     -> "bool"
   | Array tp -> "[" + ppType tp + "]"
-  | Tuple tps -> String.concat "*" (List.map ppType tps)
+  | Tuple tps -> "(" + String.concat ", " (List.map ppType tps) + ")"
   | TypeVar c -> $"'{c}"
   | _ -> failwith "New types are not implemented yet"
 

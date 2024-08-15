@@ -119,6 +119,7 @@ type nonTerminalId =
     | NONTERM_TupleType
     | NONTERM_Params
     | NONTERM_Exp
+    | NONTERM_TupleLitExps
     | NONTERM_Decs
     | NONTERM_Compreh
     | NONTERM_CphInps

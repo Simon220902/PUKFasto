@@ -71,7 +71,21 @@ let make_filter last_pos cph_res_id cph_res_type cond_exp final_map =
   let lambda_cond = Lambda (Bool, [Param ((fst cph_res_id), cph_res_type)], cond_exp, last_pos)
   Filter (lambda_cond, final_map, (), last_pos)
 
-# 74 "Parser.fs"
+
+let make_tuple_lit exps pos =
+  match exps with
+    | [] -> TupleLit ([], (), pos)
+    | exp::[] -> exp
+    | _ -> TupleLit (exps, (), pos)
+
+let make_tuple_type tps =
+  match tps with
+    | [] -> AbSyn.Tuple []
+    | tp::[] -> tp
+    | _ -> AbSyn.Tuple tps
+
+
+# 88 "Parser.fs"
 // This type is the type of tokens accepted by the parser
 type token = 
   | TYPE of (Position)
@@ -194,6 +208,7 @@ type nonTerminalId =
     | NONTERM_TupleType
     | NONTERM_Params
     | NONTERM_Exp
+    | NONTERM_TupleLitExps
     | NONTERM_Decs
     | NONTERM_Compreh
     | NONTERM_CphInps
@@ -334,9 +349,9 @@ let prodIdxToNonTerminal (prodIdx:int) =
     | 11 -> NONTERM_Type 
     | 12 -> NONTERM_TupleType 
     | 13 -> NONTERM_TupleType 
-    | 14 -> NONTERM_Params 
+    | 14 -> NONTERM_TupleType 
     | 15 -> NONTERM_Params 
-    | 16 -> NONTERM_Exp 
+    | 16 -> NONTERM_Params 
     | 17 -> NONTERM_Exp 
     | 18 -> NONTERM_Exp 
     | 19 -> NONTERM_Exp 
@@ -370,17 +385,21 @@ let prodIdxToNonTerminal (prodIdx:int) =
     | 47 -> NONTERM_Exp 
     | 48 -> NONTERM_Exp 
     | 49 -> NONTERM_Exp 
-    | 50 -> NONTERM_Decs 
-    | 51 -> NONTERM_Decs 
-    | 52 -> NONTERM_Compreh 
-    | 53 -> NONTERM_Compreh 
-    | 54 -> NONTERM_CphInps 
-    | 55 -> NONTERM_CphInps 
-    | 56 -> NONTERM_Exps 
-    | 57 -> NONTERM_Exps 
-    | 58 -> NONTERM_FunArg 
-    | 59 -> NONTERM_FunArg 
-    | 60 -> NONTERM_FunArg 
+    | 50 -> NONTERM_Exp 
+    | 51 -> NONTERM_TupleLitExps 
+    | 52 -> NONTERM_TupleLitExps 
+    | 53 -> NONTERM_TupleLitExps 
+    | 54 -> NONTERM_Decs 
+    | 55 -> NONTERM_Decs 
+    | 56 -> NONTERM_Compreh 
+    | 57 -> NONTERM_Compreh 
+    | 58 -> NONTERM_CphInps 
+    | 59 -> NONTERM_CphInps 
+    | 60 -> NONTERM_Exps 
+    | 61 -> NONTERM_Exps 
+    | 62 -> NONTERM_FunArg 
+    | 63 -> NONTERM_FunArg 
+    | 64 -> NONTERM_FunArg 
     | _ -> failwith "prodIdxToNonTerminal: bad production index"
 
 let _fsyacc_endOfInputTag = 55 
@@ -499,18 +518,18 @@ let _fsyacc_dataOfToken (t:token) =
   | CHARLIT _fsyacc_x -> Microsoft.FSharp.Core.Operators.box _fsyacc_x 
   | TYPEVAR _fsyacc_x -> Microsoft.FSharp.Core.Operators.box _fsyacc_x 
   | NUM _fsyacc_x -> Microsoft.FSharp.Core.Operators.box _fsyacc_x 
-let _fsyacc_gotos = [| 0us;65535us;1us;65535us;0us;1us;2us;65535us;0us;2us;5us;6us;1us;65535us;4us;5us;11us;65535us;4us;7us;9us;31us;20us;21us;24us;27us;29us;28us;33us;31us;96us;97us;149us;150us;153us;154us;168us;169us;170us;31us;2us;65535us;24us;25us;29us;30us;3us;65535us;9us;10us;33us;34us;170us;173us;39us;65535us;12us;13us;15us;16us;39us;73us;76us;42us;77us;43us;78us;44us;79us;45us;80us;46us;81us;47us;82us;48us;83us;49us;84us;50us;85us;51us;88us;52us;89us;53us;90us;54us;91us;73us;100us;55us;103us;56us;106us;57us;111us;58us;116us;59us;117us;60us;120us;61us;121us;62us;126us;63us;131us;64us;132us;65us;134us;66us;138us;67us;141us;73us;145us;68us;146us;69us;150us;70us;156us;71us;158us;72us;165us;73us;172us;74us;175us;75us;2us;65535us;136us;137us;147us;148us;39us;65535us;12us;140us;15us;140us;39us;140us;76us;140us;77us;140us;78us;140us;79us;140us;80us;140us;81us;140us;82us;140us;83us;140us;84us;140us;85us;140us;88us;140us;89us;140us;90us;140us;91us;140us;100us;140us;103us;140us;106us;140us;111us;140us;116us;140us;117us;140us;120us;140us;121us;140us;126us;140us;131us;140us;132us;140us;134us;140us;138us;140us;141us;140us;145us;140us;146us;140us;150us;140us;156us;140us;158us;140us;165us;140us;172us;140us;175us;140us;2us;65535us;151us;152us;163us;164us;4us;65535us;39us;40us;91us;92us;141us;142us;165us;166us;4us;65535us;109us;110us;114us;115us;124us;125us;129us;130us;|]
-let _fsyacc_sparseGotoTableRowOffsets = [|0us;1us;3us;6us;8us;20us;23us;27us;67us;70us;110us;113us;118us;|]
-let _fsyacc_stateToProdIdxsTableElements = [| 1us;0us;1us;0us;1us;1us;1us;1us;2us;2us;3us;2us;2us;3us;1us;2us;2us;4us;5us;2us;4us;5us;2us;4us;5us;1us;4us;1us;4us;1us;4us;9us;4us;21us;22us;23us;24us;26us;27us;28us;29us;1us;5us;1us;5us;9us;5us;21us;22us;23us;24us;26us;27us;28us;29us;1us;6us;1us;7us;1us;8us;1us;9us;1us;9us;1us;9us;1us;10us;1us;11us;1us;11us;1us;11us;2us;12us;13us;3us;12us;13us;13us;2us;12us;13us;1us;12us;2us;14us;15us;2us;14us;15us;1us;14us;1us;14us;1us;16us;1us;17us;4us;18us;34us;35us;47us;1us;19us;1us;20us;1us;20us;1us;20us;9us;21us;21us;22us;23us;24us;26us;27us;28us;29us;9us;21us;22us;22us;23us;24us;26us;27us;28us;29us;9us;21us;22us;23us;23us;24us;26us;27us;28us;29us;9us;21us;22us;23us;24us;24us;26us;27us;28us;29us;9us;21us;22us;23us;24us;25us;26us;27us;28us;29us;9us;21us;22us;23us;24us;26us;26us;27us;28us;29us;9us;21us;22us;23us;24us;26us;27us;27us;28us;29us;9us;21us;22us;23us;24us;26us;27us;28us;28us;29us;9us;21us;22us;23us;24us;26us;27us;28us;29us;29us;9us;21us;22us;23us;24us;26us;27us;28us;29us;30us;9us;21us;22us;23us;24us;26us;27us;28us;29us;33us;9us;21us;22us;23us;24us;26us;27us;28us;29us;33us;9us;21us;22us;23us;24us;26us;27us;28us;29us;33us;9us;21us;22us;23us;24us;26us;27us;28us;29us;37us;9us;21us;22us;23us;24us;26us;27us;28us;29us;38us;9us;21us;22us;23us;24us;26us;27us;28us;29us;39us;9us;21us;22us;23us;24us;26us;27us;28us;29us;40us;9us;21us;22us;23us;24us;26us;27us;28us;29us;41us;9us;21us;22us;23us;24us;26us;27us;28us;29us;41us;9us;21us;22us;23us;24us;26us;27us;28us;29us;42us;9us;21us;22us;23us;24us;26us;27us;28us;29us;42us;9us;21us;22us;23us;24us;26us;27us;28us;29us;43us;9us;21us;22us;23us;24us;26us;27us;28us;29us;44us;9us;21us;22us;23us;24us;26us;27us;28us;29us;44us;10us;21us;22us;23us;24us;26us;27us;28us;29us;45us;49us;9us;21us;22us;23us;24us;26us;27us;28us;29us;47us;10us;21us;22us;23us;24us;26us;27us;28us;29us;50us;51us;9us;21us;22us;23us;24us;26us;27us;28us;29us;50us;10us;21us;22us;23us;24us;26us;27us;28us;29us;52us;53us;10us;21us;22us;23us;24us;26us;27us;28us;29us;52us;53us;9us;21us;22us;23us;24us;26us;27us;28us;29us;53us;10us;21us;22us;23us;24us;26us;27us;28us;29us;56us;57us;9us;21us;22us;23us;24us;26us;27us;28us;29us;59us;9us;21us;22us;23us;24us;26us;27us;28us;29us;60us;1us;21us;1us;22us;1us;23us;1us;24us;1us;25us;1us;26us;1us;27us;1us;28us;1us;29us;1us;30us;1us;31us;1us;32us;1us;33us;1us;33us;1us;33us;2us;34us;35us;1us;34us;1us;34us;1us;35us;1us;36us;1us;36us;1us;36us;1us;36us;1us;37us;1us;37us;1us;37us;1us;38us;1us;38us;1us;38us;1us;39us;1us;39us;1us;39us;1us;40us;1us;40us;1us;40us;1us;40us;1us;40us;1us;41us;1us;41us;1us;41us;1us;41us;1us;41us;1us;41us;1us;42us;1us;42us;1us;42us;1us;42us;1us;43us;1us;43us;1us;43us;1us;43us;1us;43us;1us;44us;1us;44us;1us;44us;1us;44us;1us;44us;1us;44us;2us;45us;49us;1us;45us;1us;46us;1us;46us;1us;47us;1us;47us;1us;48us;1us;49us;1us;49us;1us;49us;2us;50us;51us;2us;50us;51us;1us;50us;1us;51us;1us;51us;2us;52us;53us;2us;52us;53us;2us;52us;53us;2us;52us;53us;2us;52us;53us;2us;52us;53us;2us;52us;53us;2us;52us;53us;1us;52us;1us;53us;1us;53us;2us;54us;55us;2us;54us;55us;2us;54us;55us;1us;54us;1us;54us;1us;56us;1us;56us;1us;58us;2us;59us;60us;2us;59us;60us;2us;59us;60us;1us;59us;1us;59us;1us;60us;1us;60us;1us;60us;|]
-let _fsyacc_stateToProdIdxsTableRowOffsets = [|0us;2us;4us;6us;8us;11us;14us;16us;19us;22us;25us;27us;29us;31us;41us;43us;45us;55us;57us;59us;61us;63us;65us;67us;69us;71us;73us;75us;78us;82us;85us;87us;90us;93us;95us;97us;99us;101us;106us;108us;110us;112us;114us;124us;134us;144us;154us;164us;174us;184us;194us;204us;214us;224us;234us;244us;254us;264us;274us;284us;294us;304us;314us;324us;334us;344us;354us;365us;375us;386us;396us;407us;418us;428us;439us;449us;459us;461us;463us;465us;467us;469us;471us;473us;475us;477us;479us;481us;483us;485us;487us;489us;492us;494us;496us;498us;500us;502us;504us;506us;508us;510us;512us;514us;516us;518us;520us;522us;524us;526us;528us;530us;532us;534us;536us;538us;540us;542us;544us;546us;548us;550us;552us;554us;556us;558us;560us;562us;564us;566us;568us;570us;572us;574us;576us;579us;581us;583us;585us;587us;589us;591us;593us;595us;597us;600us;603us;605us;607us;609us;612us;615us;618us;621us;624us;627us;630us;633us;635us;637us;639us;642us;645us;648us;650us;652us;654us;656us;658us;661us;664us;667us;669us;671us;673us;675us;|]
-let _fsyacc_action_rows = 176
-let _fsyacc_actionTableElements = [|1us;32768us;40us;4us;0us;49152us;1us;32768us;6us;3us;0us;16385us;6us;32768us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;1us;16387us;40us;4us;0us;16386us;1us;32768us;48us;8us;1us;32768us;11us;9us;7us;32768us;11us;24us;12us;14us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;1us;32768us;12us;11us;1us;32768us;9us;12us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;8us;16388us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;1us;32768us;9us;15us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;8us;16389us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;0us;16390us;0us;16391us;0us;16392us;6us;32768us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;1us;32768us;14us;22us;0us;16393us;0us;16394us;6us;32768us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;1us;32768us;12us;26us;0us;16395us;1us;32768us;21us;29us;1us;16397us;21us;29us;6us;32768us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;0us;16396us;1us;32768us;48us;32us;1us;16399us;7us;33us;6us;32768us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;0us;16398us;0us;16400us;0us;16401us;2us;16402us;11us;91us;13us;138us;0us;16403us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;1us;32768us;5us;41us;0us;16404us;2us;16405us;21us;78us;22us;79us;2us;16406us;21us;78us;22us;79us;0us;16407us;0us;16408us;0us;16409us;4us;16410us;17us;77us;18us;76us;21us;78us;22us;79us;4us;16411us;17us;77us;18us;76us;21us;78us;22us;79us;6us;16412us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;7us;16413us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;6us;16414us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;9us;32768us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;45us;89us;9us;32768us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;38us;90us;8us;16417us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;12us;101us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;12us;104us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;12us;107us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;12us;112us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;7us;117us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;12us;118us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;7us;121us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;12us;122us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;12us;127us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;7us;132us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;12us;133us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;10us;32768us;7us;141us;12us;135us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;14us;139us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;10us;32768us;8us;147us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;42us;146us;8us;16434us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;15us;151us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;10us;32768us;8us;158us;14us;157us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;14us;159us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;16441us;7us;165us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;8us;16443us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;8us;16444us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;0us;16415us;0us;16416us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;23us;32768us;4us;39us;11us;134us;12us;94us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;1us;32768us;12us;93us;0us;16418us;0us;16419us;1us;32768us;11us;96us;6us;32768us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;1us;32768us;12us;98us;0us;16420us;1us;32768us;11us;100us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;0us;16421us;1us;32768us;11us;103us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;0us;16422us;1us;32768us;11us;106us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;0us;16423us;1us;32768us;11us;109us;2us;32768us;39us;168us;48us;167us;1us;32768us;7us;111us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;0us;16424us;1us;32768us;11us;114us;2us;32768us;39us;168us;48us;167us;1us;32768us;7us;116us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;0us;16425us;1us;32768us;11us;120us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;0us;16426us;1us;32768us;11us;124us;2us;32768us;39us;168us;48us;167us;1us;32768us;7us;126us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;0us;16427us;1us;32768us;11us;129us;2us;32768us;39us;168us;48us;167us;1us;32768us;7us;131us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;0us;16428us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;0us;16429us;1us;32768us;48us;144us;0us;16430us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;0us;16431us;0us;16432us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;1us;32768us;12us;143us;0us;16433us;1us;32768us;9us;145us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;1us;32768us;48us;144us;0us;16435us;6us;32768us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;1us;32768us;48us;160us;1us;32768us;8us;153us;6us;32768us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;1us;32768us;48us;155us;1us;32768us;9us;156us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;0us;16436us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;0us;16437us;1us;32768us;16us;161us;1us;32768us;48us;162us;1us;16439us;7us;163us;1us;32768us;48us;160us;0us;16438us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;0us;16440us;0us;16442us;6us;32768us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;1us;32768us;11us;170us;7us;32768us;11us;24us;12us;171us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;1us;32768us;10us;172us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;1us;32768us;12us;174us;1us;32768us;10us;175us;22us;32768us;4us;39us;11us;134us;13us;149us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;37us;49us;38us;50us;36us;52us;35us;|]
-let _fsyacc_actionTableRowOffsets = [|0us;2us;3us;5us;6us;13us;15us;16us;18us;20us;28us;30us;32us;55us;64us;66us;89us;98us;99us;100us;101us;108us;110us;111us;112us;119us;121us;122us;124us;126us;133us;134us;136us;138us;145us;146us;147us;148us;151us;152us;175us;177us;178us;181us;184us;185us;186us;187us;192us;197us;204us;212us;219us;229us;239us;248us;258us;268us;278us;288us;298us;308us;318us;328us;338us;348us;358us;369us;379us;390us;399us;409us;420us;430us;440us;449us;458us;481us;504us;527us;550us;573us;596us;619us;642us;665us;688us;689us;690us;713us;736us;759us;783us;785us;786us;787us;789us;796us;798us;799us;801us;824us;825us;827us;850us;851us;853us;876us;877us;879us;882us;884us;907us;908us;910us;913us;915us;938us;961us;962us;964us;987us;1010us;1011us;1013us;1016us;1018us;1041us;1042us;1044us;1047us;1049us;1072us;1095us;1096us;1119us;1120us;1122us;1123us;1146us;1147us;1148us;1171us;1173us;1174us;1176us;1199us;1222us;1224us;1225us;1232us;1255us;1257us;1259us;1266us;1268us;1270us;1293us;1294us;1317us;1318us;1320us;1322us;1324us;1326us;1327us;1350us;1351us;1352us;1359us;1361us;1369us;1371us;1394us;1396us;1398us;|]
-let _fsyacc_reductionSymbolCounts = [|1us;2us;3us;2us;7us;6us;1us;1us;1us;3us;1us;3us;3us;3us;4us;2us;1us;1us;1us;1us;3us;3us;3us;3us;3us;2us;3us;3us;3us;3us;2us;1us;1us;6us;4us;3us;4us;4us;4us;4us;6us;8us;6us;6us;8us;3us;2us;4us;1us;5us;5us;5us;11us;13us;5us;3us;3us;1us;1us;6us;7us;|]
-let _fsyacc_productionToNonTerminalTable = [|0us;1us;2us;2us;3us;3us;4us;4us;4us;4us;4us;4us;5us;5us;6us;6us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;8us;8us;9us;9us;10us;10us;11us;11us;12us;12us;12us;|]
-let _fsyacc_immediateActions = [|65535us;49152us;65535us;16385us;65535us;65535us;16386us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;16390us;16391us;16392us;65535us;65535us;16393us;16394us;65535us;65535us;16395us;65535us;65535us;65535us;16396us;65535us;65535us;65535us;16398us;16400us;16401us;65535us;16403us;65535us;65535us;16404us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;16415us;16416us;65535us;65535us;65535us;65535us;65535us;16418us;16419us;65535us;65535us;65535us;16420us;65535us;65535us;16421us;65535us;65535us;16422us;65535us;65535us;16423us;65535us;65535us;65535us;65535us;16424us;65535us;65535us;65535us;65535us;65535us;16425us;65535us;65535us;65535us;16426us;65535us;65535us;65535us;65535us;16427us;65535us;65535us;65535us;65535us;65535us;16428us;65535us;16429us;65535us;16430us;65535us;16431us;16432us;65535us;65535us;16433us;65535us;65535us;65535us;65535us;16435us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;16436us;65535us;16437us;65535us;65535us;65535us;65535us;16438us;65535us;16440us;16442us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;|]
+let _fsyacc_gotos = [| 0us;65535us;1us;65535us;0us;1us;2us;65535us;0us;2us;5us;6us;1us;65535us;4us;5us;11us;65535us;4us;7us;9us;30us;20us;21us;24us;27us;28us;27us;32us;30us;96us;97us;150us;151us;154us;155us;169us;170us;171us;30us;2us;65535us;24us;25us;28us;29us;3us;65535us;9us;10us;32us;33us;171us;174us;39us;65535us;12us;13us;15us;16us;38us;73us;76us;41us;77us;42us;78us;43us;79us;44us;80us;45us;81us;46us;82us;47us;83us;48us;84us;49us;85us;50us;88us;51us;89us;52us;90us;53us;91us;73us;100us;54us;103us;55us;106us;56us;111us;57us;116us;58us;117us;59us;120us;60us;121us;61us;126us;62us;131us;63us;132us;64us;134us;65us;138us;66us;143us;67us;146us;68us;147us;69us;151us;70us;157us;71us;159us;72us;166us;73us;173us;74us;176us;75us;2us;65535us;134us;141us;143us;144us;2us;65535us;136us;137us;148us;149us;39us;65535us;12us;140us;15us;140us;38us;140us;76us;140us;77us;140us;78us;140us;79us;140us;80us;140us;81us;140us;82us;140us;83us;140us;84us;140us;85us;140us;88us;140us;89us;140us;90us;140us;91us;140us;100us;140us;103us;140us;106us;140us;111us;140us;116us;140us;117us;140us;120us;140us;121us;140us;126us;140us;131us;140us;132us;140us;134us;140us;138us;140us;143us;140us;146us;140us;147us;140us;151us;140us;157us;140us;159us;140us;166us;140us;173us;140us;176us;140us;2us;65535us;152us;153us;164us;165us;3us;65535us;38us;39us;91us;92us;166us;167us;4us;65535us;109us;110us;114us;115us;124us;125us;129us;130us;|]
+let _fsyacc_sparseGotoTableRowOffsets = [|0us;1us;3us;6us;8us;20us;23us;27us;67us;70us;73us;113us;116us;120us;|]
+let _fsyacc_stateToProdIdxsTableElements = [| 1us;0us;1us;0us;1us;1us;1us;1us;2us;2us;3us;2us;2us;3us;1us;2us;2us;4us;5us;2us;4us;5us;2us;4us;5us;1us;4us;1us;4us;1us;4us;9us;4us;22us;23us;24us;25us;27us;28us;29us;30us;1us;5us;1us;5us;9us;5us;22us;23us;24us;25us;27us;28us;29us;30us;1us;6us;1us;7us;1us;8us;1us;9us;1us;9us;1us;9us;1us;10us;1us;11us;1us;11us;1us;11us;2us;12us;13us;1us;12us;1us;12us;2us;15us;16us;2us;15us;16us;1us;15us;1us;15us;1us;17us;1us;18us;4us;19us;35us;36us;48us;1us;20us;1us;21us;1us;21us;1us;21us;9us;22us;22us;23us;24us;25us;27us;28us;29us;30us;9us;22us;23us;23us;24us;25us;27us;28us;29us;30us;9us;22us;23us;24us;24us;25us;27us;28us;29us;30us;9us;22us;23us;24us;25us;25us;27us;28us;29us;30us;9us;22us;23us;24us;25us;26us;27us;28us;29us;30us;9us;22us;23us;24us;25us;27us;27us;28us;29us;30us;9us;22us;23us;24us;25us;27us;28us;28us;29us;30us;9us;22us;23us;24us;25us;27us;28us;29us;29us;30us;9us;22us;23us;24us;25us;27us;28us;29us;30us;30us;9us;22us;23us;24us;25us;27us;28us;29us;30us;31us;9us;22us;23us;24us;25us;27us;28us;29us;30us;34us;9us;22us;23us;24us;25us;27us;28us;29us;30us;34us;9us;22us;23us;24us;25us;27us;28us;29us;30us;34us;9us;22us;23us;24us;25us;27us;28us;29us;30us;38us;9us;22us;23us;24us;25us;27us;28us;29us;30us;39us;9us;22us;23us;24us;25us;27us;28us;29us;30us;40us;9us;22us;23us;24us;25us;27us;28us;29us;30us;41us;9us;22us;23us;24us;25us;27us;28us;29us;30us;42us;9us;22us;23us;24us;25us;27us;28us;29us;30us;42us;9us;22us;23us;24us;25us;27us;28us;29us;30us;43us;9us;22us;23us;24us;25us;27us;28us;29us;30us;43us;9us;22us;23us;24us;25us;27us;28us;29us;30us;44us;9us;22us;23us;24us;25us;27us;28us;29us;30us;45us;9us;22us;23us;24us;25us;27us;28us;29us;30us;45us;11us;22us;23us;24us;25us;27us;28us;29us;30us;46us;51us;52us;9us;22us;23us;24us;25us;27us;28us;29us;30us;48us;10us;22us;23us;24us;25us;27us;28us;29us;30us;51us;52us;10us;22us;23us;24us;25us;27us;28us;29us;30us;54us;55us;9us;22us;23us;24us;25us;27us;28us;29us;30us;54us;10us;22us;23us;24us;25us;27us;28us;29us;30us;56us;57us;10us;22us;23us;24us;25us;27us;28us;29us;30us;56us;57us;9us;22us;23us;24us;25us;27us;28us;29us;30us;57us;10us;22us;23us;24us;25us;27us;28us;29us;30us;60us;61us;9us;22us;23us;24us;25us;27us;28us;29us;30us;63us;9us;22us;23us;24us;25us;27us;28us;29us;30us;64us;1us;22us;1us;23us;1us;24us;1us;25us;1us;26us;1us;27us;1us;28us;1us;29us;1us;30us;1us;31us;1us;32us;1us;33us;1us;34us;1us;34us;1us;34us;2us;35us;36us;1us;35us;1us;35us;1us;36us;1us;37us;1us;37us;1us;37us;1us;37us;1us;38us;1us;38us;1us;38us;1us;39us;1us;39us;1us;39us;1us;40us;1us;40us;1us;40us;1us;41us;1us;41us;1us;41us;1us;41us;1us;41us;1us;42us;1us;42us;1us;42us;1us;42us;1us;42us;1us;42us;1us;43us;1us;43us;1us;43us;1us;43us;1us;44us;1us;44us;1us;44us;1us;44us;1us;44us;1us;45us;1us;45us;1us;45us;1us;45us;1us;45us;1us;45us;2us;46us;50us;1us;46us;1us;47us;1us;47us;1us;48us;1us;48us;1us;49us;1us;50us;1us;50us;1us;51us;1us;51us;2us;54us;55us;2us;54us;55us;1us;54us;1us;55us;1us;55us;2us;56us;57us;2us;56us;57us;2us;56us;57us;2us;56us;57us;2us;56us;57us;2us;56us;57us;2us;56us;57us;2us;56us;57us;1us;56us;1us;57us;1us;57us;2us;58us;59us;2us;58us;59us;2us;58us;59us;1us;58us;1us;58us;1us;60us;1us;60us;1us;62us;2us;63us;64us;2us;63us;64us;2us;63us;64us;1us;63us;1us;63us;1us;64us;1us;64us;1us;64us;|]
+let _fsyacc_stateToProdIdxsTableRowOffsets = [|0us;2us;4us;6us;8us;11us;14us;16us;19us;22us;25us;27us;29us;31us;41us;43us;45us;55us;57us;59us;61us;63us;65us;67us;69us;71us;73us;75us;78us;80us;82us;85us;88us;90us;92us;94us;96us;101us;103us;105us;107us;109us;119us;129us;139us;149us;159us;169us;179us;189us;199us;209us;219us;229us;239us;249us;259us;269us;279us;289us;299us;309us;319us;329us;339us;349us;361us;371us;382us;393us;403us;414us;425us;435us;446us;456us;466us;468us;470us;472us;474us;476us;478us;480us;482us;484us;486us;488us;490us;492us;494us;496us;499us;501us;503us;505us;507us;509us;511us;513us;515us;517us;519us;521us;523us;525us;527us;529us;531us;533us;535us;537us;539us;541us;543us;545us;547us;549us;551us;553us;555us;557us;559us;561us;563us;565us;567us;569us;571us;573us;575us;577us;579us;581us;583us;586us;588us;590us;592us;594us;596us;598us;600us;602us;604us;606us;609us;612us;614us;616us;618us;621us;624us;627us;630us;633us;636us;639us;642us;644us;646us;648us;651us;654us;657us;659us;661us;663us;665us;667us;670us;673us;676us;678us;680us;682us;684us;|]
+let _fsyacc_action_rows = 177
+let _fsyacc_actionTableElements = [|1us;32768us;40us;4us;0us;49152us;1us;32768us;6us;3us;0us;16385us;6us;32768us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;1us;16387us;40us;4us;0us;16386us;1us;32768us;48us;8us;1us;32768us;11us;9us;7us;32768us;11us;24us;12us;14us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;1us;32768us;12us;11us;1us;32768us;9us;12us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;8us;16388us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;1us;32768us;9us;15us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;8us;16389us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;0us;16390us;0us;16391us;0us;16392us;6us;32768us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;1us;32768us;14us;22us;0us;16393us;0us;16394us;6us;16398us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;1us;32768us;12us;26us;0us;16395us;1us;16397us;7us;28us;6us;16398us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;0us;16396us;1us;32768us;48us;31us;1us;16400us;7us;32us;6us;32768us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;0us;16399us;0us;16401us;0us;16402us;2us;16403us;11us;91us;13us;138us;0us;16404us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;1us;32768us;5us;40us;0us;16405us;2us;16406us;21us;78us;22us;79us;2us;16407us;21us;78us;22us;79us;0us;16408us;0us;16409us;0us;16410us;4us;16411us;17us;77us;18us;76us;21us;78us;22us;79us;4us;16412us;17us;77us;18us;76us;21us;78us;22us;79us;6us;16413us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;7us;16414us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;6us;16415us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;9us;32768us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;45us;89us;9us;32768us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;38us;90us;8us;16418us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;12us;101us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;12us;104us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;12us;107us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;12us;112us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;7us;117us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;12us;118us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;7us;121us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;12us;122us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;12us;127us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;7us;132us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;12us;133us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;10us;16436us;7us;143us;12us;135us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;14us;139us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;16436us;7us;143us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;10us;32768us;8us;148us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;42us;147us;8us;16438us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;15us;152us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;10us;32768us;8us;159us;14us;158us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;32768us;14us;160us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;9us;16445us;7us;166us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;8us;16447us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;8us;16448us;17us;77us;18us;76us;19us;81us;20us;82us;21us;78us;22us;79us;24us;83us;25us;84us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;0us;16416us;0us;16417us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;23us;32768us;4us;38us;11us;134us;12us;94us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;1us;32768us;12us;93us;0us;16419us;0us;16420us;1us;32768us;11us;96us;6us;32768us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;1us;32768us;12us;98us;0us;16421us;1us;32768us;11us;100us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;0us;16422us;1us;32768us;11us;103us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;0us;16423us;1us;32768us;11us;106us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;0us;16424us;1us;32768us;11us;109us;2us;32768us;39us;169us;48us;168us;1us;32768us;7us;111us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;0us;16425us;1us;32768us;11us;114us;2us;32768us;39us;169us;48us;168us;1us;32768us;7us;116us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;0us;16426us;1us;32768us;11us;120us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;0us;16427us;1us;32768us;11us;124us;2us;32768us;39us;169us;48us;168us;1us;32768us;7us;126us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;0us;16428us;1us;32768us;11us;129us;2us;32768us;39us;169us;48us;168us;1us;32768us;7us;131us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;0us;16429us;22us;16437us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;0us;16430us;1us;32768us;48us;145us;0us;16431us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;0us;16432us;0us;16433us;1us;32768us;12us;142us;0us;16434us;22us;16437us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;0us;16435us;1us;32768us;9us;146us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;1us;32768us;48us;145us;0us;16439us;6us;32768us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;1us;32768us;48us;161us;1us;32768us;8us;154us;6us;32768us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;1us;32768us;48us;156us;1us;32768us;9us;157us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;0us;16440us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;0us;16441us;1us;32768us;16us;162us;1us;32768us;48us;163us;1us;16443us;7us;164us;1us;32768us;48us;161us;0us;16442us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;0us;16444us;0us;16446us;6us;32768us;11us;24us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;1us;32768us;11us;171us;7us;32768us;11us;24us;12us;172us;13us;20us;36us;19us;37us;18us;43us;17us;51us;23us;1us;32768us;10us;173us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;1us;32768us;12us;175us;1us;32768us;10us;176us;22us;32768us;4us;38us;11us;134us;13us;150us;23us;80us;26us;85us;27us;102us;28us;105us;29us;108us;30us;95us;31us;113us;32us;123us;33us;128us;34us;119us;35us;99us;41us;88us;44us;136us;46us;86us;47us;87us;48us;36us;49us;37us;50us;35us;52us;34us;|]
+let _fsyacc_actionTableRowOffsets = [|0us;2us;3us;5us;6us;13us;15us;16us;18us;20us;28us;30us;32us;55us;64us;66us;89us;98us;99us;100us;101us;108us;110us;111us;112us;119us;121us;122us;124us;131us;132us;134us;136us;143us;144us;145us;146us;149us;150us;173us;175us;176us;179us;182us;183us;184us;185us;190us;195us;202us;210us;217us;227us;237us;246us;256us;266us;276us;286us;296us;306us;316us;326us;336us;346us;356us;367us;377us;387us;398us;407us;417us;428us;438us;448us;457us;466us;489us;512us;535us;558us;581us;604us;627us;650us;673us;696us;697us;698us;721us;744us;767us;791us;793us;794us;795us;797us;804us;806us;807us;809us;832us;833us;835us;858us;859us;861us;884us;885us;887us;890us;892us;915us;916us;918us;921us;923us;946us;969us;970us;972us;995us;1018us;1019us;1021us;1024us;1026us;1049us;1050us;1052us;1055us;1057us;1080us;1103us;1104us;1127us;1128us;1130us;1131us;1154us;1155us;1156us;1158us;1159us;1182us;1183us;1185us;1208us;1231us;1233us;1234us;1241us;1264us;1266us;1268us;1275us;1277us;1279us;1302us;1303us;1326us;1327us;1329us;1331us;1333us;1335us;1336us;1359us;1360us;1361us;1368us;1370us;1378us;1380us;1403us;1405us;1407us;|]
+let _fsyacc_reductionSymbolCounts = [|1us;2us;3us;2us;7us;6us;1us;1us;1us;3us;1us;3us;3us;1us;0us;4us;2us;1us;1us;1us;1us;3us;3us;3us;3us;3us;2us;3us;3us;3us;3us;2us;1us;1us;6us;4us;3us;4us;4us;4us;4us;6us;8us;6us;6us;8us;3us;2us;4us;1us;3us;3us;1us;0us;5us;5us;11us;13us;5us;3us;3us;1us;1us;6us;7us;|]
+let _fsyacc_productionToNonTerminalTable = [|0us;1us;2us;2us;3us;3us;4us;4us;4us;4us;4us;4us;5us;5us;5us;6us;6us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;7us;8us;8us;8us;9us;9us;10us;10us;11us;11us;12us;12us;13us;13us;13us;|]
+let _fsyacc_immediateActions = [|65535us;49152us;65535us;16385us;65535us;65535us;16386us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;16390us;16391us;16392us;65535us;65535us;16393us;16394us;65535us;65535us;16395us;65535us;65535us;16396us;65535us;65535us;65535us;16399us;16401us;16402us;65535us;16404us;65535us;65535us;16405us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;16416us;16417us;65535us;65535us;65535us;65535us;65535us;16419us;16420us;65535us;65535us;65535us;16421us;65535us;65535us;16422us;65535us;65535us;16423us;65535us;65535us;16424us;65535us;65535us;65535us;65535us;16425us;65535us;65535us;65535us;65535us;65535us;16426us;65535us;65535us;65535us;16427us;65535us;65535us;65535us;65535us;16428us;65535us;65535us;65535us;65535us;65535us;16429us;65535us;16430us;65535us;16431us;65535us;16432us;16433us;65535us;16434us;65535us;16435us;65535us;65535us;65535us;65535us;16439us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;16440us;65535us;16441us;65535us;65535us;65535us;65535us;16442us;65535us;16444us;16446us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;|]
 let _fsyacc_reductions = lazy [|
-# 513 "Parser.fs"
+# 532 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.UntypedProg in
             Microsoft.FSharp.Core.Operators.box
@@ -519,19 +538,19 @@ let _fsyacc_reductions = lazy [|
                       raise (FSharp.Text.Parsing.Accept(Microsoft.FSharp.Core.Operators.box _1))
                    )
                  : 'gentype__startProg));
-# 522 "Parser.fs"
+# 541 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.UntypedFunDec list in
             let _2 = parseState.GetInput(2) :?> Position in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 128 "Parser.fsp"
+# 143 "Parser.fsp"
                                                _1 
                    )
-# 128 "Parser.fsp"
+# 143 "Parser.fsp"
                  : AbSyn.UntypedProg));
-# 534 "Parser.fs"
+# 553 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> AbSyn.UntypedFunDec in
@@ -539,24 +558,24 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 131 "Parser.fsp"
+# 146 "Parser.fsp"
                                                  _2 :: _3 
                    )
-# 131 "Parser.fsp"
+# 146 "Parser.fsp"
                  : AbSyn.UntypedFunDec list));
-# 547 "Parser.fs"
+# 566 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> AbSyn.UntypedFunDec in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 132 "Parser.fsp"
+# 147 "Parser.fsp"
                                                  _2 :: [] 
                    )
-# 132 "Parser.fsp"
+# 147 "Parser.fsp"
                  : AbSyn.UntypedFunDec list));
-# 559 "Parser.fs"
+# 578 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.Type in
             let _2 = parseState.GetInput(2) :?> string * Position in
@@ -568,12 +587,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 136 "Parser.fsp"
+# 151 "Parser.fsp"
                                   FunDec (fst _2, _1, _4, _7, snd _2) 
                    )
-# 136 "Parser.fsp"
+# 151 "Parser.fsp"
                  : AbSyn.UntypedFunDec));
-# 576 "Parser.fs"
+# 595 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.Type in
             let _2 = parseState.GetInput(2) :?> string * Position in
@@ -584,45 +603,45 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 138 "Parser.fsp"
+# 153 "Parser.fsp"
                                   FunDec (fst _2, _1, [], _6, snd _2) 
                    )
-# 138 "Parser.fsp"
+# 153 "Parser.fsp"
                  : AbSyn.UntypedFunDec));
-# 592 "Parser.fs"
+# 611 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 141 "Parser.fsp"
+# 156 "Parser.fsp"
                                                        AbSyn.Int 
                    )
-# 141 "Parser.fsp"
+# 156 "Parser.fsp"
                  : AbSyn.Type));
-# 603 "Parser.fs"
+# 622 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 142 "Parser.fsp"
+# 157 "Parser.fsp"
                                                        AbSyn.Char 
                    )
-# 142 "Parser.fsp"
+# 157 "Parser.fsp"
                  : AbSyn.Type));
-# 614 "Parser.fs"
+# 633 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 143 "Parser.fsp"
+# 158 "Parser.fsp"
                                                        AbSyn.Bool 
                    )
-# 143 "Parser.fsp"
+# 158 "Parser.fsp"
                  : AbSyn.Type));
-# 625 "Parser.fs"
+# 644 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> AbSyn.Type in
@@ -630,23 +649,23 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 144 "Parser.fsp"
+# 159 "Parser.fsp"
                                                        AbSyn.Array _2 
                    )
-# 144 "Parser.fsp"
+# 159 "Parser.fsp"
                  : AbSyn.Type));
-# 638 "Parser.fs"
+# 657 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> char * Position in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 145 "Parser.fsp"
+# 160 "Parser.fsp"
                                                        AbSyn.TypeVar (fst _1) 
                    )
-# 145 "Parser.fsp"
+# 160 "Parser.fsp"
                  : AbSyn.Type));
-# 649 "Parser.fs"
+# 668 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> AbSyn.Type list in
@@ -654,12 +673,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 146 "Parser.fsp"
-                                                       AbSyn.Tuple _2 
+# 161 "Parser.fsp"
+                                                       make_tuple_type _2 
                    )
-# 146 "Parser.fsp"
+# 161 "Parser.fsp"
                  : AbSyn.Type));
-# 662 "Parser.fs"
+# 681 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.Type in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -667,25 +686,33 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 149 "Parser.fsp"
+# 164 "Parser.fsp"
                                                            (_1 :: _3) 
                    )
-# 149 "Parser.fsp"
+# 164 "Parser.fsp"
                  : AbSyn.Type list));
-# 675 "Parser.fs"
+# 694 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.Type in
-            let _2 = parseState.GetInput(2) :?> Position in
-            let _3 = parseState.GetInput(3) :?> AbSyn.Type in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 150 "Parser.fsp"
-                                                           [_1; _3] 
+# 165 "Parser.fsp"
+                                                [_1] 
                    )
-# 150 "Parser.fsp"
+# 165 "Parser.fsp"
                  : AbSyn.Type list));
-# 688 "Parser.fs"
+# 705 "Parser.fs"
+        (fun (parseState : FSharp.Text.Parsing.IParseState) ->
+            Microsoft.FSharp.Core.Operators.box
+                (
+                   (
+# 166 "Parser.fsp"
+                                                [] 
+                   )
+# 166 "Parser.fsp"
+                 : AbSyn.Type list));
+# 715 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.Type in
             let _2 = parseState.GetInput(2) :?> string * Position in
@@ -694,68 +721,68 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 154 "Parser.fsp"
+# 170 "Parser.fsp"
                                               Param (fst _2, _1) :: _4 
                    )
-# 154 "Parser.fsp"
+# 170 "Parser.fsp"
                  : 'gentype_Params));
-# 702 "Parser.fs"
+# 729 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.Type in
             let _2 = parseState.GetInput(2) :?> string * Position in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 155 "Parser.fsp"
+# 171 "Parser.fsp"
                                               Param (fst _2, _1) :: [] 
                    )
-# 155 "Parser.fsp"
+# 171 "Parser.fsp"
                  : 'gentype_Params));
-# 714 "Parser.fs"
+# 741 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> int * Position in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 163 "Parser.fsp"
+# 179 "Parser.fsp"
                                             Constant (IntVal (fst _1), snd _1) 
                    )
-# 163 "Parser.fsp"
+# 179 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 725 "Parser.fs"
+# 752 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> char * Position in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 164 "Parser.fsp"
+# 180 "Parser.fsp"
                                             Constant (CharVal (fst _1), snd _1) 
                    )
-# 164 "Parser.fsp"
+# 180 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 736 "Parser.fs"
+# 763 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> string * Position in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 165 "Parser.fsp"
+# 181 "Parser.fsp"
                                             Var _1 
                    )
-# 165 "Parser.fsp"
+# 181 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 747 "Parser.fs"
+# 774 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> string * Position in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 166 "Parser.fsp"
+# 182 "Parser.fsp"
                                             StringLit _1 
                    )
-# 166 "Parser.fsp"
+# 182 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 758 "Parser.fs"
+# 785 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> AbSyn.UntypedExp list in
@@ -763,12 +790,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 168 "Parser.fsp"
+# 184 "Parser.fsp"
                                             ArrayLit (_2, (), _1) 
                    )
-# 168 "Parser.fsp"
+# 184 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 771 "Parser.fs"
+# 798 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.UntypedExp in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -776,12 +803,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 169 "Parser.fsp"
+# 185 "Parser.fsp"
                                             Plus (_1, _3, _2) 
                    )
-# 169 "Parser.fsp"
+# 185 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 784 "Parser.fs"
+# 811 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.UntypedExp in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -789,12 +816,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 170 "Parser.fsp"
+# 186 "Parser.fsp"
                                             Minus(_1, _3, _2) 
                    )
-# 170 "Parser.fsp"
+# 186 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 797 "Parser.fs"
+# 824 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.UntypedExp in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -802,12 +829,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 171 "Parser.fsp"
+# 187 "Parser.fsp"
                                             Times (_1, _3, _2) 
                    )
-# 171 "Parser.fsp"
+# 187 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 810 "Parser.fs"
+# 837 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.UntypedExp in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -815,24 +842,24 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 172 "Parser.fsp"
+# 188 "Parser.fsp"
                                             Divide (_1, _3, _2) 
                    )
-# 172 "Parser.fsp"
+# 188 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 823 "Parser.fs"
+# 850 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> AbSyn.UntypedExp in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 173 "Parser.fsp"
+# 189 "Parser.fsp"
                                             Negate (_2, _1) 
                    )
-# 173 "Parser.fsp"
+# 189 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 835 "Parser.fs"
+# 862 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.UntypedExp in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -840,12 +867,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 174 "Parser.fsp"
+# 190 "Parser.fsp"
                                             Equal(_1, _3, _2) 
                    )
-# 174 "Parser.fsp"
+# 190 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 848 "Parser.fs"
+# 875 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.UntypedExp in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -853,12 +880,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 175 "Parser.fsp"
+# 191 "Parser.fsp"
                                             Less (_1, _3, _2) 
                    )
-# 175 "Parser.fsp"
+# 191 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 861 "Parser.fs"
+# 888 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.UntypedExp in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -866,12 +893,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 176 "Parser.fsp"
+# 192 "Parser.fsp"
                                             And (_1, _3, _2) 
                    )
-# 176 "Parser.fsp"
+# 192 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 874 "Parser.fs"
+# 901 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.UntypedExp in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -879,46 +906,46 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 177 "Parser.fsp"
+# 193 "Parser.fsp"
                                             Or (_1, _3, _2) 
                    )
-# 177 "Parser.fsp"
+# 193 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 887 "Parser.fs"
+# 914 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> AbSyn.UntypedExp in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 178 "Parser.fsp"
+# 194 "Parser.fsp"
                                             Not (_2, _1) 
                    )
-# 178 "Parser.fsp"
+# 194 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 899 "Parser.fs"
+# 926 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 179 "Parser.fsp"
+# 195 "Parser.fsp"
                                             Constant (BoolVal true, _1)
                    )
-# 179 "Parser.fsp"
+# 195 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 910 "Parser.fs"
+# 937 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 180 "Parser.fsp"
+# 196 "Parser.fsp"
                                             Constant (BoolVal false, _1)
                    )
-# 180 "Parser.fsp"
+# 196 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 921 "Parser.fs"
+# 948 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> AbSyn.UntypedExp in
@@ -929,12 +956,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 182 "Parser.fsp"
+# 198 "Parser.fsp"
                                             If (_2, _4, _6, _1) 
                    )
-# 182 "Parser.fsp"
+# 198 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 937 "Parser.fs"
+# 964 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> string * Position in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -943,12 +970,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 184 "Parser.fsp"
+# 200 "Parser.fsp"
                                             Apply (fst _1, _3, snd _1) 
                    )
-# 184 "Parser.fsp"
+# 200 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 951 "Parser.fs"
+# 978 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> string * Position in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -956,12 +983,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 185 "Parser.fsp"
+# 201 "Parser.fsp"
                                             Apply (fst _1, [], snd _1) 
                    )
-# 185 "Parser.fsp"
+# 201 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 964 "Parser.fs"
+# 991 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -970,12 +997,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 187 "Parser.fsp"
+# 203 "Parser.fsp"
                                             Read (_3, _1) 
                    )
-# 187 "Parser.fsp"
+# 203 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 978 "Parser.fs"
+# 1005 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -984,12 +1011,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 189 "Parser.fsp"
+# 205 "Parser.fsp"
                                             Write (_3, (), _1) 
                    )
-# 189 "Parser.fsp"
+# 205 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 992 "Parser.fs"
+# 1019 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -998,12 +1025,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 191 "Parser.fsp"
+# 207 "Parser.fsp"
                                             Iota (_3, _1) 
                    )
-# 191 "Parser.fsp"
+# 207 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 1006 "Parser.fs"
+# 1033 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -1012,12 +1039,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 193 "Parser.fsp"
+# 209 "Parser.fsp"
                                             Length (_3, (), _1) 
                    )
-# 193 "Parser.fsp"
+# 209 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 1020 "Parser.fs"
+# 1047 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -1028,12 +1055,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 195 "Parser.fsp"
+# 211 "Parser.fsp"
                                             Map (_3, _5, (), (), _1) 
                    )
-# 195 "Parser.fsp"
+# 211 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 1036 "Parser.fs"
+# 1063 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -1046,12 +1073,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 197 "Parser.fsp"
+# 213 "Parser.fsp"
                                             Reduce (_3, _5, _7, (), _1) 
                    )
-# 197 "Parser.fsp"
+# 213 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 1054 "Parser.fs"
+# 1081 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -1062,12 +1089,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 199 "Parser.fsp"
+# 215 "Parser.fsp"
                                             Replicate (_3, _5, (), _1) 
                    )
-# 199 "Parser.fsp"
+# 215 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 1070 "Parser.fs"
+# 1097 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -1078,12 +1105,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 201 "Parser.fsp"
+# 217 "Parser.fsp"
                                             Filter (_3, _5, (), _1) 
                    )
-# 201 "Parser.fsp"
+# 217 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 1086 "Parser.fs"
+# 1113 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -1096,12 +1123,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 203 "Parser.fsp"
+# 219 "Parser.fsp"
                                             Scan (_3, _5, _7, (), _1) 
                    )
-# 203 "Parser.fsp"
+# 219 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 1104 "Parser.fs"
+# 1131 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> AbSyn.UntypedExp in
@@ -1109,24 +1136,24 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 204 "Parser.fsp"
+# 220 "Parser.fsp"
                                             _2 
                    )
-# 204 "Parser.fsp"
+# 220 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 1117 "Parser.fs"
+# 1144 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> 'gentype_Decs in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 206 "Parser.fsp"
+# 222 "Parser.fsp"
                                             _2 
                    )
-# 206 "Parser.fsp"
+# 222 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 1129 "Parser.fs"
+# 1156 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> string * Position in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -1135,38 +1162,70 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 208 "Parser.fsp"
+# 224 "Parser.fsp"
                                             Index (fst _1, _3, (), _2) 
                    )
-# 208 "Parser.fsp"
+# 224 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 1143 "Parser.fs"
+# 1170 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.UntypedExp in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 209 "Parser.fsp"
+# 225 "Parser.fsp"
                                             _1 
                    )
-# 209 "Parser.fsp"
+# 225 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 1154 "Parser.fs"
+# 1181 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
-            let _2 = parseState.GetInput(2) :?> AbSyn.UntypedExp in
+            let _2 = parseState.GetInput(2) :?> AbSyn.UntypedExp list in
             let _3 = parseState.GetInput(3) :?> Position in
-            let _4 = parseState.GetInput(4) :?> AbSyn.UntypedExp list in
-            let _5 = parseState.GetInput(5) :?> Position in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 211 "Parser.fsp"
-                                            TupleLit ([_2] @ _4, (), _1) 
+# 227 "Parser.fsp"
+                                            make_tuple_lit _2 _1 
                    )
-# 211 "Parser.fsp"
+# 227 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 1169 "Parser.fs"
+# 1194 "Parser.fs"
+        (fun (parseState : FSharp.Text.Parsing.IParseState) ->
+            let _1 = parseState.GetInput(1) :?> AbSyn.UntypedExp in
+            let _2 = parseState.GetInput(2) :?> Position in
+            let _3 = parseState.GetInput(3) :?> AbSyn.UntypedExp list in
+            Microsoft.FSharp.Core.Operators.box
+                (
+                   (
+# 230 "Parser.fsp"
+                                                             _1 :: _3 
+                   )
+# 230 "Parser.fsp"
+                 : AbSyn.UntypedExp list));
+# 1207 "Parser.fs"
+        (fun (parseState : FSharp.Text.Parsing.IParseState) ->
+            let _1 = parseState.GetInput(1) :?> AbSyn.UntypedExp in
+            Microsoft.FSharp.Core.Operators.box
+                (
+                   (
+# 231 "Parser.fsp"
+                                         [_1]
+                   )
+# 231 "Parser.fsp"
+                 : AbSyn.UntypedExp list));
+# 1218 "Parser.fs"
+        (fun (parseState : FSharp.Text.Parsing.IParseState) ->
+            Microsoft.FSharp.Core.Operators.box
+                (
+                   (
+# 232 "Parser.fsp"
+                                          [] 
+                   )
+# 232 "Parser.fsp"
+                 : AbSyn.UntypedExp list));
+# 1228 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> string * Position in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -1176,12 +1235,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 214 "Parser.fsp"
+# 235 "Parser.fsp"
                                                        Let (Dec (fst _1, _3, _2), _5, _2) 
                    )
-# 214 "Parser.fsp"
+# 235 "Parser.fsp"
                  : 'gentype_Decs));
-# 1184 "Parser.fs"
+# 1243 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> string * Position in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -1191,12 +1250,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 215 "Parser.fsp"
+# 236 "Parser.fsp"
                                                        Let (Dec (fst _1, _3, _2), _5, _2) 
                    )
-# 215 "Parser.fsp"
+# 236 "Parser.fsp"
                  : 'gentype_Decs));
-# 1199 "Parser.fs"
+# 1258 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> AbSyn.Type in
@@ -1212,12 +1271,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 220 "Parser.fsp"
+# 241 "Parser.fsp"
                                             make_final_map _1 _5 _8 _10 _7 _3 _2 
                    )
-# 220 "Parser.fsp"
+# 241 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 1220 "Parser.fs"
+# 1279 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> AbSyn.Type in
@@ -1235,12 +1294,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 222 "Parser.fsp"
+# 243 "Parser.fsp"
                                             make_filter _13 _8 _7 _12 (make_final_map _1 _5 _8 _10 _7 _3 _2)
                    )
-# 222 "Parser.fsp"
+# 243 "Parser.fsp"
                  : AbSyn.UntypedExp));
-# 1243 "Parser.fs"
+# 1302 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> string * Position in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -1250,12 +1309,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 225 "Parser.fsp"
+# 246 "Parser.fsp"
                                                                (_1, _3) :: _5 
                    )
-# 225 "Parser.fsp"
+# 246 "Parser.fsp"
                  : ((string * Position) * (string * Position)) list));
-# 1258 "Parser.fs"
+# 1317 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> string * Position in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -1263,12 +1322,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 226 "Parser.fsp"
+# 247 "Parser.fsp"
                                                  [(_1, _3)] 
                    )
-# 226 "Parser.fsp"
+# 247 "Parser.fsp"
                  : ((string * Position) * (string * Position)) list));
-# 1271 "Parser.fs"
+# 1330 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.UntypedExp in
             let _2 = parseState.GetInput(2) :?> Position in
@@ -1276,34 +1335,34 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 229 "Parser.fsp"
+# 250 "Parser.fsp"
                                              _1 :: _3 
                    )
-# 229 "Parser.fsp"
+# 250 "Parser.fsp"
                  : AbSyn.UntypedExp list));
-# 1284 "Parser.fs"
+# 1343 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> AbSyn.UntypedExp in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 230 "Parser.fsp"
+# 251 "Parser.fsp"
                                              _1 :: [] 
                    )
-# 230 "Parser.fsp"
+# 251 "Parser.fsp"
                  : AbSyn.UntypedExp list));
-# 1295 "Parser.fs"
+# 1354 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> string * Position in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 233 "Parser.fsp"
+# 254 "Parser.fsp"
                                       FunName (fst _1 ) 
                    )
-# 233 "Parser.fsp"
+# 254 "Parser.fsp"
                  : AbSyn.UntypedFunArg));
-# 1306 "Parser.fs"
+# 1365 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> AbSyn.Type in
@@ -1314,12 +1373,12 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 235 "Parser.fsp"
+# 256 "Parser.fsp"
                                       Lambda (_2, [], _6, _1) 
                    )
-# 235 "Parser.fsp"
+# 256 "Parser.fsp"
                  : AbSyn.UntypedFunArg));
-# 1322 "Parser.fs"
+# 1381 "Parser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> Position in
             let _2 = parseState.GetInput(2) :?> AbSyn.Type in
@@ -1331,13 +1390,13 @@ let _fsyacc_reductions = lazy [|
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 237 "Parser.fsp"
+# 258 "Parser.fsp"
                                       Lambda (_2, _4, _7, _1) 
                    )
-# 237 "Parser.fsp"
+# 258 "Parser.fsp"
                  : AbSyn.UntypedFunArg));
 |]
-# 1340 "Parser.fs"
+# 1399 "Parser.fs"
 let tables : FSharp.Text.Parsing.Tables<_> = 
   { reductions = _fsyacc_reductions.Value;
     endOfInputTag = _fsyacc_endOfInputTag;

@@ -1,4 +1,7 @@
-fun ([char]*int*char) id (([char]*int*char) x) = x
+fun ([char],int,char) id (([char],int,char) x) = x
 
-fun ([char]*int*char) main () =
-  id(("hello _",2,'c'))
+fun ([char],int,char) main () =
+  let msg = "hello _" in
+  let num = 2 in
+  let c   = 'c' in
+  id((msg,num,c))

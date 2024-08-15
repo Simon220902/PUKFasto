@@ -11,7 +11,7 @@ We will do this by adding features included in many other strongly-typed functio
 The features to be added will be prototyped in the interpreter before moving on to be implemented one-by-one in the compiler.
 
 The order in which the features will be implemented is first the addition of product types alongside pattern matching on tuples to deconstruct them.
-The second feature to be added can be either sum types or polymorphism.
+The second feature to be added can be either sum types (possibly recursive) or polymorphism.
 The further addition of sum types and the associated expansion of pattern matching with case-of-statements will allow the user to express themselves and model their data much more precisely and effectively.
 Polymorphism adds more expressiveness in both the modelling of data as well as in the design of functions since the same function can be used for different types. We intend to add polymorphism through monomorphization.
 

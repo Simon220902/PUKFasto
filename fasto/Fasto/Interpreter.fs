@@ -62,7 +62,13 @@ let rec typeMatch (tpval : Type * Value) : bool =
         // (t = tp) && (List.map (fun value -> typeMatch (t, value)) vals |> List.fold (&&) true)
         List.fold (fun b v -> b && (typeMatch (t, v))) true vals
       | (Tuple t, TupleVal (vs , tps)) ->
-        List.fold2 (fun b t v -> b || (typeMatch (t, v))) false t vs
+        match t with
+          | [] ->
+            // If tuple type is unit
+            (vs = [] && tps = Tuple [])
+          | _ ->
+            // Else
+            List.fold2 (fun b t v -> b || (typeMatch (t, v))) false t vs
       | (TypeVar _, _) -> true // ??
       | (_, _) -> false
 
@@ -453,7 +459,9 @@ and callFunWithVtable (fundec : UntypedFunDec
         else
           if typeMatch (rtp, res)
           then res
-          else reportWrongType ("result of function \"" + fid + "\"") rtp res pcall
+          else
+            printfn "WRONG TYPE: EXPECTED %A  GOT %A" rtp res
+            reportWrongType ("result of function \"" + fid + "\"") rtp res pcall
   
 
 (* Interpreter for Fasto programs:
