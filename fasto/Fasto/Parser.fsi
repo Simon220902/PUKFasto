@@ -120,9 +120,11 @@ type nonTerminalId =
     | NONTERM_Params
     | NONTERM_Exp
     | NONTERM_TupleLitExps
+    | NONTERM_ConstantVal
+    | NONTERM_ConstantVals
+    | NONTERM_Pat
+    | NONTERM_Pats
     | NONTERM_Decs
-    | NONTERM_Compreh
-    | NONTERM_CphInps
     | NONTERM_Exps
     | NONTERM_FunArg
 /// This function maps tokens to integer indexes

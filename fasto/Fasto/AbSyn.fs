@@ -88,6 +88,13 @@ type Value =
 //   | JustTag of string
 //   | TagVal of string * Value
 
+type Pat =
+    Wildcard
+  | ConstantPat of Value
+  | Variable of string
+  | TuplePat of Pat list
+  // | SUMTYPE SOMETHING
+
 
 (* Indentifies value types (for type checking) *)
 let valueType = function
@@ -97,6 +104,18 @@ let valueType = function
   | (ArrayVal (_,tp))  -> Array tp
   | (TupleVal (_,tp))  -> tp
 
+let patType pat =
+  let mutable i = int 'a'
+  let getNewTypeVar () =
+    let c = char i
+    i <- i + 1
+    (TypeVar c)
+  let rec patTypeHelper = function
+      Wildcard -> getNewTypeVar ()
+    | ConstantPat v -> valueType v 
+    | Variable _ -> getNewTypeVar ()
+    | TuplePat pats -> Tuple (List.map patTypeHelper pats)
+  patTypeHelper pat
 (* pretty printing types *)
 let rec ppType = function
   | Int      -> "int"
@@ -105,7 +124,7 @@ let rec ppType = function
   | Array tp -> "[" + ppType tp + "]"
   | Tuple tps -> "(" + String.concat ", " (List.map ppType tps) + ")"
   | TypeVar c -> $"'{c}"
-  | _ -> failwith "New types are not implemented yet"
+  // | _ -> failwith "New types are not implemented yet"
 
 (* Parameter declaration *)
 type Param =
@@ -123,7 +142,7 @@ type Exp<'T> =
   | Less  of Exp<'T> * Exp<'T> * Position
   | If    of Exp<'T> * Exp<'T> * Exp<'T> * Position
   | Apply of string * Exp<'T> list * Position
-  | Let   of Dec<'T> * Exp<'T> * Position
+  | Let of Pat * Exp<'T> * Exp<'T> * Position
   | Index of string * Exp<'T> * 'T * Position
 
   (* dirty I/O *)
@@ -220,6 +239,12 @@ let rec ppVal d = function
   | ArrayVal (vals, t) -> "{ " + (String.concat ", " (List.map (ppVal d) vals)) + " }"
   | TupleVal (vals, t) -> "(" + (String.concat ", " (List.map (ppVal d) vals)) + ")"
 
+let rec ppPat d = function
+  | Wildcard      -> "_"
+  | ConstantPat v -> ppVal d v
+  | Variable id   -> id
+  | TuplePat pats -> "(" + (String.concat ", " (List.map (ppPat d) pats )) + ")"
+
 let newLine exp = match exp with
                      | Let _ -> ""
                      | _     -> "\n"
@@ -246,9 +271,12 @@ let rec ppExp d = function
                                     indent d)
   | Apply (id, args, _)         -> (id + "(" +
                                     (String.concat ", " (List.map (ppExp d) args)) + ")")
-  | Let (Dec(id, e1, _), e2, _) -> ("\n" + indent (d+1) + "let " + id + " = " +
+  | Let (pat, e1, e2, _) -> ("\n" + indent (d+1) + "let " + (ppPat d pat) + " = " +
                                     ppExp (d+2) e1 + " in" + newLine e2 +
                                     indent (d+1) + ppExp d e2)
+  // | Let (Dec(id, e1, _), e2, _) -> ("\n" + indent (d+1) + "let " + id + " = " +
+  //                                   ppExp (d+2) e1 + " in" + newLine e2 +
+  //                                   indent (d+1) + ppExp d e2)
   | Index (id, e, t, _)         -> id + "[" + ppExp d e + "]"
   | Iota (e, _)                 -> "iota(" + ppExp d e + ")"
   | Length (e, _, _)            -> "length(" + ppExp d e + ")"
@@ -288,7 +316,7 @@ let expPos = function
   | Less (_, _, p) -> p
   | If (_, _, _, p) -> p
   | Apply (_, _, p) -> p
-  | Let (_, _, p) -> p
+  | Let (_, _, _, p) -> p
   | Index (_, _, _, p) -> p
   | Iota (_, p) -> p
   | Length (_, _, p) -> p

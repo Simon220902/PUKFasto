@@ -80,6 +80,15 @@ let reportBadType (str : string)
               ppType (valueType v) + " (" + (ppVal 0 v) + ")"
     raise (MyError(msg, pos))
 
+let reportBadValue (str  : string)
+                   (want : Value)
+                   (v    : Value)
+                   (pos  : Position ) =
+    let msg = "Bad value for " + str + ": expected " + (ppVal 0 want) + ", but got " + (ppVal 0 v)
+    raise (MyError(msg, pos))
+
+let reportWrongValueLetPat want v pos = reportBadValue "let pattern" want v pos
+
 let reportWrongType str tp v pos = reportBadType str (ppType tp) v pos
 
 let reportNonArray str v pos = reportBadType str "an array" v pos
@@ -137,6 +146,20 @@ let rec bindParams (fargs : Param list)
   | (_, _) -> raise (MyError("Number of formal and actual params do not match in call to "+fid,
                              pcall))
 
+let rec evalLetPat (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) : VarTable = // We evaluate the pattern as F# does.
+  match pat with
+      Wildcard -> vtab
+    | ConstantPat want -> raise (MyError ("Constant patterns are not allowed in let destructurings.", pos)) // SHOULD NOT BE PARSEABLE.
+    | Variable id ->
+      SymTab.bind id v vtab
+    | TuplePat pats ->
+      let pattype = (patType pat)
+      match v with
+        | TupleVal (vs, tupletype) ->
+          if typeMatch (pattype, v) then
+            List.fold2 (evalLetPat pos) vtab pats vs
+          else reportWrongType " tuple pattern " pattype v pos
+        | _ -> reportWrongType " tuple pattern " pattype v pos //EXPECTED VALUE TO BE A TUPLE
 
 (* Interpreter for Fasto expressions:
     1. vtab holds bindings between variable names and
@@ -158,7 +181,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
         let els = List.map (fun x -> evalExp(x, vtab, ftab)) l
         let elt = List.map valueType els
         TupleVal (els, Tuple elt)
-  | StringLit(s, pos) ->
+  | StringLit(s, pos) -> // POSSIBLE SIMPLY REMOVE THIS <3
         let cvs = List.map (fun c -> CharVal c) (Seq.toList s)
         ArrayVal (cvs, Char)
   | Var(id, pos) ->
@@ -265,10 +288,16 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
         match (SymTab.lookup fid ftab) with
           | Some f -> callFunWithVtable(f, evargs, SymTab.empty(), ftab, pos)
           | None   -> raise (MyError("Call to unknown function "+fid, pos))
-  | Let(Dec(id,e,p), exp, pos) ->
-        let res   = evalExp(e, vtab, ftab)
-        let nvtab = SymTab.bind id res vtab
-        evalExp(exp, nvtab, ftab)
+  // | Let(Dec(id,e,p), exp, pos) ->
+  //       let res   = evalExp(e, vtab, ftab)
+  //       let nvtab = SymTab.bind id res vtab
+  //       evalExp(exp, nvtab, ftab)
+  | Let (pat, e1, e2, pos) ->
+        let res = evalExp(e1, vtab, ftab)
+        // Now we need to handle the pattern match on the result
+        let nvtab = evalLetPat pos vtab pat res
+        evalExp(e2, nvtab, ftab)
+        
   | Index(id, e, tp, pos) ->
         let indv = evalExp(e, vtab, ftab)
         let arr = SymTab.lookup id vtab
