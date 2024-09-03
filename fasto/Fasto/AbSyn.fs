@@ -70,7 +70,7 @@ type Type =
   | Bool
   | Char
   | Array of Type
-  | TypeVar of char // Maybe a properly typed and then a type (with type variables)
+  // | TypeVar of char // Maybe a properly typed and then a type (with type variables)
   | Tuple of Type list
 //   | Sum of string * (TypeTag list) // TypeTag list has all the different alternatives.
 // and TypeTag =
@@ -82,7 +82,7 @@ type Value =
   | BoolVal  of bool
   | CharVal  of char
   | ArrayVal of Value list * Type     (* Type corresponds to the element-type of the array *)
-  | TupleVal of Value list * Type
+  | TupleVal of Value list
 //   | SumVal of TagValue * Type //The type of the sum type.
 // and TagValue =
 //   | JustTag of string
@@ -90,32 +90,20 @@ type Value =
 
 type Pat =
     Wildcard
-  | ConstantPat of Value
+  // | ConstantPat of Value // Wait until we introduce proper errors in pattern matching
   | Variable of string
   | TuplePat of Pat list
   // | SUMTYPE SOMETHING
 
 
 (* Indentifies value types (for type checking) *)
-let valueType = function
+let rec valueType = function
   | (IntVal _)         -> Int
   | (BoolVal _)        -> Bool
   | (CharVal _)        -> Char
   | (ArrayVal (_,tp))  -> Array tp
-  | (TupleVal (_,tp))  -> tp
+  | (TupleVal vals)    -> Tuple (List.map valueType vals)
 
-let patType pat =
-  let mutable i = int 'a'
-  let getNewTypeVar () =
-    let c = char i
-    i <- i + 1
-    (TypeVar c)
-  let rec patTypeHelper = function
-      Wildcard -> getNewTypeVar ()
-    | ConstantPat v -> valueType v 
-    | Variable _ -> getNewTypeVar ()
-    | TuplePat pats -> Tuple (List.map patTypeHelper pats)
-  patTypeHelper pat
 (* pretty printing types *)
 let rec ppType = function
   | Int      -> "int"
@@ -123,7 +111,7 @@ let rec ppType = function
   | Bool     -> "bool"
   | Array tp -> "[" + ppType tp + "]"
   | Tuple tps -> "(" + String.concat ", " (List.map ppType tps) + ")"
-  | TypeVar c -> $"'{c}"
+  // | TypeVar c -> $"'{c}"
   // | _ -> failwith "New types are not implemented yet"
 
 (* Parameter declaration *)
@@ -237,11 +225,11 @@ let rec ppVal d = function
   | BoolVal b          -> sprintf "%b" b
   | CharVal c          -> "'" + toCString (string c) + "'"
   | ArrayVal (vals, t) -> "{ " + (String.concat ", " (List.map (ppVal d) vals)) + " }"
-  | TupleVal (vals, t) -> "(" + (String.concat ", " (List.map (ppVal d) vals)) + ")"
+  | TupleVal vals -> "(" + (String.concat ", " (List.map (ppVal d) vals)) + ")"
 
 let rec ppPat d = function
   | Wildcard      -> "_"
-  | ConstantPat v -> ppVal d v
+  // | ConstantPat v -> ppVal d v
   | Variable id   -> id
   | TuplePat pats -> "(" + (String.concat ", " (List.map (ppPat d) pats )) + ")"
 

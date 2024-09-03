@@ -9,13 +9,10 @@ open FSharp.Text.Lexing
 open System.IO
 
 open AbSyn
-(*
-// OUTCOMMENTED DUE TO MASSIVE CHANGES TO THE ABSYN.
 open Inlining
 open DeadFunctionRemoval
 open DeadBindingRemoval
 open CopyConstPropFold
-*)
 
 // YOU DO NOT NEED TO UNDERSTAND THIS; IT IS A HACK: State machine for getting
 // line and position numbers from a Parser error string.  This is really nasty.
@@ -151,14 +148,13 @@ let parseFastoFile (filename : string) : AbSyn.UntypedProg =
             []
     program
   else failwith "Invalid file name or empty file"
-// OUTCOMMENTED DUE TO MASSIVE CHANGES TO THE ABSYN.
-// let compile (filename : string) optimiser : Unit =
-//     let pgm = parseFastoFile filename
-//     let pgm_decorated  = TypeChecker.checkProg pgm
-//     let pgm_optimised  = optimiser pgm_decorated
-//     let asm_code      = CodeGen.compile pgm_optimised
-//     let asm_code_text = RiscV.ppProg asm_code
-//     saveFile (filename + ".asm") asm_code_text
+let compile (filename : string) optimiser : Unit =
+    let pgm = parseFastoFile filename
+    let pgm_decorated  = TypeChecker.checkProg pgm
+    let pgm_optimised  = optimiser pgm_decorated
+    let asm_code      = CodeGen.compile pgm_optimised
+    let asm_code_text = RiscV.ppProg asm_code
+    saveFile (filename + ".asm") asm_code_text
 
 let interpret (filename : string) : Unit =
     let pgm = parseFastoFile filename
@@ -173,21 +169,20 @@ let interpret (filename : string) : Unit =
 let interpretSimple (filename : string) : AbSyn.Value =
     let pgm = parseFastoFile filename
     Interpreter.evalProg pgm
-// OUTCOMMENTED DUE TO MASSIVE CHANGES TO THE ABSYN.
-// let printOptimised (argFilename : string) optimiser : Unit =
-//     let pgm = parseFastoFile argFilename
-//     let pgm_decorated = TypeChecker.checkProg pgm
-//     let pgm_optimised = optimiser pgm_decorated
-//     printfn "%s\n" (ppProg pgm_optimised)
+
+let printOptimised (argFilename : string) optimiser : Unit =
+    let pgm = parseFastoFile argFilename
+    let pgm_decorated = TypeChecker.checkProg pgm
+    let pgm_optimised = optimiser pgm_decorated
+    printfn "%s\n" (ppProg pgm_optimised)
 
 let withoutOptimisations (prog : TypedProg) = prog
 
-// OUTCOMMENTED DUE TO MASSIVE CHANGES TO THE ABSYN.
-// let defaultOptimisations (prog : TypedProg) =
-//     (removeDeadFunction <<
-//      removeDeadBindings <<
-//      optimiseProgram <<
-//      inlineOptimiseProgram) prog
+let defaultOptimisations (prog : TypedProg) =
+    (removeDeadFunction <<
+     removeDeadBindings <<
+     optimiseProgram <<
+     inlineOptimiseProgram) prog
 
 type opt = char
 
@@ -197,11 +192,10 @@ let rec extractOpts (opts : opt list) =
         | opt::opls ->
             let extractOpt (op : opt) =
                 match op with
-                    // OUTCOMMENTED DUE TO MASSIVE CHANGES TO THE ABSYN.
-                    // | 'i' -> Some inlineOptimiseProgram
-                    // | 'c' -> Some optimiseProgram
-                    // | 'd' -> Some removeDeadBindings
-                    // | 'D' -> Some removeDeadFunction
+                    | 'i' -> Some inlineOptimiseProgram
+                    | 'c' -> Some optimiseProgram
+                    | 'd' -> Some removeDeadBindings
+                    | 'D' -> Some removeDeadFunction
                     | _   -> None
             match (extractOpt opt, extractOpts opls) with
                 | (Some opt', Some opts') -> Some (fun x -> opts' (opt' x))
@@ -217,21 +211,20 @@ let main (paramList: string[]) : int =
       | [|"-i"; file|] -> interpret (sanitiseFilename file)
       | [|"-r"; file|] -> let res = interpretSimple (sanitiseFilename file)
                           printfn "\n\nResult of 'main': %s\n" (AbSyn.ppVal 0 res)
-      // OUTCOMMENTED DUE TO MASSIVE CHANGES TO THE ABSYN.
-    //   | [|"-c"; file|] -> compile  (sanitiseFilename file) (fun x -> x)
-    //   | [|"-o"; file|] -> compile  (sanitiseFilename file) defaultOptimisations
-    //   | [|"-o"; opts; file|] ->
-    //       match extractOpts (explode opts) with
-    //         | Some (opts') -> compile (sanitiseFilename file) opts'
-    //         | None         -> bad ()
-    //   | [|"-P"; file|] ->
-    //       printOptimised (sanitiseFilename file) withoutOptimisations
-    //   | [|"-p"; file|] ->
-    //       printOptimised (sanitiseFilename file) defaultOptimisations
-    //   | [|"-p"; opts; file|] ->
-    //       match extractOpts (explode opts) with
-    //           | Some (opts') -> printOptimised (sanitiseFilename file) opts'
-    //           | None         -> bad ()
+      | [|"-c"; file|] -> compile  (sanitiseFilename file) (fun x -> x)
+      | [|"-o"; file|] -> compile  (sanitiseFilename file) defaultOptimisations
+      | [|"-o"; opts; file|] ->
+          match extractOpts (explode opts) with
+            | Some (opts') -> compile (sanitiseFilename file) opts'
+            | None         -> bad ()
+      | [|"-P"; file|] ->
+          printOptimised (sanitiseFilename file) withoutOptimisations
+      | [|"-p"; file|] ->
+          printOptimised (sanitiseFilename file) defaultOptimisations
+      | [|"-p"; opts; file|] ->
+          match extractOpts (explode opts) with
+              | Some (opts') -> printOptimised (sanitiseFilename file) opts'
+              | None         -> bad ()
       | _ -> bad ()
     0
   with
@@ -247,15 +240,14 @@ let main (paramList: string[]) : int =
         errorMessage' ("Interpreter error", message, line, col)
         System.Environment.Exit 1
         1
-    // OUTCOMMENTED DUE TO MASSIVE CHANGES TO THE ABSYN.
-    // | CodeGen.MyError (message, (line, col)) ->
-    //     errorMessage' ("Code generator error", message, line, col)
-    //     System.Environment.Exit 1
-    //     1
-    // | TypeChecker.MyError (message, (line, col)) ->
-    //     errorMessage' ("Type error", message, line, col)
-    //     System.Environment.Exit 1
-    //     1
+    | CodeGen.MyError (message, (line, col)) ->
+        errorMessage' ("Code generator error", message, line, col)
+        System.Environment.Exit 1
+        1
+    | TypeChecker.MyError (message, (line, col)) ->
+        errorMessage' ("Type error", message, line, col)
+        System.Environment.Exit 1
+        1
     | FileProblem filename ->
         errorMessage ("There was a problem with the file: " + filename)
         System.Environment.Exit 1

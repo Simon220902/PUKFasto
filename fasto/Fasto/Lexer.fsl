@@ -109,10 +109,10 @@ rule Token = parse
                             let str1 = str0.Substring (1, (String.length str0) - 2)
                             Parser.STRINGLIT (AbSyn.fromCString str1, getPos lexbuf)
                           }
-  | '\'' (['a'-'z'])      { let str0 = Encoding.UTF8.GetString(lexbuf.Lexeme)
+  (* | '\'' (['a'-'z'])      { let str0 = Encoding.UTF8.GetString(lexbuf.Lexeme)
                             let str1 = str0.Substring (1, (String.length str0) - 1)
                             let str2 = AbSyn.fromCString str1
-                            Parser.TYPEVAR (str2.Chars(0), getPos lexbuf) }
+                            Parser.TYPEVAR (str2.Chars(0), getPos lexbuf) } *)
   | '_'                   { Parser.UNDERSCORE (getPos lexbuf) }
   | '+'                   { Parser.PLUS   (getPos lexbuf) }
   | '-'                   { Parser.MINUS  (getPos lexbuf) }

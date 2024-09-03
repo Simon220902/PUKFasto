@@ -21,7 +21,7 @@
     <Compile Include="Parser.fs" />
     <Compile Include="Lexer.fs" />
     <Compile Include="Interpreter.fs" />
-    <!-- <Compile Include="TypeChecker.fs" />
+    <Compile Include="TypeChecker.fs" />
     <Compile Include="CallGraph.fs" />
     <Compile Include="Inlining.fs" />
     <Compile Include="DeadFunctionRemoval.fs" />
@@ -30,8 +30,7 @@
     <Compile Include="CopyConstPropFold.fs" />
     <Compile Include="RiscV.fs" />
     <Compile Include="RegAlloc.fs" />
-    <Compile Include="CodeGen.fs" /> -->
-
+    <Compile Include="CodeGen.fs" />
     <Compile Include="Fasto.fs" />
   </ItemGroup>
 

@@ -60,6 +60,7 @@ let rec removeDeadBindingsInExp (e : TypedExp) : (bool * DBRtab * TypedExp) =
             (anytrue ios,
              List.fold SymTab.combine (SymTab.empty()) uses,
              ArrayLit (es', t, pos) )
+        | TupleLit (_, _, _) -> failwith "Tuple literals not yet implemented."
         (* ToDO: Task 3: implement the cases of `Var`, `Index` and `Let` expressions below *)
         | Var (name, pos) ->
             (* Task 3, Hints for the `Var` case:
@@ -121,7 +122,7 @@ let rec removeDeadBindingsInExp (e : TypedExp) : (bool * DBRtab * TypedExp) =
             let (e_has_io, e_uses, e') = removeDeadBindingsInExp e
             (e_has_io, (recordUse name e_uses), Index(name, e', t, pos))
 
-        | Let (Dec (name, e, decpos), body, pos) ->
+        | Let (Variable name, e, body, pos) ->
             (* Task 3, Hints for the `Let` case:
                   - recursively process the `e` and `body` subexpressions
                     of the Let-binding
@@ -154,8 +155,9 @@ let rec removeDeadBindingsInExp (e : TypedExp) : (bool * DBRtab * TypedExp) =
                   let body_uses_without_name = SymTab.remove name body_uses
                   ((e_has_io || body_has_io),
                    (SymTab.combine e_uses body_uses_without_name),
-                   (Let (Dec (name, e', decpos), body', pos)))
-
+                   (Let (Variable name, e', body', pos)))
+        
+        | Let (_, _, _, _) -> failwith "Non-variable patterns not yet implemented."
         | Iota (e, pos) ->
             let (io, uses, e') = removeDeadBindingsInExp e
             (io,

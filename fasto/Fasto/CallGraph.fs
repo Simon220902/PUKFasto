@@ -29,6 +29,7 @@ let rec expCalls = function
     | Constant _ -> []
     | StringLit _ -> []
     | ArrayLit (es, _, _) -> List.concat (List.map expCalls es)
+    | TupleLit (_, _, _) -> failwith "Tuple literals not yet implemented."
     | Var _ -> []
     | Plus (e1, e2, _) -> expCalls e1 @ expCalls e2
     | Minus (e1, e2, _) -> expCalls e1 @ expCalls e2
@@ -36,7 +37,8 @@ let rec expCalls = function
     | Less (e1, e2, _) -> expCalls e1 @ expCalls e2
     | If (e1, e2, e3, _) -> expCalls e1 @ expCalls e2 @ expCalls e3
     | Apply (fname, es, _) -> fname :: List.concat (List.map expCalls es)
-    | Let ( Dec(_, e, _), body, _) -> expCalls e @ expCalls body
+    | Let ( Variable _, e, body, _) -> expCalls e @ expCalls body
+    | Let (_, _, _, _) -> failwith "Non-variable patterns not yet implemented."
     | Index (_, e, _, _) -> expCalls e
     | Iota (e, _) -> expCalls e
     | Length (e, _, _) -> expCalls e

@@ -112,6 +112,8 @@ and checkExp  (ftab : FunTable)
                  exps
       (Array type_exp, ArrayLit (exp_dec :: exps_dec, type_exp, pos))
 
+    | TupleLit (_, _, _) -> failwith "Tuple literals not yet implemented."
+
     | Var (s, pos) ->
         match SymTab.lookup s vtab with
           | None   -> reportUnknownId "variable" s pos
@@ -206,12 +208,14 @@ and checkExp  (ftab : FunTable)
                           ai')
                        expected_arg_types args
         (result_type, Apply (f, args_dec, pos))
-
-    | Let (Dec (name, exp, pos1), exp_body, pos2) ->
+  //  | Let of Pat * Exp<'T> * Exp<'T> * Position
+    | Let (Variable name, exp, exp_body, pos) ->
         let (t1, exp_dec)      = checkExp ftab vtab exp
         let new_vtab           = SymTab.bind name t1 vtab
         let (t2, exp_body_dec) = checkExp ftab new_vtab exp_body
-        (t2, Let (Dec (name, exp_dec, pos1), exp_body_dec, pos2))
+        (t2, Let (Variable name, exp_dec, exp_body_dec, pos))
+
+    | Let (_, _, _, _) -> failwith "Non-variable patterns not yet implemented."
 
     | Read (t, pos) ->
         match t with
