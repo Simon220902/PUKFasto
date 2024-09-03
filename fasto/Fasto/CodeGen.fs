@@ -176,7 +176,7 @@ let rec compileExp  (e      : TypedExp)
         | false -> [ LI (place, 0)]
   | Constant (CharVal c, pos) ->
       [ LI (place, int c) ]
-
+  | Constant (TupleVal (_), _) -> failwith "Tuple constants not yet implemented."
   (* Create/return a label here, collect all string literals of the program
      (in stringTable), and create them in the data section before the heap *)
 
@@ -216,6 +216,8 @@ let rec compileExp  (e      : TypedExp)
     let elems_code = List.collect compileElem elems
     header @ elems_code
 
+  | TupleLit (_, _, _) -> failwith "Tuple literals not yet implemented."
+  
   | Var (vname, pos) ->
       match SymTab.lookup vname vtable with
         | None          -> raise (MyError ("Name " + vname + " not found", pos))
@@ -274,9 +276,9 @@ let rec compileExp  (e      : TypedExp)
       let code = compileExp e vtable t
       code @ [SUB (place,Rzero,t)]
 
-  | Let (dec, e1, pos) ->
-      let (code1, vtable1) = compileDec dec vtable
-      let code2 = compileExp e1 vtable1 place
+  | Let (pat, e1 , e2, pos) ->
+      let (code1, vtable1) = compilePat pat e1 vtable
+      let code2 = compileExp e2 vtable1 place
       code1 @ code2
 
   | If (e1, e2, e3, pos) ->
@@ -767,14 +769,17 @@ and compileCond  (c      : TypedExp)
   code1 @ [BNE (t1, Rzero, tlab); J flab]
 
 (* compile let declaration *)
-and compileDec  (dec : TypedDec)
+and compilePat  (pat : Pat)
+                (e : TypedExp)
                 (vtable : VarTable)
               : (Instruction list * VarTable) =
-      let (Dec (s,e,pos)) = dec
-      let t = newReg ("let_" + s)
-      let code = compileExp e vtable t
-      let new_vtable = SymTab.bind s t vtable
-      (code, new_vtable)
+      match pat with
+        | Variable s ->
+          let t = newReg ("let_" + s)
+          let code = compileExp e vtable t
+          let new_vtable = SymTab.bind s t vtable
+          (code, new_vtable)
+        | _ -> failwith "Non-variable patterns not yet implemented."
 
 (* code for saving and restoring callee-saves registers *)
 let rec stackSave (currentReg  : int)

@@ -1,0 +1,11 @@
+//fun () id (([char],int,char) x) = ()
+
+fun () main () = ()
+
+// fun () main () =
+//   let msg = "hello _" in
+//   let num = 2 in
+//   let c   = 'c' in
+//   id((msg,num,c))
+//   ((), num) // This works but 
+//   ()

@@ -31,7 +31,6 @@
     <Compile Include="RiscV.fs" />
     <Compile Include="RegAlloc.fs" />
     <Compile Include="CodeGen.fs" />
-
     <Compile Include="Fasto.fs" />
   </ItemGroup>
 

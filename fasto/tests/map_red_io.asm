@@ -52,77 +52,77 @@ l.loop_beg_8_:
 	j	l.loop_beg_8_
 l.loop_end_9_:
 # 	mv	_arr_13_,_let_a_3_
-	lw	x11, 0(x10)
+	lw	x12, 0(x10)
 # was:	lw	_size_12_, 0(_arr_13_)
-	mv	x12, x3
+	mv	x11, x3
 # was:	mv	_let_b_11_, x3
-	slli	x13, x11, 2
+	slli	x13, x12, 2
 # was:	slli	_tmp_23_, _size_12_, 2
 	addi	x13, x13, 4
 # was:	addi	_tmp_23_, _tmp_23_, 4
 	add	x3, x3, x13
 # was:	add	x3, x3, _tmp_23_
-	sw	x11, 0(x12)
+	sw	x12, 0(x11)
 # was:	sw	_size_12_, 0(_let_b_11_)
-	addi	x14, x12, 4
+	addi	x13, x11, 4
 # was:	addi	_addrg_16_, _let_b_11_, 4
-	mv	x13, x0
+	mv	x14, x0
 # was:	mv	_i_17_, x0
 	addi	x15, x10, 4
 # was:	addi	_elem_14_, _arr_13_, 4
 l.loop_beg_18_:
-	bge	x13, x11, l.loop_end_19_
+	bge	x14, x12, l.loop_end_19_
 # was:	bge	_i_17_, _size_12_, l.loop_end_19_
-	lw	x16, 0(x15)
+	lw	x17, 0(x15)
 # was:	lw	_res_15_, 0(_elem_14_)
 	addi	x15, x15, 4
 # was:	addi	_elem_14_, _elem_14_, 4
-	mv	x17, x16
-# was:	mv	_plus_L_21_, _res_15_
+# 	mv	_plus_L_21_,_res_15_
 	li	x16, 100
 # was:	li	_plus_R_22_, 100
-	add	x16, x17, x16
+	add	x17, x17, x16
 # was:	add	_fun_arg_res_20_, _plus_L_21_, _plus_R_22_
 # 	mv	_res_15_,_fun_arg_res_20_
-	sw	x16, 0(x14)
+	sw	x17, 0(x13)
 # was:	sw	_res_15_, 0(_addrg_16_)
-	addi	x14, x14, 4
+	addi	x13, x13, 4
 # was:	addi	_addrg_16_, _addrg_16_, 4
-	addi	x13, x13, 1
+	addi	x14, x14, 1
 # was:	addi	_i_17_, _i_17_, 1
 	j	l.loop_beg_18_
 l.loop_end_19_:
-# 	mv	_arr_25_,_let_b_11_
-	lw	x11, 0(x12)
+	mv	x13, x11
+# was:	mv	_arr_25_, _let_b_11_
+	lw	x12, 0(x13)
 # was:	lw	_size_26_, 0(_arr_25_)
 	li	x20, 0
 # was:	li	_let_d_24_, 0
-	addi	x12, x12, 4
+	addi	x13, x13, 4
 # was:	addi	_arr_25_, _arr_25_, 4
-	mv	x13, x0
+	mv	x14, x0
 # was:	mv	_ind_var_27_, x0
 l.loop_beg_29_:
-	bge	x13, x11, l.loop_end_30_
+	bge	x14, x12, l.loop_end_30_
 # was:	bge	_ind_var_27_, _size_26_, l.loop_end_30_
-	lw	x14, 0(x12)
+	lw	x11, 0(x13)
 # was:	lw	_tmp_28_, 0(_arr_25_)
-	addi	x12, x12, 4
+	addi	x13, x13, 4
 # was:	addi	_arr_25_, _arr_25_, 4
 # 	mv	_plus_L_32_,_let_d_24_
 # 	mv	_plus_R_33_,_tmp_28_
-	add	x20, x20, x14
+	add	x20, x20, x11
 # was:	add	_fun_arg_res_31_, _plus_L_32_, _plus_R_33_
 # 	mv	_let_d_24_,_fun_arg_res_31_
-	addi	x13, x13, 1
+	addi	x14, x14, 1
 # was:	addi	_ind_var_27_, _ind_var_27_, 1
 	j	l.loop_beg_29_
 l.loop_end_30_:
 # 	mv	_arr_36_,_let_a_3_
-	lw	x19, 0(x10)
+	lw	x21, 0(x10)
 # was:	lw	_size_35_, 0(_arr_36_)
 	mv	x18, x3
 # was:	mv	_let_c_34_, x3
-	addi	x11, x19, 3
+	addi	x11, x21, 3
 # was:	addi	_tmp_44_, _size_35_, 3
 	andi	x11, x11, -4
 # was:	andi	_tmp_44_, _tmp_44_, -4
@@ -130,20 +130,20 @@ l.loop_end_30_:
 # was:	addi	_tmp_44_, _tmp_44_, 4
 	add	x3, x3, x11
 # was:	add	x3, x3, _tmp_44_
-	sw	x19, 0(x18)
+	sw	x21, 0(x18)
 # was:	sw	_size_35_, 0(_let_c_34_)
 	addi	x22, x18, 4
 # was:	addi	_addrg_39_, _let_c_34_, 4
-	mv	x21, x0
+	mv	x23, x0
 # was:	mv	_i_40_, x0
-	addi	x23, x10, 4
+	addi	x19, x10, 4
 # was:	addi	_elem_37_, _arr_36_, 4
 l.loop_beg_41_:
-	bge	x21, x19, l.loop_end_42_
+	bge	x23, x21, l.loop_end_42_
 # was:	bge	_i_40_, _size_35_, l.loop_end_42_
-	lw	x10, 0(x23)
+	lw	x10, 0(x19)
 # was:	lw	_res_38_, 0(_elem_37_)
-	addi	x23, x23, 4
+	addi	x19, x19, 4
 # was:	addi	_elem_37_, _elem_37_, 4
 	jal	p.getchar
 # was:	jal	p.getchar, 
@@ -153,7 +153,7 @@ l.loop_beg_41_:
 # was:	sb	_res_38_, 0(_addrg_39_)
 	addi	x22, x22, 1
 # was:	addi	_addrg_39_, _addrg_39_, 1
-	addi	x21, x21, 1
+	addi	x23, x23, 1
 # was:	addi	_i_40_, _i_40_, 1
 	j	l.loop_beg_41_
 l.loop_end_42_:
@@ -194,37 +194,172 @@ l.endif_55_:
 # was:	addi	_ind_var_48_, _ind_var_48_, 1
 	j	l.loop_beg_50_
 l.loop_end_51_:
-	la	x10, s.SumXX_61_
-# was:	la	_tmp_60_, s.SumXX_61_
-# s.SumXX_61_: string "Sum: "
+	li	x11, 5
+# was:	li	_size_61_, 5
+	mv	x10, x3
+# was:	mv	_tmp_60_, x3
+	addi	x12, x11, 3
+# was:	addi	_tmp_64_, _size_61_, 3
+	andi	x12, x12, -4
+# was:	andi	_tmp_64_, _tmp_64_, -4
+	addi	x12, x12, 4
+# was:	addi	_tmp_64_, _tmp_64_, 4
+	add	x3, x3, x12
+# was:	add	x3, x3, _tmp_64_
+	sw	x11, 0(x10)
+# was:	sw	_size_61_, 0(_tmp_60_)
+	addi	x11, x10, 4
+# was:	addi	_addr_62_, _tmp_60_, 4
+	li	x12, 83
+# was:	li	_tmp_63_, 83
+	sb	x12, 0(x11)
+# was:	sb	_tmp_63_, 0(_addr_62_)
+	addi	x11, x11, 1
+# was:	addi	_addr_62_, _addr_62_, 1
+	li	x12, 117
+# was:	li	_tmp_63_, 117
+	sb	x12, 0(x11)
+# was:	sb	_tmp_63_, 0(_addr_62_)
+	addi	x11, x11, 1
+# was:	addi	_addr_62_, _addr_62_, 1
+	li	x12, 109
+# was:	li	_tmp_63_, 109
+	sb	x12, 0(x11)
+# was:	sb	_tmp_63_, 0(_addr_62_)
+	addi	x11, x11, 1
+# was:	addi	_addr_62_, _addr_62_, 1
+	li	x12, 58
+# was:	li	_tmp_63_, 58
+	sb	x12, 0(x11)
+# was:	sb	_tmp_63_, 0(_addr_62_)
+	addi	x11, x11, 1
+# was:	addi	_addr_62_, _addr_62_, 1
+	li	x12, 32
+# was:	li	_tmp_63_, 32
+	sb	x12, 0(x11)
+# was:	sb	_tmp_63_, 0(_addr_62_)
+	addi	x11, x11, 1
+# was:	addi	_addr_62_, _addr_62_, 1
 # 	mv	_let_tmp_59_,_tmp_60_
 # 	mv	x10,_tmp_60_
 	jal	p.putstring
 # was:	jal	p.putstring, x10
-# 	mv	_tmp_63_,_let_d_24_
+# 	mv	_tmp_66_,_let_d_24_
 	mv	x10, x20
-# was:	mv	_let_tmp__62_, _tmp_63_
-# 	mv	x10,_let_tmp__62_
+# was:	mv	_let_tmp__65_, _tmp_66_
+# 	mv	x10,_let_tmp__65_
 	jal	p.putint
 # was:	jal	p.putint, x10
-	la	x10, s.X_66_
-# was:	la	_tmp_65_, s.X_66_
-# s.X_66_: string "\n"
-# 	mv	_let_tmp___64_,_tmp_65_
-# 	mv	x10,_tmp_65_
-	jal	p.putstring
-# was:	jal	p.putstring, x10
-	la	x10, s.MaxXcha_69_
-# was:	la	_tmp_68_, s.MaxXcha_69_
-# s.MaxXcha_69_: string "Max char: "
-# 	mv	_let_tmp____67_,_tmp_68_
+	li	x11, 1
+# was:	li	_size_69_, 1
+	mv	x10, x3
+# was:	mv	_tmp_68_, x3
+	addi	x12, x11, 3
+# was:	addi	_tmp_72_, _size_69_, 3
+	andi	x12, x12, -4
+# was:	andi	_tmp_72_, _tmp_72_, -4
+	addi	x12, x12, 4
+# was:	addi	_tmp_72_, _tmp_72_, 4
+	add	x3, x3, x12
+# was:	add	x3, x3, _tmp_72_
+	sw	x11, 0(x10)
+# was:	sw	_size_69_, 0(_tmp_68_)
+	addi	x12, x10, 4
+# was:	addi	_addr_70_, _tmp_68_, 4
+	li	x11, 10
+# was:	li	_tmp_71_, 10
+	sb	x11, 0(x12)
+# was:	sb	_tmp_71_, 0(_addr_70_)
+	addi	x12, x12, 1
+# was:	addi	_addr_70_, _addr_70_, 1
+# 	mv	_let_tmp___67_,_tmp_68_
 # 	mv	x10,_tmp_68_
 	jal	p.putstring
 # was:	jal	p.putstring, x10
-# 	mv	_tmp_71_,_let_m_45_
+	li	x12, 10
+# was:	li	_size_75_, 10
+	mv	x10, x3
+# was:	mv	_tmp_74_, x3
+	addi	x11, x12, 3
+# was:	addi	_tmp_78_, _size_75_, 3
+	andi	x11, x11, -4
+# was:	andi	_tmp_78_, _tmp_78_, -4
+	addi	x11, x11, 4
+# was:	addi	_tmp_78_, _tmp_78_, 4
+	add	x3, x3, x11
+# was:	add	x3, x3, _tmp_78_
+	sw	x12, 0(x10)
+# was:	sw	_size_75_, 0(_tmp_74_)
+	addi	x11, x10, 4
+# was:	addi	_addr_76_, _tmp_74_, 4
+	li	x12, 77
+# was:	li	_tmp_77_, 77
+	sb	x12, 0(x11)
+# was:	sb	_tmp_77_, 0(_addr_76_)
+	addi	x11, x11, 1
+# was:	addi	_addr_76_, _addr_76_, 1
+	li	x12, 97
+# was:	li	_tmp_77_, 97
+	sb	x12, 0(x11)
+# was:	sb	_tmp_77_, 0(_addr_76_)
+	addi	x11, x11, 1
+# was:	addi	_addr_76_, _addr_76_, 1
+	li	x12, 120
+# was:	li	_tmp_77_, 120
+	sb	x12, 0(x11)
+# was:	sb	_tmp_77_, 0(_addr_76_)
+	addi	x11, x11, 1
+# was:	addi	_addr_76_, _addr_76_, 1
+	li	x12, 32
+# was:	li	_tmp_77_, 32
+	sb	x12, 0(x11)
+# was:	sb	_tmp_77_, 0(_addr_76_)
+	addi	x11, x11, 1
+# was:	addi	_addr_76_, _addr_76_, 1
+	li	x12, 99
+# was:	li	_tmp_77_, 99
+	sb	x12, 0(x11)
+# was:	sb	_tmp_77_, 0(_addr_76_)
+	addi	x11, x11, 1
+# was:	addi	_addr_76_, _addr_76_, 1
+	li	x12, 104
+# was:	li	_tmp_77_, 104
+	sb	x12, 0(x11)
+# was:	sb	_tmp_77_, 0(_addr_76_)
+	addi	x11, x11, 1
+# was:	addi	_addr_76_, _addr_76_, 1
+	li	x12, 97
+# was:	li	_tmp_77_, 97
+	sb	x12, 0(x11)
+# was:	sb	_tmp_77_, 0(_addr_76_)
+	addi	x11, x11, 1
+# was:	addi	_addr_76_, _addr_76_, 1
+	li	x12, 114
+# was:	li	_tmp_77_, 114
+	sb	x12, 0(x11)
+# was:	sb	_tmp_77_, 0(_addr_76_)
+	addi	x11, x11, 1
+# was:	addi	_addr_76_, _addr_76_, 1
+	li	x12, 58
+# was:	li	_tmp_77_, 58
+	sb	x12, 0(x11)
+# was:	sb	_tmp_77_, 0(_addr_76_)
+	addi	x11, x11, 1
+# was:	addi	_addr_76_, _addr_76_, 1
+	li	x12, 32
+# was:	li	_tmp_77_, 32
+	sb	x12, 0(x11)
+# was:	sb	_tmp_77_, 0(_addr_76_)
+	addi	x11, x11, 1
+# was:	addi	_addr_76_, _addr_76_, 1
+# 	mv	_let_tmp____73_,_tmp_74_
+# 	mv	x10,_tmp_74_
+	jal	p.putstring
+# was:	jal	p.putstring, x10
 	mv	x10, x19
-# was:	mv	_let_tmp_____70_, _tmp_71_
-# 	mv	x10,_let_tmp_____70_
+# was:	mv	_tmp_80_, _let_m_45_
+# 	mv	_let_tmp_____79_,_tmp_80_
+# 	mv	x10,_let_tmp_____79_
 	jal	p.putchar
 # was:	jal	p.putchar, x10
 	mv	x10, x18
@@ -320,18 +455,6 @@ m.BadIndex:
 m.DivZero:
 	.asciz	"division by zero"
 # String literals (including lengths) from program
-	.align	2
-s.MaxXcha_69_:
-	.word	10
-	.ascii	"Max char: "
-	.align	2
-s.X_66_:
-	.word	1
-	.ascii	"\n"
-	.align	2
-s.SumXX_61_:
-	.word	5
-	.ascii	"Sum: "
 	.align	2
 s.true:
 	.word	4

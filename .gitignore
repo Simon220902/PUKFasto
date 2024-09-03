@@ -1,4 +1,8 @@
-.dll
+*.dll
+*.pbd
 .DS_STORE
 .vscode
 .asm
+.fake
+.cache
+.Up2Date

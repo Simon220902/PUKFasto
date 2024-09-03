@@ -25,6 +25,7 @@ let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
     | ArrayLit ((e::rst), t, pos) ->  match (rename_simple (ArrayLit (rst, t, pos))) with
                                       | ArrayLit (newRst, t, pos) -> ArrayLit (((rename_simple e)::newRst), t, pos)
                                       | _ -> failwith "AlphaRenaming: ArrayLit: unexpected result from rename_simple"
+    | TupleLit (_, _, _) -> failwith "Tuple literals not yet implemented."
     | Var (name, p) ->
       match (SymTab.lookup name renametab) with
         | Some name' -> Var (name', p)
@@ -62,8 +63,7 @@ let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
     | Scan (fun_arg, e1, e2, t, p) ->
       let fun_arg' = renameFunArg renametab fun_arg
       Scan (fun_arg', (rename_simple e1), (rename_simple e2), t, p)
-    | Let (dec, body, p) ->
-      let (name, e, dec_p) = match dec with Dec (name, e, dec_p) -> (name, e, dec_p)
+    | Let (Variable name, e, body, p) ->
       let e' = rename renametab e
       let (new_name, renametab') = match SymTab.lookup name renametab with
                                     | Some _ ->
@@ -75,7 +75,8 @@ let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
                                       (new_name, renametab') 
                                     | None -> (name, (SymTab.bind name name renametab))
       let body' = rename renametab' body
-      Let ((Dec (new_name, e', dec_p)), body', p)
+      Let (Variable new_name, e', body', p)
+    | Let (_, _, _, _) -> failwith "Non-variable patterns not yet implemented."
 
 and renameFunArg (renametab : RenameTab) (fun_arg : FunArg<Type>) : FunArg<Type> =
   match fun_arg with

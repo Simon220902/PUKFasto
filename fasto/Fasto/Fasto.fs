@@ -14,7 +14,6 @@ open DeadFunctionRemoval
 open DeadBindingRemoval
 open CopyConstPropFold
 
-
 // YOU DO NOT NEED TO UNDERSTAND THIS; IT IS A HACK: State machine for getting
 // line and position numbers from a Parser error string.  This is really nasty.
 // The problem is that we can only define the needed 'parse_error_rich' function
@@ -149,7 +148,6 @@ let parseFastoFile (filename : string) : AbSyn.UntypedProg =
             []
     program
   else failwith "Invalid file name or empty file"
-
 let compile (filename : string) optimiser : Unit =
     let pgm = parseFastoFile filename
     let pgm_decorated  = TypeChecker.checkProg pgm

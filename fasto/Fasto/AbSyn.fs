@@ -70,20 +70,39 @@ type Type =
   | Bool
   | Char
   | Array of Type
+  // | TypeVar of char // Maybe a properly typed and then a type (with type variables)
+  | Tuple of Type list
+//   | Sum of string * (TypeTag list) // TypeTag list has all the different alternatives.
+// and TypeTag =
+//   | TypeTag of string * Type
+//   | Tag of string
 
 type Value =
     IntVal   of int
   | BoolVal  of bool
   | CharVal  of char
-  | ArrayVal of Value list * Type
-    (* Type corresponds to the element-type of the array *)
+  | ArrayVal of Value list * Type     (* Type corresponds to the element-type of the array *)
+  | TupleVal of Value list
+//   | SumVal of TagValue * Type //The type of the sum type.
+// and TagValue =
+//   | JustTag of string
+//   | TagVal of string * Value
+
+type Pat =
+    Wildcard
+  // | ConstantPat of Value // Wait until we introduce proper errors in pattern matching
+  | Variable of string
+  | TuplePat of Pat list
+  // | SUMTYPE SOMETHING
+
 
 (* Indentifies value types (for type checking) *)
-let valueType = function
+let rec valueType = function
   | (IntVal _)         -> Int
   | (BoolVal _)        -> Bool
   | (CharVal _)        -> Char
   | (ArrayVal (_,tp))  -> Array tp
+  | (TupleVal vals)    -> Tuple (List.map valueType vals)
 
 (* pretty printing types *)
 let rec ppType = function
@@ -91,6 +110,9 @@ let rec ppType = function
   | Char     -> "char"
   | Bool     -> "bool"
   | Array tp -> "[" + ppType tp + "]"
+  | Tuple tps -> "(" + String.concat ", " (List.map ppType tps) + ")"
+  // | TypeVar c -> $"'{c}"
+  // | _ -> failwith "New types are not implemented yet"
 
 (* Parameter declaration *)
 type Param =
@@ -100,6 +122,7 @@ type Exp<'T> =
     Constant  of Value * Position
   | StringLit of string * Position
   | ArrayLit  of Exp<'T> list * 'T * Position
+  | TupleLit  of Exp<'T> list * 'T * Position
   | Var   of string * Position
   | Plus  of Exp<'T> * Exp<'T> * Position
   | Minus of Exp<'T> * Exp<'T> * Position
@@ -107,7 +130,7 @@ type Exp<'T> =
   | Less  of Exp<'T> * Exp<'T> * Position
   | If    of Exp<'T> * Exp<'T> * Exp<'T> * Position
   | Apply of string * Exp<'T> list * Position
-  | Let   of Dec<'T> * Exp<'T> * Position
+  | Let of Pat * Exp<'T> * Exp<'T> * Position
   | Index of string * Exp<'T> * 'T * Position
 
   (* dirty I/O *)
@@ -202,6 +225,13 @@ let rec ppVal d = function
   | BoolVal b          -> sprintf "%b" b
   | CharVal c          -> "'" + toCString (string c) + "'"
   | ArrayVal (vals, t) -> "{ " + (String.concat ", " (List.map (ppVal d) vals)) + " }"
+  | TupleVal vals -> "(" + (String.concat ", " (List.map (ppVal d) vals)) + ")"
+
+let rec ppPat d = function
+  | Wildcard      -> "_"
+  // | ConstantPat v -> ppVal d v
+  | Variable id   -> id
+  | TuplePat pats -> "(" + (String.concat ", " (List.map (ppPat d) pats )) + ")"
 
 let newLine exp = match exp with
                      | Let _ -> ""
@@ -211,6 +241,7 @@ let rec ppExp d = function
   | Constant(v, _)              -> ppVal d v
   | StringLit(s,_)              -> "\"" + toCString s + "\""
   | ArrayLit(es, t, _)          -> "{ " + (String.concat ", " (List.map (ppExp d) es)) + " }"
+  | TupleLit (es, t, _)            -> "( " + (String.concat ", " (List.map (ppExp d) es)) + " )"
   | Var (id, _)                 -> id
   | Plus (e1, e2, _)            -> "(" + ppExp d e1 + " + "  + ppExp d e2 + ")"
   | Minus (e1, e2, _)           -> "(" + ppExp d e1 + " - "  + ppExp d e2 + ")"
@@ -228,9 +259,12 @@ let rec ppExp d = function
                                     indent d)
   | Apply (id, args, _)         -> (id + "(" +
                                     (String.concat ", " (List.map (ppExp d) args)) + ")")
-  | Let (Dec(id, e1, _), e2, _) -> ("\n" + indent (d+1) + "let " + id + " = " +
+  | Let (pat, e1, e2, _) -> ("\n" + indent (d+1) + "let " + (ppPat d pat) + " = " +
                                     ppExp (d+2) e1 + " in" + newLine e2 +
                                     indent (d+1) + ppExp d e2)
+  // | Let (Dec(id, e1, _), e2, _) -> ("\n" + indent (d+1) + "let " + id + " = " +
+  //                                   ppExp (d+2) e1 + " in" + newLine e2 +
+  //                                   indent (d+1) + ppExp d e2)
   | Index (id, e, t, _)         -> id + "[" + ppExp d e + "]"
   | Iota (e, _)                 -> "iota(" + ppExp d e + ")"
   | Length (e, _, _)            -> "length(" + ppExp d e + ")"
@@ -270,7 +304,7 @@ let expPos = function
   | Less (_, _, p) -> p
   | If (_, _, _, p) -> p
   | Apply (_, _, p) -> p
-  | Let (_, _, p) -> p
+  | Let (_, _, _, p) -> p
   | Index (_, _, _, p) -> p
   | Iota (_, p) -> p
   | Length (_, _, p) -> p
@@ -287,6 +321,7 @@ let expPos = function
   | Or (_, _, p) -> p
   | Not (_, p) -> p
   | Negate (_, p) -> p
+  | TupleLit (_, _, p) -> p
 
 
 

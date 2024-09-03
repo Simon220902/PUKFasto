@@ -31,7 +31,7 @@ let find_unused_name cph_res_id cph_inps =
 let product_of_cph_inps cph_inps =
   let (_, arrs) = List.unzip cph_inps
   let rec product arrs =
-    match arrs with
+    match arrs with // FIX: THE BASE CASE CAN SIMPLY BE arr_len :: [] -> arr_len (though we need to have a failing case for the [] ?)
       | [] -> Constant (IntVal 1, (0, 0)) //Base case (cursed position)
       | arr_len :: arrs' ->
          Times (arr_len, (product arrs'), (0, 0)) // (cursed position)
@@ -50,7 +50,7 @@ let rec generate_cph_res_lets index_var cph_res_exp cph_inps =
       let index_div_prod = Divide (index_var, (product_of_cph_inps cph_inps'), (snd arr)) // (index_var / (product cph_inps'))
       let index_div_prod_mod_length = modulo (snd arr) index_div_prod (Length ((Var ((fst arr), (snd arr))), (), (snd arr))) // (index_var / (product cph_inps')) % length(arr)
       let arr_with_index = Index ((fst arr), index_div_prod_mod_length, (), (snd arr)) // arr[(index_var / (product cph_inps')) % length(arr)]
-      Let (Dec ((fst id), arr_with_index, (snd id)), (generate_cph_res_lets index_var cph_res_exp cph_inps'), (snd id)) // let id = arr[(index_var / (product cph_inps')) % length(arr)]
+      Let (Variable (fst id), arr_with_index, (generate_cph_res_lets index_var cph_res_exp cph_inps'), (snd id)) // let id = arr[(index_var / (product cph_inps')) % length(arr)]
 
 let make_final_map fist_pos cph_inps cph_res_id cph_res_exp result_type final_exp final_type =
   let index_name = find_unused_name cph_res_id cph_inps
@@ -65,28 +65,48 @@ let make_final_map fist_pos cph_inps cph_res_id cph_res_exp result_type final_ex
 let make_filter last_pos cph_res_id cph_res_type cond_exp final_map =
   let lambda_cond = Lambda (Bool, [Param ((fst cph_res_id), cph_res_type)], cond_exp, last_pos)
   Filter (lambda_cond, final_map, (), last_pos)
-%}
 
-//////////////////////////////////////////////////////////////////////
-// TODO: Add new (lexer) token definitions:
-//
-//   TODO: project task 1 :
-//     - multiplication (*), division (/), numerical negation (~), 
-//       logical negation (not), logical and (&&), logical or (||),
-//       boolean literals (true, false)
-//     - add the required precedence and associativity rules for
-//       *, /, ~, not, &&, ||
-//     - generalize the syntax of let-expressions to allow
-//       multiple variable declarations
-//
-//   TODO: project task 2: replicate, filter, scan 
-//
-//   TODO: project task 4: array comprehension 
-//////////////////////////////////////////////////////////////////////
+let make_tuple_lit exps pos =
+  match exps with
+    | [] -> TupleLit ([], (), pos)
+    | exp::[] -> exp
+    | _ -> TupleLit (exps, (), pos)
+
+let make_tuple_type tps =
+  match tps with
+    | [] -> AbSyn.Tuple []
+    | tp::[] -> tp
+    | _ -> AbSyn.Tuple tps
+
+let stringlit_to_list s=
+  Seq.toList s
+  |> List.map (fun c -> CharVal c)
+let first (v, _, _) = v
+let second (_, v, _) = v
+let third (_, _, v) = v
+
+let make_array_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
+  match constant_vals with
+    | [] -> // If an array constant is empty we presume it has type Int (until we introduce typevariable)
+      (ArrayVal ([], Int), pos, Array Int)
+    | _ ->
+      let (vals, types) = List.unzip constant_vals
+      // WE ASSUME THAT THE TYPE OF THE FIRST ELEMENT IS THE TYPE OF THE ARRAY (If inconsistent it will be found out later?)
+      let array_type = List.head types  // We know that the list will not be empty (due to the grammar)
+      (ArrayVal (vals, array_type), pos, Array array_type)
+
+let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
+  match (List.unzip constant_vals) with
+    | (v::[], t::[]) ->
+      (v, pos, t) // If a tuple contains only one item the item is just returned.
+    | (vals, types) ->
+      let tuple_type = Tuple types
+      (TupleVal vals, pos, tuple_type)
+%}
 
 //information-carrying tokens
 %token <int * Position> NUM
-%token <char * Position> CHARLIT
+%token <char * Position> CHARLIT TYPEVAR
 %token <string * Position> ID STRINGLIT
 //keywords
 %token <Position> BOOL CHAR ELSE FN FUN IF IN INT LET THEN TRUE FALSE
@@ -96,6 +116,7 @@ let make_filter last_pos cph_res_id cph_res_type cond_exp final_map =
 %token <Position> MINUS PLUS DEQ LTH TIMES DIV NEG AND OR NOT
 %token <Position> COMMA SEMICOLON EQ ARROW LPAR RPAR LBRACKET RBRACKET BAR BACKARROW
 %token <Position> LCURLY RCURLY EOF
+%token <Position> TYPE CASE OF UNDERSCORE
 
 %nonassoc ELSE IN
 %left OR
@@ -104,8 +125,11 @@ let make_filter last_pos cph_res_id cph_res_type cond_exp final_map =
 %left DEQ LTH
 %left PLUS MINUS
 %left TIMES DIV
+%right TUPLETYPEMARK
 %nonassoc NEG
 
+
+// WHAT EXACTLY SHOULD THE TYPE DECLARATIONS BE? A separate declaration thing? and how should we implement this in the parser.
 %start Prog
 %type <AbSyn.UntypedProg> Prog
 %type <AbSyn.UntypedFunDec list> FunDecs
@@ -113,11 +137,15 @@ let make_filter last_pos cph_res_id cph_res_type cond_exp final_map =
 %type <AbSyn.Type> Type
 %type <AbSyn.UntypedExp> Exp
 %type <AbSyn.UntypedExp list> Exps
+%type <AbSyn.UntypedExp list> TupleLitExps
 %type <AbSyn.UntypedFunArg> FunArg
 %type <AbSyn.UntypedExp> Compreh
 %type <((string * Position) * (string * Position)) list> CphInps
-
-// TODO: Task 1(b): add any new nonterminals here
+%type <AbSyn.Type list> TupleType
+%type <AbSyn.Pat> Pat
+%type <AbSyn.Pat list> Pats
+%type <AbSyn.Value * Position * AbSyn.Type> ConstantVal
+%type <(AbSyn.Value * AbSyn.Type) list> ConstantVals
 
 %%
 
@@ -138,6 +166,13 @@ Type :   INT                    { AbSyn.Int }
      |   CHAR                   { AbSyn.Char }
      |   BOOL                   { AbSyn.Bool }
      |   LBRACKET Type RBRACKET { AbSyn.Array $2 }
+//     |   TYPEVAR                { AbSyn.TypeVar (fst $1) }
+     |   LPAR TupleType RPAR    { make_tuple_type $2 }
+;
+
+TupleType :   Type COMMA TupleType  { ($1 :: $3) }
+          |   Type       { [$1] }
+          |              { [] }
 ;
 
 Params : Type ID COMMA Params
@@ -145,17 +180,14 @@ Params : Type ID COMMA Params
        | Type ID       { Param (fst $2, $1) :: [] }
 ;
 
-///////////////////////////////////////////////////////
-// TODO: project tasks 1,2,4: 
-//       add grammer rules for the new expressions
-///////////////////////////////////////////////////////
-
-Exp : NUM            { Constant (IntVal (fst $1), snd $1) }
-    | CHARLIT        { Constant (CharVal (fst $1), snd $1) }
-    | ID             { Var $1 }
-    | STRINGLIT      { StringLit $1 }
-    | LCURLY Exps RCURLY
+Exp :
+    | ConstantVal    { Constant ((first $1), (second $1)) }
+    //| STRINGLIT      { StringLit $1 } // THIS SHOULD PROBABLY BE REMOVED IN THE END SINCE IT IS HANDLED BY ConstantVal
+    | LCURLY Exps RCURLY  // In the case that all items are constants they should be caught in ConstantVal
                      { ArrayLit ($2, (), $1) }
+    | LPAR TupleLitExps RPAR
+                     { make_tuple_lit $2 $1 }
+    | ID             { Var $1 }
     | Exp PLUS  Exp  { Plus ($1, $3, $2) }
     | Exp MINUS Exp  { Minus($1, $3, $2) }
     | Exp TIMES Exp  { Times ($1, $3, $2) }
@@ -166,8 +198,6 @@ Exp : NUM            { Constant (IntVal (fst $1), snd $1) }
     | Exp AND   Exp  { And ($1, $3, $2) }
     | Exp OR    Exp  { Or ($1, $3, $2) }
     | NOT       Exp  { Not ($2, $1) }
-    | TRUE           { Constant (BoolVal true, $1)}
-    | FALSE          { Constant (BoolVal false, $1)}
     | IF Exp THEN Exp ELSE Exp
                      { If ($2, $4, $6, $1) }
     | ID LPAR Exps RPAR
@@ -192,16 +222,48 @@ Exp : NUM            { Constant (IntVal (fst $1), snd $1) }
     | SCAN LPAR FunArg COMMA Exp COMMA Exp RPAR
                      { Scan ($3, $5, $7, (), $1) }
     | LPAR Exp RPAR  { $2 }
-    // TODO: task 1(b): replace this with a more general production
     | LET Decs       { $2 }
     | ID LBRACKET Exp RBRACKET
                      { Index (fst $1, $3, (), $2) }
     | Compreh        { $1 }
 ;
 
-Decs : ID EQ Exp IN Exp         { Let (Dec (fst $1, $3, $2), $5, $2) } // The position is given as where the equal sign is :O (a bit cursed since it is given twice)
-     | ID EQ Exp SEMICOLON Decs { Let (Dec (fst $1, $3, $2), $5, $2) }
+TupleLitExps : Exp COMMA TupleLitExps { $1 :: $3 }
+             | Exp {[$1]}
+             |     { [] }
 ;
+ConstantVal : NUM            { (IntVal (fst $1), snd $1, Int) }
+            | CHARLIT        { (CharVal (fst $1), snd $1, Char) }
+            | STRINGLIT      { (ArrayVal ((stringlit_to_list (fst $1)), Char), (snd $1), Array Char) }
+            | TRUE           { (BoolVal true, $1, Bool) }
+            | FALSE          { (BoolVal false, $1, Bool) }
+            | LCURLY ConstantVals RCURLY
+                             { make_array_constant $1 $2 }
+            | LPAR ConstantVals RPAR
+                             { make_tuple_constant $1 $2 }
+;
+ConstantVals : ConstantVal COMMA ConstantVals { ((first $1), (third $1))::$3 }
+             | ConstantVal                    { [ ((first $1), (third $1)) ] }
+             |                                { [] }
+;
+
+Pat  : ID                { Variable (fst $1) }
+//   | ConstantVal       { ConstantPat (first $1) }
+     | UNDERSCORE        { Wildcard }
+     | LPAR Pats RPAR    { TuplePat $2 }
+;
+Pats : Pat COMMA Pats { $1::$3 }
+     | Pat            { [$1] }
+     |                { [] }
+;
+
+// Decs : ID EQ Exp IN Exp         { Let (Dec (fst $1, $3, $2), $5, $2) } // The position is given as where the equal sign is :O (a bit cursed since it is given twice)
+//      | ID EQ Exp SEMICOLON Decs { Let (Dec (fst $1, $3, $2), $5, $2) }
+// ;
+
+Decs : Pat EQ Exp IN Exp         { Let ($1, $3, $5, $2) }
+     | Pat EQ Exp SEMICOLON Decs { Let ($1, $3, $5, $2) }
+; 
 
 //                -OutExp-                       ----CphRes----
 Compreh : LBRACKET Type Exp BAR CphInps SEMICOLON Type ID EQ Exp RBRACKET
@@ -224,5 +286,7 @@ FunArg : ID    { FunName (fst $1 ) }
        | FN Type LPAR Params RPAR ARROW Exp
                { Lambda ($2, $4, $7, $1) }
 ;
+
+
 
 %%

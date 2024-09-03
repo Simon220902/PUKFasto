@@ -18,6 +18,7 @@ let rec inlineInExp (graph : CallGraph)
         | StringLit _ -> e
         | ArrayLit (es, t, pos) ->
             ArrayLit (List.map (inlineInExp graph prog) es, t, pos)
+        | TupleLit (_, _, _) -> failwith "Tuple literals not yet implemented."
         | Var _ -> e
         | Plus (e1, e2, pos) ->
             Plus (inlineInExp graph prog e1,
@@ -42,10 +43,12 @@ let rec inlineInExp (graph : CallGraph)
                 Apply (fname, List.map (inlineInExp graph prog) es, pos)
             else (* OK - inline. *)
             inlineFuncall fname graph prog es pos
-        | Let (Dec (name, e, decpos), body, pos) ->
-            Let (Dec (name, inlineInExp graph prog e, decpos),
+        | Let (Variable name, e, body, pos) ->
+            Let (Variable name, 
+                 inlineInExp graph prog e,
                  inlineInExp graph prog body,
                  pos)
+        | Let (_, _, _, _) -> failwith "Non-variable patterns not yet implemented."
         | Index (name, e, t, pos) ->
             Index (name, inlineInExp graph prog e, t, pos)
         | Iota (e, pos) ->
@@ -127,7 +130,8 @@ and inlineFuncall (fname : string)
             let rec mkLetsAroundBody = function
                 | [] -> body
                 | ((paramname, arg) :: rest) ->
-                    Let ( Dec ( paramname, arg, pos),
+                    Let ( Variable paramname,
+                          arg,
                           mkLetsAroundBody rest,
                           pos)
             inlineInExp graph prog (mkLetsAroundBody paramBindings)

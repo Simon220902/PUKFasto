@@ -1,0 +1,6 @@
+fun ['c] id ('c x, ['c] y) = {y[0], x}
+
+fun int main () =
+  let trash = id('i', "hello") in
+  let trash = write(trash) in
+  0

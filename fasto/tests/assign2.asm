@@ -99,312 +99,422 @@ f.main:
 # was:	bne	_cond_34_, x0, l.then_31_
 	j	l.else_32_
 l.then_31_:
-	la	x10, s.Incorre_39_
-# was:	la	_tmp_38_, s.Incorre_39_
-# s.Incorre_39_: string "Incorrect Input!"
+	li	x10, 16
+# was:	li	_size_39_, 16
+	mv	x11, x3
+# was:	mv	_tmp_38_, x3
+	addi	x12, x10, 3
+# was:	addi	_tmp_42_, _size_39_, 3
+	andi	x12, x12, -4
+# was:	andi	_tmp_42_, _tmp_42_, -4
+	addi	x12, x12, 4
+# was:	addi	_tmp_42_, _tmp_42_, 4
+	add	x3, x3, x12
+# was:	add	x3, x3, _tmp_42_
+	sw	x10, 0(x11)
+# was:	sw	_size_39_, 0(_tmp_38_)
+	addi	x12, x11, 4
+# was:	addi	_addr_40_, _tmp_38_, 4
+	li	x10, 73
+# was:	li	_tmp_41_, 73
+	sb	x10, 0(x12)
+# was:	sb	_tmp_41_, 0(_addr_40_)
+	addi	x12, x12, 1
+# was:	addi	_addr_40_, _addr_40_, 1
+	li	x10, 110
+# was:	li	_tmp_41_, 110
+	sb	x10, 0(x12)
+# was:	sb	_tmp_41_, 0(_addr_40_)
+	addi	x12, x12, 1
+# was:	addi	_addr_40_, _addr_40_, 1
+	li	x10, 99
+# was:	li	_tmp_41_, 99
+	sb	x10, 0(x12)
+# was:	sb	_tmp_41_, 0(_addr_40_)
+	addi	x12, x12, 1
+# was:	addi	_addr_40_, _addr_40_, 1
+	li	x10, 111
+# was:	li	_tmp_41_, 111
+	sb	x10, 0(x12)
+# was:	sb	_tmp_41_, 0(_addr_40_)
+	addi	x12, x12, 1
+# was:	addi	_addr_40_, _addr_40_, 1
+	li	x10, 114
+# was:	li	_tmp_41_, 114
+	sb	x10, 0(x12)
+# was:	sb	_tmp_41_, 0(_addr_40_)
+	addi	x12, x12, 1
+# was:	addi	_addr_40_, _addr_40_, 1
+	li	x10, 114
+# was:	li	_tmp_41_, 114
+	sb	x10, 0(x12)
+# was:	sb	_tmp_41_, 0(_addr_40_)
+	addi	x12, x12, 1
+# was:	addi	_addr_40_, _addr_40_, 1
+	li	x10, 101
+# was:	li	_tmp_41_, 101
+	sb	x10, 0(x12)
+# was:	sb	_tmp_41_, 0(_addr_40_)
+	addi	x12, x12, 1
+# was:	addi	_addr_40_, _addr_40_, 1
+	li	x10, 99
+# was:	li	_tmp_41_, 99
+	sb	x10, 0(x12)
+# was:	sb	_tmp_41_, 0(_addr_40_)
+	addi	x12, x12, 1
+# was:	addi	_addr_40_, _addr_40_, 1
+	li	x10, 116
+# was:	li	_tmp_41_, 116
+	sb	x10, 0(x12)
+# was:	sb	_tmp_41_, 0(_addr_40_)
+	addi	x12, x12, 1
+# was:	addi	_addr_40_, _addr_40_, 1
+	li	x10, 32
+# was:	li	_tmp_41_, 32
+	sb	x10, 0(x12)
+# was:	sb	_tmp_41_, 0(_addr_40_)
+	addi	x12, x12, 1
+# was:	addi	_addr_40_, _addr_40_, 1
+	li	x10, 73
+# was:	li	_tmp_41_, 73
+	sb	x10, 0(x12)
+# was:	sb	_tmp_41_, 0(_addr_40_)
+	addi	x12, x12, 1
+# was:	addi	_addr_40_, _addr_40_, 1
+	li	x10, 110
+# was:	li	_tmp_41_, 110
+	sb	x10, 0(x12)
+# was:	sb	_tmp_41_, 0(_addr_40_)
+	addi	x12, x12, 1
+# was:	addi	_addr_40_, _addr_40_, 1
+	li	x10, 112
+# was:	li	_tmp_41_, 112
+	sb	x10, 0(x12)
+# was:	sb	_tmp_41_, 0(_addr_40_)
+	addi	x12, x12, 1
+# was:	addi	_addr_40_, _addr_40_, 1
+	li	x10, 117
+# was:	li	_tmp_41_, 117
+	sb	x10, 0(x12)
+# was:	sb	_tmp_41_, 0(_addr_40_)
+	addi	x12, x12, 1
+# was:	addi	_addr_40_, _addr_40_, 1
+	li	x10, 116
+# was:	li	_tmp_41_, 116
+	sb	x10, 0(x12)
+# was:	sb	_tmp_41_, 0(_addr_40_)
+	addi	x12, x12, 1
+# was:	addi	_addr_40_, _addr_40_, 1
+	li	x10, 33
+# was:	li	_tmp_41_, 33
+	sb	x10, 0(x12)
+# was:	sb	_tmp_41_, 0(_addr_40_)
+	addi	x12, x12, 1
+# was:	addi	_addr_40_, _addr_40_, 1
 # 	mv	_let_trash_37_,_tmp_38_
-# 	mv	x10,_tmp_38_
+	mv	x10, x11
+# was:	mv	x10, _tmp_38_
 	jal	p.putstring
 # was:	jal	p.putstring, x10
 	li	x18, 0
 # was:	li	_mainres_29_, 0
 	j	l.endif_33_
 l.else_32_:
-# 	mv	_size_45_,_let_n_30_
-	bge	x19, x0, l.safe_46_
-# was:	bge	_size_45_, x0, l.safe_46_
+# 	mv	_size_48_,_let_n_30_
+	bge	x19, x0, l.safe_49_
+# was:	bge	_size_48_, x0, l.safe_49_
 	li	x10, 17
 # was:	li	x10, 17
 	la	x11, m.BadSize
 # was:	la	x11, m.BadSize
 	j	p.RuntimeError
-l.safe_46_:
+l.safe_49_:
 	mv	x10, x3
-# was:	mv	_arr_42_, x3
+# was:	mv	_arr_45_, x3
 	slli	x11, x19, 2
-# was:	slli	_tmp_51_, _size_45_, 2
+# was:	slli	_tmp_54_, _size_48_, 2
 	addi	x11, x11, 4
-# was:	addi	_tmp_51_, _tmp_51_, 4
+# was:	addi	_tmp_54_, _tmp_54_, 4
 	add	x3, x3, x11
-# was:	add	x3, x3, _tmp_51_
+# was:	add	x3, x3, _tmp_54_
 	sw	x19, 0(x10)
-# was:	sw	_size_45_, 0(_arr_42_)
+# was:	sw	_size_48_, 0(_arr_45_)
 	addi	x11, x10, 4
-# was:	addi	_addr_47_, _arr_42_, 4
+# was:	addi	_addr_50_, _arr_45_, 4
 	mv	x12, x0
-# was:	mv	_i_48_, x0
-l.loop_beg_49_:
-	bge	x12, x19, l.loop_end_50_
-# was:	bge	_i_48_, _size_45_, l.loop_end_50_
+# was:	mv	_i_51_, x0
+l.loop_beg_52_:
+	bge	x12, x19, l.loop_end_53_
+# was:	bge	_i_51_, _size_48_, l.loop_end_53_
 	sw	x12, 0(x11)
-# was:	sw	_i_48_, 0(_addr_47_)
+# was:	sw	_i_51_, 0(_addr_50_)
 	addi	x11, x11, 4
-# was:	addi	_addr_47_, _addr_47_, 4
+# was:	addi	_addr_50_, _addr_50_, 4
 	addi	x12, x12, 1
-# was:	addi	_i_48_, _i_48_, 1
-	j	l.loop_beg_49_
-l.loop_end_50_:
+# was:	addi	_i_51_, _i_51_, 1
+	j	l.loop_beg_52_
+l.loop_end_53_:
 	lw	x20, 0(x10)
-# was:	lw	_size_41_, 0(_arr_42_)
+# was:	lw	_size_44_, 0(_arr_45_)
 	mv	x18, x3
-# was:	mv	_let_arr_40_, x3
+# was:	mv	_let_arr_43_, x3
 	slli	x11, x20, 2
-# was:	slli	_tmp_57_, _size_41_, 2
+# was:	slli	_tmp_60_, _size_44_, 2
 	addi	x11, x11, 4
-# was:	addi	_tmp_57_, _tmp_57_, 4
+# was:	addi	_tmp_60_, _tmp_60_, 4
 	add	x3, x3, x11
-# was:	add	x3, x3, _tmp_57_
+# was:	add	x3, x3, _tmp_60_
 	sw	x20, 0(x18)
-# was:	sw	_size_41_, 0(_let_arr_40_)
+# was:	sw	_size_44_, 0(_let_arr_43_)
 	addi	x21, x18, 4
-# was:	addi	_addrg_52_, _let_arr_40_, 4
+# was:	addi	_addrg_55_, _let_arr_43_, 4
 	mv	x22, x0
-# was:	mv	_i_53_, x0
+# was:	mv	_i_56_, x0
 	addi	x23, x10, 4
-# was:	addi	_elem_43_, _arr_42_, 4
-l.loop_beg_54_:
-	bge	x22, x20, l.loop_end_55_
-# was:	bge	_i_53_, _size_41_, l.loop_end_55_
+# was:	addi	_elem_46_, _arr_45_, 4
+l.loop_beg_57_:
+	bge	x22, x20, l.loop_end_58_
+# was:	bge	_i_56_, _size_44_, l.loop_end_58_
 	lw	x10, 0(x23)
-# was:	lw	_res_44_, 0(_elem_43_)
+# was:	lw	_res_47_, 0(_elem_46_)
 	addi	x23, x23, 4
-# was:	addi	_elem_43_, _elem_43_, 4
+# was:	addi	_elem_46_, _elem_46_, 4
 	jal	p.getint
 # was:	jal	p.getint, 
-# 	mv	_fun_arg_res_56_,x10
-# 	mv	_res_44_,_fun_arg_res_56_
+# 	mv	_fun_arg_res_59_,x10
+# 	mv	_res_47_,_fun_arg_res_59_
 	sw	x10, 0(x21)
-# was:	sw	_res_44_, 0(_addrg_52_)
+# was:	sw	_res_47_, 0(_addrg_55_)
 	addi	x21, x21, 4
-# was:	addi	_addrg_52_, _addrg_52_, 4
+# was:	addi	_addrg_55_, _addrg_55_, 4
 	addi	x22, x22, 1
-# was:	addi	_i_53_, _i_53_, 1
-	j	l.loop_beg_54_
-l.loop_end_55_:
-# 	mv	_size_63_,_let_n_30_
-	bge	x19, x0, l.safe_64_
-# was:	bge	_size_63_, x0, l.safe_64_
+# was:	addi	_i_56_, _i_56_, 1
+	j	l.loop_beg_57_
+l.loop_end_58_:
+# 	mv	_size_66_,_let_n_30_
+	bge	x19, x0, l.safe_67_
+# was:	bge	_size_66_, x0, l.safe_67_
 	li	x10, 21
 # was:	li	x10, 21
 	la	x11, m.BadSize
 # was:	la	x11, m.BadSize
 	j	p.RuntimeError
-l.safe_64_:
+l.safe_67_:
 	mv	x14, x3
-# was:	mv	_arr_60_, x3
+# was:	mv	_arr_63_, x3
 	slli	x10, x19, 2
-# was:	slli	_tmp_69_, _size_63_, 2
+# was:	slli	_tmp_72_, _size_66_, 2
 	addi	x10, x10, 4
-# was:	addi	_tmp_69_, _tmp_69_, 4
+# was:	addi	_tmp_72_, _tmp_72_, 4
 	add	x3, x3, x10
-# was:	add	x3, x3, _tmp_69_
+# was:	add	x3, x3, _tmp_72_
 	sw	x19, 0(x14)
-# was:	sw	_size_63_, 0(_arr_60_)
+# was:	sw	_size_66_, 0(_arr_63_)
 	addi	x11, x14, 4
-# was:	addi	_addr_65_, _arr_60_, 4
+# was:	addi	_addr_68_, _arr_63_, 4
 	mv	x10, x0
-# was:	mv	_i_66_, x0
-l.loop_beg_67_:
-	bge	x10, x19, l.loop_end_68_
-# was:	bge	_i_66_, _size_63_, l.loop_end_68_
+# was:	mv	_i_69_, x0
+l.loop_beg_70_:
+	bge	x10, x19, l.loop_end_71_
+# was:	bge	_i_69_, _size_66_, l.loop_end_71_
 	sw	x10, 0(x11)
-# was:	sw	_i_66_, 0(_addr_65_)
+# was:	sw	_i_69_, 0(_addr_68_)
 	addi	x11, x11, 4
-# was:	addi	_addr_65_, _addr_65_, 4
+# was:	addi	_addr_68_, _addr_68_, 4
 	addi	x10, x10, 1
-# was:	addi	_i_66_, _i_66_, 1
-	j	l.loop_beg_67_
-l.loop_end_68_:
+# was:	addi	_i_69_, _i_69_, 1
+	j	l.loop_beg_70_
+l.loop_end_71_:
 	lw	x11, 0(x14)
-# was:	lw	_size_59_, 0(_arr_60_)
+# was:	lw	_size_62_, 0(_arr_63_)
 	mv	x10, x3
-# was:	mv	_let_difs_58_, x3
+# was:	mv	_let_difs_61_, x3
 	slli	x12, x11, 2
-# was:	slli	_tmp_110_, _size_59_, 2
+# was:	slli	_tmp_113_, _size_62_, 2
 	addi	x12, x12, 4
-# was:	addi	_tmp_110_, _tmp_110_, 4
+# was:	addi	_tmp_113_, _tmp_113_, 4
 	add	x3, x3, x12
-# was:	add	x3, x3, _tmp_110_
+# was:	add	x3, x3, _tmp_113_
 	sw	x11, 0(x10)
-# was:	sw	_size_59_, 0(_let_difs_58_)
+# was:	sw	_size_62_, 0(_let_difs_61_)
 	addi	x13, x10, 4
-# was:	addi	_addrg_70_, _let_difs_58_, 4
+# was:	addi	_addrg_73_, _let_difs_61_, 4
 	mv	x12, x0
-# was:	mv	_i_71_, x0
+# was:	mv	_i_74_, x0
 	addi	x14, x14, 4
-# was:	addi	_elem_61_, _arr_60_, 4
-l.loop_beg_72_:
-	bge	x12, x11, l.loop_end_73_
-# was:	bge	_i_71_, _size_59_, l.loop_end_73_
-	lw	x16, 0(x14)
-# was:	lw	_res_62_, 0(_elem_61_)
+# was:	addi	_elem_64_, _arr_63_, 4
+l.loop_beg_75_:
+	bge	x12, x11, l.loop_end_76_
+# was:	bge	_i_74_, _size_62_, l.loop_end_76_
+	lw	x15, 0(x14)
+# was:	lw	_res_65_, 0(_elem_64_)
 	addi	x14, x14, 4
-# was:	addi	_elem_61_, _elem_61_, 4
-# 	mv	_eq_L_79_,_res_62_
+# was:	addi	_elem_64_, _elem_64_, 4
+# 	mv	_eq_L_82_,_res_65_
 	li	x17, 0
-# was:	li	_eq_R_80_, 0
-	li	x15, 0
-# was:	li	_cond_78_, 0
-	bne	x16, x17, l.false_81_
-# was:	bne	_eq_L_79_, _eq_R_80_, l.false_81_
-	li	x15, 1
-# was:	li	_cond_78_, 1
-l.false_81_:
-	bne	x15, x0, l.then_75_
-# was:	bne	_cond_78_, x0, l.then_75_
-	j	l.else_76_
-l.then_75_:
-	li	x17, 0
-# was:	li	_arr_ind_84_, 0
-	addi	x16, x18, 4
-# was:	addi	_arr_data_85_, _let_arr_40_, 4
-	bge	x17, x0, l.nonneg_88_
-# was:	bge	_arr_ind_84_, x0, l.nonneg_88_
-l.error_87_:
-	li	x10, 20
-# was:	li	x10, 20
-	la	x11, m.BadIndex
-# was:	la	x11, m.BadIndex
-	j	p.RuntimeError
-l.nonneg_88_:
-	lw	x15, 0(x18)
-# was:	lw	_size_86_, 0(_let_arr_40_)
-	bge	x17, x15, l.error_87_
-# was:	bge	_arr_ind_84_, _size_86_, l.error_87_
-	slli	x17, x17, 2
-# was:	slli	_arr_ind_84_, _arr_ind_84_, 2
-	add	x16, x16, x17
-# was:	add	_arr_data_85_, _arr_data_85_, _arr_ind_84_
-	lw	x17, 0(x16)
-# was:	lw	_minus_L_82_, 0(_arr_data_85_)
-# 	mv	_minus_L_90_,_let_n_30_
-	li	x15, 1
-# was:	li	_minus_R_91_, 1
-	sub	x20, x19, x15
-# was:	sub	_arr_ind_89_, _minus_L_90_, _minus_R_91_
-	addi	x15, x18, 4
-# was:	addi	_arr_data_92_, _let_arr_40_, 4
-	bge	x20, x0, l.nonneg_95_
-# was:	bge	_arr_ind_89_, x0, l.nonneg_95_
-l.error_94_:
-	li	x10, 20
-# was:	li	x10, 20
-	la	x11, m.BadIndex
-# was:	la	x11, m.BadIndex
-	j	p.RuntimeError
-l.nonneg_95_:
-	lw	x16, 0(x18)
-# was:	lw	_size_93_, 0(_let_arr_40_)
-	bge	x20, x16, l.error_94_
-# was:	bge	_arr_ind_89_, _size_93_, l.error_94_
-	slli	x20, x20, 2
-# was:	slli	_arr_ind_89_, _arr_ind_89_, 2
-	add	x15, x15, x20
-# was:	add	_arr_data_92_, _arr_data_92_, _arr_ind_89_
-	lw	x15, 0(x15)
-# was:	lw	_minus_R_83_, 0(_arr_data_92_)
-	sub	x16, x17, x15
-# was:	sub	_fun_arg_res_74_, _minus_L_82_, _minus_R_83_
-	j	l.endif_77_
-l.else_76_:
-	mv	x20, x16
-# was:	mv	_arr_ind_98_, _res_62_
-	addi	x15, x18, 4
-# was:	addi	_arr_data_99_, _let_arr_40_, 4
-	bge	x20, x0, l.nonneg_102_
-# was:	bge	_arr_ind_98_, x0, l.nonneg_102_
-l.error_101_:
-	li	x10, 21
-# was:	li	x10, 21
-	la	x11, m.BadIndex
-# was:	la	x11, m.BadIndex
-	j	p.RuntimeError
-l.nonneg_102_:
-	lw	x17, 0(x18)
-# was:	lw	_size_100_, 0(_let_arr_40_)
-	bge	x20, x17, l.error_101_
-# was:	bge	_arr_ind_98_, _size_100_, l.error_101_
-	slli	x20, x20, 2
-# was:	slli	_arr_ind_98_, _arr_ind_98_, 2
-	add	x15, x15, x20
-# was:	add	_arr_data_99_, _arr_data_99_, _arr_ind_98_
-	lw	x15, 0(x15)
-# was:	lw	_minus_L_96_, 0(_arr_data_99_)
-	mv	x17, x16
-# was:	mv	_minus_L_104_, _res_62_
+# was:	li	_eq_R_83_, 0
+	li	x16, 0
+# was:	li	_cond_81_, 0
+	bne	x15, x17, l.false_84_
+# was:	bne	_eq_L_82_, _eq_R_83_, l.false_84_
 	li	x16, 1
-# was:	li	_minus_R_105_, 1
-	sub	x16, x17, x16
-# was:	sub	_arr_ind_103_, _minus_L_104_, _minus_R_105_
+# was:	li	_cond_81_, 1
+l.false_84_:
+	bne	x16, x0, l.then_78_
+# was:	bne	_cond_81_, x0, l.then_78_
+	j	l.else_79_
+l.then_78_:
+	li	x17, 0
+# was:	li	_arr_ind_87_, 0
+	addi	x16, x18, 4
+# was:	addi	_arr_data_88_, _let_arr_43_, 4
+	bge	x17, x0, l.nonneg_91_
+# was:	bge	_arr_ind_87_, x0, l.nonneg_91_
+l.error_90_:
+	li	x10, 20
+# was:	li	x10, 20
+	la	x11, m.BadIndex
+# was:	la	x11, m.BadIndex
+	j	p.RuntimeError
+l.nonneg_91_:
+	lw	x15, 0(x18)
+# was:	lw	_size_89_, 0(_let_arr_43_)
+	bge	x17, x15, l.error_90_
+# was:	bge	_arr_ind_87_, _size_89_, l.error_90_
+	slli	x17, x17, 2
+# was:	slli	_arr_ind_87_, _arr_ind_87_, 2
+	add	x16, x16, x17
+# was:	add	_arr_data_88_, _arr_data_88_, _arr_ind_87_
+	lw	x17, 0(x16)
+# was:	lw	_minus_L_85_, 0(_arr_data_88_)
+# 	mv	_minus_L_93_,_let_n_30_
+	li	x15, 1
+# was:	li	_minus_R_94_, 1
+	sub	x16, x19, x15
+# was:	sub	_arr_ind_92_, _minus_L_93_, _minus_R_94_
+	addi	x15, x18, 4
+# was:	addi	_arr_data_95_, _let_arr_43_, 4
+	bge	x16, x0, l.nonneg_98_
+# was:	bge	_arr_ind_92_, x0, l.nonneg_98_
+l.error_97_:
+	li	x10, 20
+# was:	li	x10, 20
+	la	x11, m.BadIndex
+# was:	la	x11, m.BadIndex
+	j	p.RuntimeError
+l.nonneg_98_:
+	lw	x20, 0(x18)
+# was:	lw	_size_96_, 0(_let_arr_43_)
+	bge	x16, x20, l.error_97_
+# was:	bge	_arr_ind_92_, _size_96_, l.error_97_
+	slli	x16, x16, 2
+# was:	slli	_arr_ind_92_, _arr_ind_92_, 2
+	add	x15, x15, x16
+# was:	add	_arr_data_95_, _arr_data_95_, _arr_ind_92_
+	lw	x15, 0(x15)
+# was:	lw	_minus_R_86_, 0(_arr_data_95_)
+	sub	x15, x17, x15
+# was:	sub	_fun_arg_res_77_, _minus_L_85_, _minus_R_86_
+	j	l.endif_80_
+l.else_79_:
+	mv	x17, x15
+# was:	mv	_arr_ind_101_, _res_65_
 	addi	x20, x18, 4
-# was:	addi	_arr_data_106_, _let_arr_40_, 4
-	bge	x16, x0, l.nonneg_109_
-# was:	bge	_arr_ind_103_, x0, l.nonneg_109_
-l.error_108_:
+# was:	addi	_arr_data_102_, _let_arr_43_, 4
+	bge	x17, x0, l.nonneg_105_
+# was:	bge	_arr_ind_101_, x0, l.nonneg_105_
+l.error_104_:
 	li	x10, 21
 # was:	li	x10, 21
 	la	x11, m.BadIndex
 # was:	la	x11, m.BadIndex
 	j	p.RuntimeError
-l.nonneg_109_:
-	lw	x17, 0(x18)
-# was:	lw	_size_107_, 0(_let_arr_40_)
-	bge	x16, x17, l.error_108_
-# was:	bge	_arr_ind_103_, _size_107_, l.error_108_
-	slli	x16, x16, 2
-# was:	slli	_arr_ind_103_, _arr_ind_103_, 2
-	add	x20, x20, x16
-# was:	add	_arr_data_106_, _arr_data_106_, _arr_ind_103_
+l.nonneg_105_:
+	lw	x16, 0(x18)
+# was:	lw	_size_103_, 0(_let_arr_43_)
+	bge	x17, x16, l.error_104_
+# was:	bge	_arr_ind_101_, _size_103_, l.error_104_
+	slli	x17, x17, 2
+# was:	slli	_arr_ind_101_, _arr_ind_101_, 2
+	add	x20, x20, x17
+# was:	add	_arr_data_102_, _arr_data_102_, _arr_ind_101_
 	lw	x16, 0(x20)
-# was:	lw	_minus_R_97_, 0(_arr_data_106_)
-	sub	x16, x15, x16
-# was:	sub	_fun_arg_res_74_, _minus_L_96_, _minus_R_97_
-l.endif_77_:
-# 	mv	_res_62_,_fun_arg_res_74_
-	sw	x16, 0(x13)
-# was:	sw	_res_62_, 0(_addrg_70_)
+# was:	lw	_minus_L_99_, 0(_arr_data_102_)
+	mv	x17, x15
+# was:	mv	_minus_L_107_, _res_65_
+	li	x15, 1
+# was:	li	_minus_R_108_, 1
+	sub	x17, x17, x15
+# was:	sub	_arr_ind_106_, _minus_L_107_, _minus_R_108_
+	addi	x20, x18, 4
+# was:	addi	_arr_data_109_, _let_arr_43_, 4
+	bge	x17, x0, l.nonneg_112_
+# was:	bge	_arr_ind_106_, x0, l.nonneg_112_
+l.error_111_:
+	li	x10, 21
+# was:	li	x10, 21
+	la	x11, m.BadIndex
+# was:	la	x11, m.BadIndex
+	j	p.RuntimeError
+l.nonneg_112_:
+	lw	x15, 0(x18)
+# was:	lw	_size_110_, 0(_let_arr_43_)
+	bge	x17, x15, l.error_111_
+# was:	bge	_arr_ind_106_, _size_110_, l.error_111_
+	slli	x17, x17, 2
+# was:	slli	_arr_ind_106_, _arr_ind_106_, 2
+	add	x20, x20, x17
+# was:	add	_arr_data_109_, _arr_data_109_, _arr_ind_106_
+	lw	x15, 0(x20)
+# was:	lw	_minus_R_100_, 0(_arr_data_109_)
+	sub	x15, x16, x15
+# was:	sub	_fun_arg_res_77_, _minus_L_99_, _minus_R_100_
+l.endif_80_:
+# 	mv	_res_65_,_fun_arg_res_77_
+	sw	x15, 0(x13)
+# was:	sw	_res_65_, 0(_addrg_73_)
 	addi	x13, x13, 4
-# was:	addi	_addrg_70_, _addrg_70_, 4
+# was:	addi	_addrg_73_, _addrg_73_, 4
 	addi	x12, x12, 1
-# was:	addi	_i_71_, _i_71_, 1
-	j	l.loop_beg_72_
-l.loop_end_73_:
+# was:	addi	_i_74_, _i_74_, 1
+	j	l.loop_beg_75_
+l.loop_end_76_:
 	mv	x19, x10
-# was:	mv	_arr_112_, _let_difs_58_
+# was:	mv	_arr_115_, _let_difs_61_
 	lw	x18, 0(x19)
-# was:	lw	_size_113_, 0(_arr_112_)
-	li	x21, 0
-# was:	li	_let_res_111_, 0
+# was:	lw	_size_116_, 0(_arr_115_)
+	li	x20, 0
+# was:	li	_let_res_114_, 0
 	addi	x19, x19, 4
-# was:	addi	_arr_112_, _arr_112_, 4
-	mv	x20, x0
-# was:	mv	_ind_var_114_, x0
-l.loop_beg_116_:
-	bge	x20, x18, l.loop_end_117_
-# was:	bge	_ind_var_114_, _size_113_, l.loop_end_117_
+# was:	addi	_arr_115_, _arr_115_, 4
+	mv	x21, x0
+# was:	mv	_ind_var_117_, x0
+l.loop_beg_119_:
+	bge	x21, x18, l.loop_end_120_
+# was:	bge	_ind_var_117_, _size_116_, l.loop_end_120_
 	lw	x11, 0(x19)
-# was:	lw	_tmp_115_, 0(_arr_112_)
+# was:	lw	_tmp_118_, 0(_arr_115_)
 	addi	x19, x19, 4
-# was:	addi	_arr_112_, _arr_112_, 4
-# 	mv	_plus_L_119_,_let_res_111_
+# was:	addi	_arr_115_, _arr_115_, 4
+# 	mv	_plus_L_122_,_let_res_114_
 	mv	x10, x11
-# was:	mv	_arg_121_, _tmp_115_
-# 	mv	_arg_122_,_tmp_115_
-# 	mv	x10,_arg_121_
-# 	mv	x11,_arg_122_
+# was:	mv	_arg_124_, _tmp_118_
+# 	mv	_arg_125_,_tmp_118_
+# 	mv	x10,_arg_124_
+# 	mv	x11,_arg_125_
 	jal	f.mul
 # was:	jal	f.mul, x10 x11
-# 	mv	_plus_R_120_,x10
-	add	x21, x21, x10
-# was:	add	_fun_arg_res_118_, _plus_L_119_, _plus_R_120_
-# 	mv	_let_res_111_,_fun_arg_res_118_
-	addi	x20, x20, 1
-# was:	addi	_ind_var_114_, _ind_var_114_, 1
-	j	l.loop_beg_116_
-l.loop_end_117_:
-	mv	x18, x21
-# was:	mv	_tmp_123_, _let_res_111_
-# 	mv	_mainres_29_,_tmp_123_
+# 	mv	_plus_R_123_,x10
+	add	x20, x20, x10
+# was:	add	_fun_arg_res_121_, _plus_L_122_, _plus_R_123_
+# 	mv	_let_res_114_,_fun_arg_res_121_
+	addi	x21, x21, 1
+# was:	addi	_ind_var_117_, _ind_var_117_, 1
+	j	l.loop_beg_119_
+l.loop_end_120_:
+	mv	x18, x20
+# was:	mv	_tmp_126_, _let_res_114_
+# 	mv	_mainres_29_,_tmp_126_
 	mv	x10, x18
 # was:	mv	x10, _mainres_29_
 	jal	p.putint
@@ -502,10 +612,6 @@ m.BadIndex:
 m.DivZero:
 	.asciz	"division by zero"
 # String literals (including lengths) from program
-	.align	2
-s.Incorre_39_:
-	.word	16
-	.ascii	"Incorrect Input!"
 	.align	2
 s.true:
 	.word	4
