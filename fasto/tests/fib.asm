@@ -9,8 +9,12 @@ f.fibo:
 	sw	x19, -12(x2)
 	sw	x18, -8(x2)
 	addi	x2, x2, -12
+	addi	x2, x2, 12
+# was:	addi	x2, x2, 12
 	mv	x18, x10
 # was:	mv	_param_n_1_, x10
+	addi	x2, x2, -12
+# was:	addi	x2, x2, -12
 # 	mv	_eq_L_7_,_param_n_1_
 	li	x11, 0
 # was:	li	_eq_R_8_, 0
@@ -81,6 +85,10 @@ f.main:
 	sw	x1, -4(x2)
 	sw	x18, -8(x2)
 	addi	x2, x2, -8
+	addi	x2, x2, 8
+# was:	addi	x2, x2, 8
+	addi	x2, x2, -8
+# was:	addi	x2, x2, -8
 	jal	p.getint
 # was:	jal	p.getint, 
 # 	mv	_let_n_26_,x10

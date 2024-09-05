@@ -1,0 +1,25 @@
+fun int add(int a, int b) = a+b
+fun int thirteen_parameter_func(int a1,
+                           int a2,
+                           int a3,
+                           int a4,
+                           int a5,
+                           int a6,
+                           int a7,
+                           int a8,
+                           char a9,
+                           bool a10,
+                           [int] a11 ,
+                           [[int]] a12,
+                           [char] a13) =
+  let r1 = a1+a2+a3+a4+a5+a6+a7+a8 in
+  let r2 = ord(a9) in
+  let r3 = if a10 then 1 else 0 in
+  let r4 = reduce(add, 0, a11) in
+  let r5 = reduce(add, 0, map(fn int ([int] arr) => reduce(add, 0, arr), a12)) in
+  let r6 = reduce(add, 0, map(ord, a13)) in
+  r1+r2+r3+r4+r5+r6
+
+
+fun int main() =
+  write(thirteen_parameter_func(0,0,0,0,0,0,0,0, 'a', true, {1,2,3}, {{1,2}, {3,4}}, {'a', 'b', 'c'})) // 97 + 1 + (1+2+3) + ((1+2)+(3+4)) + (97+98+99) = 408

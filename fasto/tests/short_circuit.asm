@@ -7,6 +7,10 @@
 f.no_way:
 	sw	x1, -4(x2)
 	addi	x2, x2, -4
+	addi	x2, x2, 4
+# was:	addi	x2, x2, 4
+	addi	x2, x2, -4
+# was:	addi	x2, x2, -4
 	jal	f.no_way
 # was:	jal	f.no_way, 
 # 	mv	_no_wayres_1_,x10
@@ -18,6 +22,10 @@ f.no_way:
 f.main:
 	sw	x1, -4(x2)
 	addi	x2, x2, -4
+	addi	x2, x2, 4
+# was:	addi	x2, x2, 4
+	addi	x2, x2, -4
+# was:	addi	x2, x2, -4
 	li	x11, 0
 # was:	li	_tmp_4_, 0
 	li	x10, 0
