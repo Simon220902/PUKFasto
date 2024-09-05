@@ -824,7 +824,6 @@ and getArgs  (parms   : Param list)
         let vname = newReg ("param_" + v)
         let vtable1 = SymTab.bind v vname vtable (*   (v,vname)::vtable   *)
         let (code2,vtable2) = getArgs vs vtable1 (nextReg + 1)
-        // | LW   of reg*reg*imm (* LW($rd,$rs,imm): $rd = *(int * )($rs + imm) *)
         let imm = (nextReg-maxCaller-1) * 4
         if imm > 2047 then raise (MyError(("Number of arguments passed to function exceeds the largest number available to be saved on stack"), (0,0))) // THIS ERROR WILL PROBABLY NEVER BE THROWN
         else ([LW (vname, Rsp, imm)] @ code2, vtable2)
