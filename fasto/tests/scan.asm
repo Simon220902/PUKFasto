@@ -3,133 +3,177 @@
 	jal	f.main
 	jal	p.stop
 # User functions
+# Function incr
+f.incr:
+	sw	x1, -4(x2)
+	addi	x2, x2, -4
+	addi	x2, x2, 4
+# was:	addi	x2, x2, 4
+# 	mv	_param_a_1_,x10
+# 	mv	_param_b_2_,x11
+	addi	x2, x2, -4
+# was:	addi	x2, x2, -4
+# 	mv	_plus_L_4_,_param_a_1_
+# 	mv	_plus_R_5_,_param_b_2_
+	add	x10, x10, x11
+# was:	add	_incrres_3_, _plus_L_4_, _plus_R_5_
+# 	mv	x10,_incrres_3_
+	addi	x2, x2, 4
+	lw	x1, -4(x2)
+	jr	x1
+# Function writeInt
+f.writeInt:
+	sw	x1, -4(x2)
+	sw	x18, -8(x2)
+	addi	x2, x2, -8
+	addi	x2, x2, 8
+# was:	addi	x2, x2, 8
+# 	mv	_param_n_6_,x10
+	addi	x2, x2, -8
+# was:	addi	x2, x2, -8
+# 	mv	_tmp_8_,_param_n_6_
+	mv	x18, x10
+# was:	mv	_writeIntres_7_, _tmp_8_
+	mv	x10, x18
+# was:	mv	x10, _writeIntres_7_
+	jal	p.putint
+# was:	jal	p.putint, x10
+	mv	x10, x18
+# was:	mv	x10, _writeIntres_7_
+	addi	x2, x2, 8
+	lw	x18, -8(x2)
+	lw	x1, -4(x2)
+	jr	x1
 # Function main
 f.main:
 	sw	x1, -4(x2)
-	sw	x23, -28(x2)
 	sw	x22, -24(x2)
 	sw	x21, -20(x2)
 	sw	x20, -16(x2)
 	sw	x19, -12(x2)
 	sw	x18, -8(x2)
-	addi	x2, x2, -28
-	li	x11, 3
+	addi	x2, x2, -24
+	addi	x2, x2, 24
+# was:	addi	x2, x2, 24
+	addi	x2, x2, -24
+# was:	addi	x2, x2, -24
+	li	x10, 3
 # was:	li	_size_11_, 3
-	mv	x10, x3
-# was:	mv	_arr_3_, x3
-	slli	x12, x11, 2
+	mv	x19, x3
+# was:	mv	_let_a_10_, x3
+	slli	x11, x10, 2
 # was:	slli	_tmp_14_, _size_11_, 2
-	addi	x12, x12, 4
+	addi	x11, x11, 4
 # was:	addi	_tmp_14_, _tmp_14_, 4
-	add	x3, x3, x12
+	add	x3, x3, x11
 # was:	add	x3, x3, _tmp_14_
-	sw	x11, 0(x10)
-# was:	sw	_size_11_, 0(_arr_3_)
-	addi	x12, x10, 4
-# was:	addi	_addr_12_, _arr_3_, 4
+	sw	x10, 0(x19)
+# was:	sw	_size_11_, 0(_let_a_10_)
+	addi	x10, x19, 4
+# was:	addi	_addr_12_, _let_a_10_, 4
 	li	x11, 1
 # was:	li	_tmp_13_, 1
-	sw	x11, 0(x12)
+	sw	x11, 0(x10)
 # was:	sw	_tmp_13_, 0(_addr_12_)
-	addi	x12, x12, 4
+	addi	x10, x10, 4
 # was:	addi	_addr_12_, _addr_12_, 4
 	li	x11, 2
 # was:	li	_tmp_13_, 2
-	sw	x11, 0(x12)
+	sw	x11, 0(x10)
 # was:	sw	_tmp_13_, 0(_addr_12_)
-	addi	x12, x12, 4
+	addi	x10, x10, 4
 # was:	addi	_addr_12_, _addr_12_, 4
 	li	x11, 3
 # was:	li	_tmp_13_, 3
-	sw	x11, 0(x12)
+	sw	x11, 0(x10)
 # was:	sw	_tmp_13_, 0(_addr_12_)
-	addi	x12, x12, 4
+	addi	x10, x10, 4
 # was:	addi	_addr_12_, _addr_12_, 4
-	lw	x12, 0(x10)
-# was:	lw	_size_5_, 0(_arr_3_)
-	li	x16, 0
-# was:	li	_tmp_8_, 0
-	mv	x11, x3
-# was:	mv	_let_b_2_, x3
-	slli	x13, x12, 2
-# was:	slli	_tmp_15_, _size_5_, 2
-	addi	x13, x13, 4
-# was:	addi	_tmp_15_, _tmp_15_, 4
-	add	x3, x3, x13
-# was:	add	x3, x3, _tmp_15_
-	sw	x12, 0(x11)
-# was:	sw	_size_5_, 0(_let_b_2_)
-	addi	x10, x10, 4
-# was:	addi	_arr_3_, _arr_3_, 4
-	addi	x13, x11, 4
-# was:	addi	_new_arr_4_, _let_b_2_, 4
-	mv	x14, x0
-# was:	mv	_i_6_, x0
-l.loop_beg_9_:
-	bge	x14, x12, l.loop_end_10_
-# was:	bge	_i_6_, _size_5_, l.loop_end_10_
-	lw	x15, 0(x10)
-# was:	lw	_elem_7_, 0(_arr_3_)
-	addi	x10, x10, 4
-# was:	addi	_arr_3_, _arr_3_, 4
-	addi	x14, x14, 1
-# was:	addi	_i_6_, _i_6_, 1
-# 	mv	_plus_L_17_,_tmp_8_
-# 	mv	_plus_R_18_,_elem_7_
-	add	x16, x16, x15
-# was:	add	_fun_arg_res_16_, _plus_L_17_, _plus_R_18_
-# 	mv	_tmp_8_,_fun_arg_res_16_
-	sw	x16, 0(x13)
-# was:	sw	_tmp_8_, 0(_new_arr_4_)
-	addi	x13, x13, 4
-# was:	addi	_new_arr_4_, _new_arr_4_, 4
-	j	l.loop_beg_9_
-l.loop_end_10_:
-# 	mv	_arr_20_,_let_b_2_
-	lw	x18, 0(x11)
-# was:	lw	_size_19_, 0(_arr_20_)
-	mv	x19, x3
-# was:	mv	_mainres_1_, x3
-	slli	x10, x18, 2
-# was:	slli	_tmp_29_, _size_19_, 2
-	addi	x10, x10, 4
-# was:	addi	_tmp_29_, _tmp_29_, 4
-	add	x3, x3, x10
-# was:	add	x3, x3, _tmp_29_
-	sw	x18, 0(x19)
-# was:	sw	_size_19_, 0(_mainres_1_)
-	addi	x20, x19, 4
-# was:	addi	_addrg_23_, _mainres_1_, 4
+# 	mv	_arr_16_,_let_a_10_
+	lw	x18, 0(x19)
+# was:	lw	_size_18_, 0(_arr_16_)
+	li	x10, 0
+# was:	li	_tmp_21_, 0
+	mv	x20, x3
+# was:	mv	_let_b_15_, x3
+	slli	x11, x18, 2
+# was:	slli	_tmp_24_, _size_18_, 2
+	addi	x11, x11, 4
+# was:	addi	_tmp_24_, _tmp_24_, 4
+	add	x3, x3, x11
+# was:	add	x3, x3, _tmp_24_
+	sw	x18, 0(x20)
+# was:	sw	_size_18_, 0(_let_b_15_)
+	addi	x19, x19, 4
+# was:	addi	_arr_16_, _arr_16_, 4
+	addi	x21, x20, 4
+# was:	addi	_new_arr_17_, _let_b_15_, 4
+	mv	x22, x0
+# was:	mv	_i_19_, x0
+l.loop_beg_22_:
+	bge	x22, x18, l.loop_end_23_
+# was:	bge	_i_19_, _size_18_, l.loop_end_23_
+	lw	x11, 0(x19)
+# was:	lw	_elem_20_, 0(_arr_16_)
+	addi	x19, x19, 4
+# was:	addi	_arr_16_, _arr_16_, 4
+	addi	x22, x22, 1
+# was:	addi	_i_19_, _i_19_, 1
+# 	mv	x10,_tmp_21_
+# 	mv	x11,_elem_20_
+	jal	f.incr
+# was:	jal	f.incr, x10 x11
+# 	mv	_tmp_25_,x10
+# 	mv	_tmp_21_,_tmp_25_
+	sw	x10, 0(x21)
+# was:	sw	_tmp_21_, 0(_new_arr_17_)
+	addi	x21, x21, 4
+# was:	addi	_new_arr_17_, _new_arr_17_, 4
+	j	l.loop_beg_22_
+l.loop_end_23_:
+	mv	x10, x20
+# was:	mv	_arr_27_, _let_b_15_
+	lw	x19, 0(x10)
+# was:	lw	_size_26_, 0(_arr_27_)
+	mv	x18, x3
+# was:	mv	_mainres_9_, x3
+	slli	x11, x19, 2
+# was:	slli	_tmp_35_, _size_26_, 2
+	addi	x11, x11, 4
+# was:	addi	_tmp_35_, _tmp_35_, 4
+	add	x3, x3, x11
+# was:	add	x3, x3, _tmp_35_
+	sw	x19, 0(x18)
+# was:	sw	_size_26_, 0(_mainres_9_)
+	addi	x20, x18, 4
+# was:	addi	_addrg_30_, _mainres_9_, 4
 	mv	x21, x0
-# was:	mv	_i_24_, x0
-	addi	x22, x11, 4
-# was:	addi	_elem_21_, _arr_20_, 4
-l.loop_beg_25_:
-	bge	x21, x18, l.loop_end_26_
-# was:	bge	_i_24_, _size_19_, l.loop_end_26_
-	lw	x23, 0(x22)
-# was:	lw	_res_22_, 0(_elem_21_)
+# was:	mv	_i_31_, x0
+	addi	x22, x10, 4
+# was:	addi	_elem_28_, _arr_27_, 4
+l.loop_beg_32_:
+	bge	x21, x19, l.loop_end_33_
+# was:	bge	_i_31_, _size_26_, l.loop_end_33_
+	lw	x10, 0(x22)
+# was:	lw	_res_29_, 0(_elem_28_)
 	addi	x22, x22, 4
-# was:	addi	_elem_21_, _elem_21_, 4
-# 	mv	_tmp_28_,_res_22_
-# 	mv	_fun_arg_res_27_,_tmp_28_
-	mv	x10, x23
-# was:	mv	x10, _fun_arg_res_27_
-	jal	p.putint
-# was:	jal	p.putint, x10
-# 	mv	_res_22_,_fun_arg_res_27_
-	sw	x23, 0(x20)
-# was:	sw	_res_22_, 0(_addrg_23_)
+# was:	addi	_elem_28_, _elem_28_, 4
+# 	mv	x10,_res_29_
+	jal	f.writeInt
+# was:	jal	f.writeInt, x10
+# 	mv	_tmp_34_,x10
+# 	mv	_res_29_,_tmp_34_
+	sw	x10, 0(x20)
+# was:	sw	_res_29_, 0(_addrg_30_)
 	addi	x20, x20, 4
-# was:	addi	_addrg_23_, _addrg_23_, 4
+# was:	addi	_addrg_30_, _addrg_30_, 4
 	addi	x21, x21, 1
-# was:	addi	_i_24_, _i_24_, 1
-	j	l.loop_beg_25_
-l.loop_end_26_:
-	mv	x10, x19
-# was:	mv	x10, _mainres_1_
-	addi	x2, x2, 28
-	lw	x23, -28(x2)
+# was:	addi	_i_31_, _i_31_, 1
+	j	l.loop_beg_32_
+l.loop_end_33_:
+	mv	x10, x18
+# was:	mv	x10, _mainres_9_
+	addi	x2, x2, 24
 	lw	x22, -24(x2)
 	lw	x21, -20(x2)
 	lw	x20, -16(x2)

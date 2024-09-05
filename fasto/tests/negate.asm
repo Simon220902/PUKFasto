@@ -3,233 +3,230 @@
 	jal	f.main
 	jal	p.stop
 # User functions
-# Function main
-f.main:
+# Function write_nl
+f.write_nl:
 	sw	x1, -4(x2)
-	sw	x21, -20(x2)
-	sw	x20, -16(x2)
-	sw	x19, -12(x2)
 	sw	x18, -8(x2)
-	addi	x2, x2, -20
-	li	x18, 1
-# was:	li	_tmp_3_, 1
-# 	mv	_let_res_2_,_tmp_3_
-	la	x10, s.true
-# was:	la	x10, s.true
-	bne	x18, x0, l.wBoolF_4_
-# was:	bne	_let_res_2_, x0, l.wBoolF_4_
-	la	x10, s.false
-# was:	la	x10, s.false
-l.wBoolF_4_:
-	jal	p.putstring
-# was:	jal	p.putstring, x10
-	li	x12, 1
-# was:	li	_size_7_, 1
-	mv	x10, x3
-# was:	mv	_tmp_6_, x3
-	addi	x11, x12, 3
-# was:	addi	_tmp_10_, _size_7_, 3
-	andi	x11, x11, -4
-# was:	andi	_tmp_10_, _tmp_10_, -4
-	addi	x11, x11, 4
-# was:	addi	_tmp_10_, _tmp_10_, 4
-	add	x3, x3, x11
-# was:	add	x3, x3, _tmp_10_
-	sw	x12, 0(x10)
-# was:	sw	_size_7_, 0(_tmp_6_)
-	addi	x11, x10, 4
-# was:	addi	_addr_8_, _tmp_6_, 4
-	li	x12, 10
-# was:	li	_tmp_9_, 10
-	sb	x12, 0(x11)
-# was:	sb	_tmp_9_, 0(_addr_8_)
-	addi	x11, x11, 1
-# was:	addi	_addr_8_, _addr_8_, 1
-# 	mv	_let_tmp_5_,_tmp_6_
-# 	mv	x10,_tmp_6_
-	jal	p.putstring
-# was:	jal	p.putstring, x10
-	li	x19, 0
-# was:	li	_tmp_12_, 0
-# 	mv	_let_res__11_,_tmp_12_
-	la	x10, s.true
-# was:	la	x10, s.true
-	bne	x19, x0, l.wBoolF_13_
-# was:	bne	_let_res__11_, x0, l.wBoolF_13_
-	la	x10, s.false
-# was:	la	x10, s.false
-l.wBoolF_13_:
-	jal	p.putstring
-# was:	jal	p.putstring, x10
-	li	x12, 1
-# was:	li	_size_16_, 1
-	mv	x10, x3
-# was:	mv	_tmp_15_, x3
-	addi	x11, x12, 3
-# was:	addi	_tmp_19_, _size_16_, 3
-	andi	x11, x11, -4
-# was:	andi	_tmp_19_, _tmp_19_, -4
-	addi	x11, x11, 4
-# was:	addi	_tmp_19_, _tmp_19_, 4
-	add	x3, x3, x11
-# was:	add	x3, x3, _tmp_19_
-	sw	x12, 0(x10)
-# was:	sw	_size_16_, 0(_tmp_15_)
-	addi	x12, x10, 4
-# was:	addi	_addr_17_, _tmp_15_, 4
-	li	x11, 10
-# was:	li	_tmp_18_, 10
-	sb	x11, 0(x12)
-# was:	sb	_tmp_18_, 0(_addr_17_)
-	addi	x12, x12, 1
-# was:	addi	_addr_17_, _addr_17_, 1
-# 	mv	_let_tmp__14_,_tmp_15_
-# 	mv	x10,_tmp_15_
-	jal	p.putstring
-# was:	jal	p.putstring, x10
-	li	x20, 0
-# was:	li	_tmp_21_, 0
-# 	mv	_let_res___20_,_tmp_21_
-	la	x10, s.true
-# was:	la	x10, s.true
-	bne	x20, x0, l.wBoolF_22_
-# was:	bne	_let_res___20_, x0, l.wBoolF_22_
-	la	x10, s.false
-# was:	la	x10, s.false
-l.wBoolF_22_:
-	jal	p.putstring
-# was:	jal	p.putstring, x10
-	li	x12, 1
-# was:	li	_size_25_, 1
-	mv	x10, x3
-# was:	mv	_tmp_24_, x3
-	addi	x11, x12, 3
-# was:	addi	_tmp_28_, _size_25_, 3
-	andi	x11, x11, -4
-# was:	andi	_tmp_28_, _tmp_28_, -4
-	addi	x11, x11, 4
-# was:	addi	_tmp_28_, _tmp_28_, 4
-	add	x3, x3, x11
-# was:	add	x3, x3, _tmp_28_
-	sw	x12, 0(x10)
-# was:	sw	_size_25_, 0(_tmp_24_)
-	addi	x12, x10, 4
-# was:	addi	_addr_26_, _tmp_24_, 4
-	li	x11, 10
-# was:	li	_tmp_27_, 10
-	sb	x11, 0(x12)
-# was:	sb	_tmp_27_, 0(_addr_26_)
-	addi	x12, x12, 1
-# was:	addi	_addr_26_, _addr_26_, 1
-# 	mv	_let_tmp___23_,_tmp_24_
-# 	mv	x10,_tmp_24_
-	jal	p.putstring
-# was:	jal	p.putstring, x10
-	li	x21, 1
-# was:	li	_tmp_30_, 1
-# 	mv	_let_res____29_,_tmp_30_
-	la	x10, s.true
-# was:	la	x10, s.true
-	bne	x21, x0, l.wBoolF_31_
-# was:	bne	_let_res____29_, x0, l.wBoolF_31_
-	la	x10, s.false
-# was:	la	x10, s.false
-l.wBoolF_31_:
-	jal	p.putstring
-# was:	jal	p.putstring, x10
-	li	x12, 1
-# was:	li	_size_34_, 1
-	mv	x10, x3
-# was:	mv	_tmp_33_, x3
-	addi	x11, x12, 3
-# was:	addi	_tmp_37_, _size_34_, 3
-	andi	x11, x11, -4
-# was:	andi	_tmp_37_, _tmp_37_, -4
-	addi	x11, x11, 4
-# was:	addi	_tmp_37_, _tmp_37_, 4
-	add	x3, x3, x11
-# was:	add	x3, x3, _tmp_37_
-	sw	x12, 0(x10)
-# was:	sw	_size_34_, 0(_tmp_33_)
-	addi	x12, x10, 4
-# was:	addi	_addr_35_, _tmp_33_, 4
-	li	x11, 10
-# was:	li	_tmp_36_, 10
-	sb	x11, 0(x12)
-# was:	sb	_tmp_36_, 0(_addr_35_)
-	addi	x12, x12, 1
-# was:	addi	_addr_35_, _addr_35_, 1
-# 	mv	_let_tmp____32_,_tmp_33_
-# 	mv	x10,_tmp_33_
-	jal	p.putstring
-# was:	jal	p.putstring, x10
-	li	x10, 0
-# was:	li	_let_b_I5_38_, 0
-	li	x11, 0
-# was:	li	_and_L_40_, 0
-	li	x12, 0
-# was:	li	_and_L_42_, 0
-# 	mv	_and_L_44_,_let_res_2_
-	beq	x18, x0, l.end_and_43_
-# was:	beq	_and_L_44_, x0, l.end_and_43_
-# 	mv	_not_R_45_,_let_res__11_
-	xori	x12, x19, 1
-# was:	xori	_and_L_42_, _not_R_45_, 1
-l.end_and_43_:
-	beq	x12, x0, l.end_and_41_
-# was:	beq	_and_L_42_, x0, l.end_and_41_
-# 	mv	_not_R_46_,_let_res___20_
-	xori	x11, x20, 1
-# was:	xori	_and_L_40_, _not_R_46_, 1
-l.end_and_41_:
-	beq	x11, x0, l.end_and_39_
-# was:	beq	_and_L_40_, x0, l.end_and_39_
-	mv	x10, x21
-# was:	mv	_let_b_I5_38_, _let_res____29_
-l.end_and_39_:
-# 	mv	_tmp_48_,_let_b_I5_38_
+	addi	x2, x2, -8
+	addi	x2, x2, 8
+# was:	addi	x2, x2, 8
+# 	mv	_param_b_1_,x10
+	addi	x2, x2, -8
+# was:	addi	x2, x2, -8
+# 	mv	_tmp_4_,_param_b_1_
 	mv	x18, x10
-# was:	mv	_let_res_____47_, _tmp_48_
+# was:	mv	_let_res_3_, _tmp_4_
 	la	x10, s.true
 # was:	la	x10, s.true
-	bne	x18, x0, l.wBoolF_49_
-# was:	bne	_let_res_____47_, x0, l.wBoolF_49_
+	bne	x18, x0, l.wBoolF_5_
+# was:	bne	_let_res_3_, x0, l.wBoolF_5_
 	la	x10, s.false
 # was:	la	x10, s.false
-l.wBoolF_49_:
+l.wBoolF_5_:
 	jal	p.putstring
 # was:	jal	p.putstring, x10
-	li	x11, 1
-# was:	li	_size_52_, 1
+	li	x12, 1
+# was:	li	_size_8_, 1
 	mv	x10, x3
-# was:	mv	_tmp_51_, x3
-	addi	x12, x11, 3
-# was:	addi	_tmp_55_, _size_52_, 3
-	andi	x12, x12, -4
-# was:	andi	_tmp_55_, _tmp_55_, -4
-	addi	x12, x12, 4
-# was:	addi	_tmp_55_, _tmp_55_, 4
-	add	x3, x3, x12
-# was:	add	x3, x3, _tmp_55_
-	sw	x11, 0(x10)
-# was:	sw	_size_52_, 0(_tmp_51_)
+# was:	mv	_tmp_7_, x3
+	addi	x11, x12, 3
+# was:	addi	_tmp_11_, _size_8_, 3
+	andi	x11, x11, -4
+# was:	andi	_tmp_11_, _tmp_11_, -4
+	addi	x11, x11, 4
+# was:	addi	_tmp_11_, _tmp_11_, 4
+	add	x3, x3, x11
+# was:	add	x3, x3, _tmp_11_
+	sw	x12, 0(x10)
+# was:	sw	_size_8_, 0(_tmp_7_)
 	addi	x12, x10, 4
-# was:	addi	_addr_53_, _tmp_51_, 4
+# was:	addi	_addr_9_, _tmp_7_, 4
 	li	x11, 10
-# was:	li	_tmp_54_, 10
+# was:	li	_tmp_10_, 10
 	sb	x11, 0(x12)
-# was:	sb	_tmp_54_, 0(_addr_53_)
+# was:	sb	_tmp_10_, 0(_addr_9_)
 	addi	x12, x12, 1
-# was:	addi	_addr_53_, _addr_53_, 1
-# 	mv	_let_tmp_____50_,_tmp_51_
-# 	mv	x10,_tmp_51_
+# was:	addi	_addr_9_, _addr_9_, 1
+# 	mv	_let_tmp_6_,_tmp_7_
+# 	mv	x10,_tmp_7_
 	jal	p.putstring
 # was:	jal	p.putstring, x10
 	mv	x10, x18
-# was:	mv	_mainres_1_, _let_res_____47_
-# 	mv	x10,_mainres_1_
-	addi	x2, x2, 20
-	lw	x21, -20(x2)
+# was:	mv	_write_nlres_2_, _let_res_3_
+# 	mv	x10,_write_nlres_2_
+	addi	x2, x2, 8
+	lw	x18, -8(x2)
+	lw	x1, -4(x2)
+	jr	x1
+# Function main
+f.main:
+	sw	x1, -4(x2)
+	sw	x20, -16(x2)
+	sw	x19, -12(x2)
+	sw	x18, -8(x2)
+	addi	x2, x2, -16
+	addi	x2, x2, 16
+# was:	addi	x2, x2, 16
+	addi	x2, x2, -16
+# was:	addi	x2, x2, -16
+	li	x11, 2
+# was:	li	_divide_R_18_, 2
+	bne	x11, x0, l.safe_19_
+# was:	bne	_divide_R_18_, x0, l.safe_19_
+	li	x10, 7
+# was:	li	x10, 7
+	la	x11, m.DivZero
+# was:	la	x11, m.DivZero
+	j	p.RuntimeError
+l.safe_19_:
+	li	x10, 3
+# was:	li	_divide_L_17_, 3
+	div	x10, x10, x11
+# was:	div	_eq_L_15_, _divide_L_17_, _divide_R_18_
+	li	x12, 1
+# was:	li	_eq_R_16_, 1
+	li	x11, 0
+# was:	li	_arg_14_, 0
+	bne	x10, x12, l.false_20_
+# was:	bne	_eq_L_15_, _eq_R_16_, l.false_20_
+	li	x11, 1
+# was:	li	_arg_14_, 1
+l.false_20_:
+	mv	x10, x11
+# was:	mv	x10, _arg_14_
+	jal	f.write_nl
+# was:	jal	f.write_nl, x10
+	mv	x20, x10
+# was:	mv	_let_x0_13_, x10
+	li	x10, 2
+# was:	li	_divide_R_26_, 2
+	bne	x10, x0, l.safe_28_
+# was:	bne	_divide_R_26_, x0, l.safe_28_
+	li	x10, 8
+# was:	li	x10, 8
+	la	x11, m.DivZero
+# was:	la	x11, m.DivZero
+	j	p.RuntimeError
+l.safe_28_:
+	li	x11, 3
+# was:	li	_negate_R_27_, 3
+	sub	x11, x0, x11
+# was:	sub	_divide_L_25_, x0, _negate_R_27_
+	div	x10, x11, x10
+# was:	div	_eq_L_23_, _divide_L_25_, _divide_R_26_
+	li	x11, 2
+# was:	li	_negate_R_29_, 2
+	sub	x12, x0, x11
+# was:	sub	_eq_R_24_, x0, _negate_R_29_
+	li	x11, 0
+# was:	li	_arg_22_, 0
+	bne	x10, x12, l.false_30_
+# was:	bne	_eq_L_23_, _eq_R_24_, l.false_30_
+	li	x11, 1
+# was:	li	_arg_22_, 1
+l.false_30_:
+	mv	x10, x11
+# was:	mv	x10, _arg_22_
+	jal	f.write_nl
+# was:	jal	f.write_nl, x10
+	mv	x19, x10
+# was:	mv	_let_x1_21_, x10
+	li	x10, 2
+# was:	li	_negate_R_37_, 2
+	sub	x11, x0, x10
+# was:	sub	_divide_R_36_, x0, _negate_R_37_
+	bne	x11, x0, l.safe_38_
+# was:	bne	_divide_R_36_, x0, l.safe_38_
+	li	x10, 9
+# was:	li	x10, 9
+	la	x11, m.DivZero
+# was:	la	x11, m.DivZero
+	j	p.RuntimeError
+l.safe_38_:
+	li	x10, 3
+# was:	li	_divide_L_35_, 3
+	div	x10, x10, x11
+# was:	div	_eq_L_33_, _divide_L_35_, _divide_R_36_
+	li	x11, 2
+# was:	li	_negate_R_39_, 2
+	sub	x12, x0, x11
+# was:	sub	_eq_R_34_, x0, _negate_R_39_
+	li	x11, 0
+# was:	li	_arg_32_, 0
+	bne	x10, x12, l.false_40_
+# was:	bne	_eq_L_33_, _eq_R_34_, l.false_40_
+	li	x11, 1
+# was:	li	_arg_32_, 1
+l.false_40_:
+	mv	x10, x11
+# was:	mv	x10, _arg_32_
+	jal	f.write_nl
+# was:	jal	f.write_nl, x10
+	mv	x18, x10
+# was:	mv	_let_x2_31_, x10
+	li	x10, 2
+# was:	li	_negate_R_48_, 2
+	sub	x10, x0, x10
+# was:	sub	_divide_R_46_, x0, _negate_R_48_
+	bne	x10, x0, l.safe_49_
+# was:	bne	_divide_R_46_, x0, l.safe_49_
+	li	x10, 10
+# was:	li	x10, 10
+	la	x11, m.DivZero
+# was:	la	x11, m.DivZero
+	j	p.RuntimeError
+l.safe_49_:
+	li	x11, 3
+# was:	li	_negate_R_47_, 3
+	sub	x11, x0, x11
+# was:	sub	_divide_L_45_, x0, _negate_R_47_
+	div	x10, x11, x10
+# was:	div	_eq_L_43_, _divide_L_45_, _divide_R_46_
+	li	x12, 1
+# was:	li	_eq_R_44_, 1
+	li	x11, 0
+# was:	li	_arg_42_, 0
+	bne	x10, x12, l.false_50_
+# was:	bne	_eq_L_43_, _eq_R_44_, l.false_50_
+	li	x11, 1
+# was:	li	_arg_42_, 1
+l.false_50_:
+	mv	x10, x11
+# was:	mv	x10, _arg_42_
+	jal	f.write_nl
+# was:	jal	f.write_nl, x10
+# 	mv	_let_x3_41_,x10
+	li	x11, 0
+# was:	li	_arg_51_, 0
+	li	x12, 0
+# was:	li	_and_L_53_, 0
+	li	x13, 0
+# was:	li	_and_L_55_, 0
+# 	mv	_and_L_57_,_let_x0_13_
+	beq	x20, x0, l.end_and_56_
+# was:	beq	_and_L_57_, x0, l.end_and_56_
+# 	mv	_not_R_58_,_let_x1_21_
+	xori	x13, x19, 1
+# was:	xori	_and_L_55_, _not_R_58_, 1
+l.end_and_56_:
+	beq	x13, x0, l.end_and_54_
+# was:	beq	_and_L_55_, x0, l.end_and_54_
+# 	mv	_not_R_59_,_let_x2_31_
+	xori	x12, x18, 1
+# was:	xori	_and_L_53_, _not_R_59_, 1
+l.end_and_54_:
+	beq	x12, x0, l.end_and_52_
+# was:	beq	_and_L_53_, x0, l.end_and_52_
+	mv	x11, x10
+# was:	mv	_arg_51_, _let_x3_41_
+l.end_and_52_:
+	mv	x10, x11
+# was:	mv	x10, _arg_51_
+	jal	f.write_nl
+# was:	jal	f.write_nl, x10
+# 	mv	_mainres_12_,x10
+# 	mv	x10,_mainres_12_
+	addi	x2, x2, 16
 	lw	x20, -16(x2)
 	lw	x19, -12(x2)
 	lw	x18, -8(x2)

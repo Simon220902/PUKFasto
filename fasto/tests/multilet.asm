@@ -8,6 +8,10 @@ f.main:
 	sw	x1, -4(x2)
 	sw	x18, -8(x2)
 	addi	x2, x2, -8
+	addi	x2, x2, 8
+# was:	addi	x2, x2, 8
+	addi	x2, x2, -8
+# was:	addi	x2, x2, -8
 	jal	p.getint
 # was:	jal	p.getint, 
 # 	mv	_let_n_2_,x10

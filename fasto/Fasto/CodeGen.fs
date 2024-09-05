@@ -151,13 +151,26 @@ let applyRegs  ( fid  : addr
                , place: reg
                , pos  : Position )
              : Instruction list =
-    let regs_num = List.length args
-    let caller_regs = List.map (fun n -> RN (n + minReg)) [0..regs_num-1]
-    let move_code = List.map MV (List.zip caller_regs args)
-    if regs_num > maxCaller - minReg
-    then raise (MyError("Number of arguments passed to " + fid +
-                        " exceeds number of caller registers", pos))
-    else move_code @ [ JAL ("f."+fid,caller_regs); MV (place, Rrv) ]
+    let (args_reg, args_stack, _) = List.fold (fun (args_reg, args_stack, i) arg ->
+                                                if i < (maxCaller-minReg)+1 then
+                                                  (args_reg@[arg], args_stack, i+1)
+                                                else
+                                                  (args_reg, args_stack@[arg], i+1))
+                                              ([],[],0) args
+    let caller_regs = List.mapi (fun i _ -> RN (i + minReg)) args_reg
+    let move_code = List.map MV (List.zip caller_regs args_reg)
+    let (stack_move_code, stack_move_back_code) =
+      match args_stack with
+        | [] -> ([], [])
+        | _ ->
+          let stack_space = -4*(List.length args_stack) //SP := SP − 4 ∗ (n − num_arg_registers)
+          if stack_space < -2047 then // -(2^11)= -2048 is the smallest value but we also need to add it to restore the stackpointer and the largest vsalues is 2^11 -1=2047.
+            raise (MyError(("Number of arguments passed to " + fid + " exceeds the largest number available to be saved on stack"), pos)) // THIS ERROR WILL PROBABLY NEVER BE THROWN
+          else 
+            ( [ADDI (Rsp, Rsp, stack_space)]
+              @ List.mapi (fun i arg -> SW (arg, Rsp, (4*i))) args_stack
+            , [ADDI (Rsp, Rsp, -stack_space)])
+    move_code @ stack_move_code @ [ JAL ("f."+fid,caller_regs); MV (place, Rrv) ] @ stack_move_back_code
 
 (* Compile 'e' under bindings 'vtable', putting the result in register 'place'. *)
 let rec compileExp  (e      : TypedExp)
@@ -808,8 +821,13 @@ and getArgs  (parms   : Param list)
   match parms with
     | [] -> ([], vtable)
     | (Param (v,_)::vs) ->
-       if nextReg > maxCaller
-       then raise (MyError ("Passing too many arguments!", (0,0)))
+       if nextReg > maxCaller then
+        let vname = newReg ("param_" + v)
+        let vtable1 = SymTab.bind v vname vtable (*   (v,vname)::vtable   *)
+        let (code2,vtable2) = getArgs vs vtable1 (nextReg + 1)
+        let imm = (nextReg-maxCaller-1) * 4
+        if imm < -2047 then raise (MyError(("Number of arguments passed to function exceeds the largest number available to be saved on stack"), (0,0))) // THIS ERROR WILL PROBABLY NEVER BE THROWN
+        else ([LW (vname, Rsp, imm)] @ code2, vtable2)
        else let vname = newReg ("param_" + v)
             let vtable1 = SymTab.bind v vname vtable (*   (v,vname)::vtable   *)
             let (code2,vtable2) = getArgs vs vtable1 (nextReg + 1)
@@ -829,15 +847,21 @@ and compileFun (fundec : TypedFunDec) : Prog =
     let (body1, _, maxr, spilled) =
             RegAlloc.registerAlloc   (* call register allocator *)
                        (argcode @ body @ returncode)
-                       (Set.singleton (Rrv)) minReg maxCaller maxReg 0
+                       (Set.singleton (Rrv)) minReg maxCaller maxReg 0     
     let (savecode, restorecode, offset) = (* save/restore callee-saves *)
             stackSave (maxCaller+1) maxr [] [] (-4(*Rra*) )
+
+    let (body2, _, maxr2, spilled2) = // THIS IS REALLY CURSED
+            RegAlloc.registerAlloc   (* call register allocator *)
+                       ([ADDI (Rsp, Rsp, -offset+4*spilled)] @ argcode @ [ADDI (Rsp, Rsp, offset-4*spilled)] @ body @ returncode)
+                       (Set.singleton (Rrv)) minReg maxCaller maxReg 0   
+
     [COMMENT ("Function " + fname);
      LABEL ("f."+fname);  (* function label, prevent clashes with internals *)
      SW (Rra, Rsp, -4)]   (* save return address *)
   @ savecode              (* save callee-saves registers *)
   @ [ADDI (Rsp,Rsp,offset-4*spilled)]   (* Rsp adjustment *)
-  @ body1                 (* code for function body *)
+  @ body2                 (* code for function body *)
   @ [ADDI (Rsp,Rsp,-offset+4*spilled)]  (* move Rsp up *)
   @ restorecode           (* restore callee-saves registers *)
   @ [LW (Rra, Rsp, -4);   (* restore return addr *)
