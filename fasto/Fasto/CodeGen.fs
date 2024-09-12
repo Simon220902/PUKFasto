@@ -19,6 +19,8 @@ exception MyError of string * Position
 
 type VarTable = SymTab.SymTab<reg>
 
+
+
 (* Name generator for labels and temporary symbolic registers *)
 (* Example usage: val tmp = newName "tmp"  (* might produce "tmp_5_" *) *)
 
@@ -31,6 +33,20 @@ let newName base_name =
 (* Symbolic register names will never make it to the assember *)
 (* (except as comments), so no particular lexical restrictions. *)
 let newReg reg_name = RS (newName ("_" + reg_name))
+
+type PlaceReg = TuplePlace of (PlaceReg list) | Place of reg
+
+let rec newPlaceReg (name : string) (tp : Type) : PlaceReg =
+  match tp with
+    | Int | Bool | Char | Array _ ->
+      Place (newReg name)
+    | Tuple tps ->
+      TuplePlace (List.map (newPlaceReg name) tps)
+
+let unpackPlaceRegSingle (pr: PlaceReg) : reg =   
+  match pr with
+  | Place reg -> reg
+  | _ -> failwith "PlaceReg expected to be single register but wasn't"
 
 (* Must generate a lexically valid assembler label *)
 let newLab lab_name = newName ("l." + lab_name)
@@ -175,20 +191,20 @@ let applyRegs  ( fid  : addr
 (* Compile 'e' under bindings 'vtable', putting the result in register 'place'. *)
 let rec compileExp  (e      : TypedExp)
                     (vtable : VarTable)
-                    (place  : reg)
+                    (placeReg  : PlaceReg)
                   : Instruction list =
   match e with
   | Constant (IntVal n, pos) ->
-      [ LI (place, n) ] (* assembler will generate appropriate
+      [ LI ((unpackPlaceRegSingle placeReg), n) ] (* assembler will generate appropriate
                            instruction sequence for any value n *)
   | Constant (BoolVal p, _) ->
       (* TODO project task 1: represent `true`/`false` values as `1`/`0` *)
       //failwith "Unimplemented code generation for boolean constants"
       match p with
-        | true -> [ LI (place, 1)]
-        | false -> [ LI (place, 0)]
+        | true -> [ LI ((unpackPlaceRegSingle placeReg), 1)]
+        | false -> [ LI ((unpackPlaceRegSingle placeReg), 0)]
   | Constant (CharVal c, pos) ->
-      [ LI (place, int c) ]
+      [ LI ((unpackPlaceRegSingle placeReg), int c) ]
   | Constant (TupleVal (_), _) -> failwith "Tuple constants not yet implemented."
   (* Create/return a label here, collect all string literals of the program
      (in stringTable), and create them in the data section before the heap *)
@@ -200,19 +216,20 @@ let rec compileExp  (e      : TypedExp)
     let str0  = normalChars.Substring(0, min 7 normalChars.Length)
     let label = newName ("s."+str0)
     stringTable := (label, strLit) :: !stringTable
-    [ LA (place, label)
+    [ LA ((unpackPlaceRegSingle placeReg), label)
     ; COMMENT (label + ": string \"" + toCString strLit + "\"") ]
 
   | Constant (ArrayVal (vs, tp), pos) ->
     (* Create corresponding ArrayLit expression to re-use code. *)
     let arraylit = ArrayLit (List.map (fun v -> Constant (v, pos)) vs, tp, pos)
-    compileExp arraylit vtable place
+    compileExp arraylit vtable placeReg
 
   | ArrayLit (elems, tp, pos) ->
     let elem_size = getElemSize tp
     let size_reg  = newReg "size"
     let addr_reg  = newReg "addr"
     let tmp_reg   = newReg "tmp"
+    let place = unpackPlaceRegSingle placeReg
 
     (* Store size of literal in size_reg, dynamically allocate that. *)
     (* Let addr_reg contain the address for the first array element. *)
@@ -221,7 +238,7 @@ let rec compileExp  (e      : TypedExp)
                   [ ADDI (addr_reg, place, 4) ]
 
     let compileElem elem_exp =
-            let elem_code = compileExp elem_exp vtable tmp_reg
+            let elem_code = compileExp elem_exp vtable (Place tmp_reg)
             elem_code @
             [ Store elem_size (tmp_reg, addr_reg, 0)
             ; ADDI (addr_reg, addr_reg, elemSizeToInt elem_size) ]
@@ -234,21 +251,21 @@ let rec compileExp  (e      : TypedExp)
   | Var (vname, pos) ->
       match SymTab.lookup vname vtable with
         | None          -> raise (MyError ("Name " + vname + " not found", pos))
-        | Some reg_name -> [MV (place, reg_name)]
+        | Some reg_name -> [MV ((unpackPlaceRegSingle placeReg), reg_name)]
 
   | Plus (e1, e2, pos) ->
       let t1 = newReg "plus_L"
       let t2 = newReg "plus_R"
-      let code1 = compileExp e1 vtable t1
-      let code2 = compileExp e2 vtable t2
-      code1 @ code2 @ [ADD (place,t1,t2)]
+      let code1 = compileExp e1 vtable (Place t1)
+      let code2 = compileExp e2 vtable (Place t2)
+      code1 @ code2 @ [ADD ((unpackPlaceRegSingle placeReg),t1,t2)]
 
   | Minus (e1, e2, pos) ->
       let t1 = newReg "minus_L"
       let t2 = newReg "minus_R"
-      let code1 = compileExp e1 vtable t1
-      let code2 = compileExp e2 vtable t2
-      code1 @ code2 @ [SUB (place,t1,t2)]
+      let code1 = compileExp e1 vtable (Place t1)
+      let code2 = compileExp e2 vtable (Place t2)
+      code1 @ code2 @ [SUB ((unpackPlaceRegSingle placeReg),t1,t2)]
 
   (* TODO project task 1:
      Look in `AbSyn.fs` for the expression constructors `Times`, ...
@@ -260,15 +277,15 @@ let rec compileExp  (e      : TypedExp)
   | Times (e1, e2, pos) ->
       let t1 = newReg "times_L"
       let t2 = newReg "times_R"
-      let code1 = compileExp e1 vtable t1
-      let code2 = compileExp e2 vtable t2
-      code1 @ code2 @ [MUL (place,t1,t2)]
+      let code1 = compileExp e1 vtable (Place t1)
+      let code2 = compileExp e2 vtable (Place t2)
+      code1 @ code2 @ [MUL ((unpackPlaceRegSingle placeReg),t1,t2)]
 
   | Divide (e1, e2, (line, _)) ->
       let t1 = newReg "divide_L"
       let t2 = newReg "divide_R"
-      let code1 = compileExp e1 vtable t1
-      let code2 = compileExp e2 vtable t2
+      let code1 = compileExp e1 vtable (Place t1)
+      let code2 = compileExp e2 vtable (Place t2)
 
       let safe_lab = newLab "safe"
       let check_not_zero = [ BNE (t2, Rzero, safe_lab)
@@ -277,21 +294,21 @@ let rec compileExp  (e      : TypedExp)
                       ; J "p.RuntimeError"
                       ; LABEL (safe_lab)
                       ]
-      code2@check_not_zero@code1@[DIV (place, t1, t2)]
+      code2@check_not_zero@code1@[DIV ((unpackPlaceRegSingle placeReg), t1, t2)]
 
   | Not (e, pos) ->
       let t = newReg "not_R"
-      let code = compileExp e vtable t
-      code @ [XORI (place,t,1)]
+      let code = compileExp e vtable (Place t)
+      code @ [XORI ((unpackPlaceRegSingle placeReg),t,1)]
 
   | Negate (e, pos) ->
       let t = newReg "negate_R"
-      let code = compileExp e vtable t
-      code @ [SUB (place,Rzero,t)]
+      let code = compileExp e vtable (Place t)
+      code @ [SUB ((unpackPlaceRegSingle placeReg),Rzero, t)]
 
   | Let (pat, e1 , e2, pos) ->
       let (code1, vtable1) = compilePat pat e1 vtable
-      let code2 = compileExp e2 vtable1 place
+      let code2 = compileExp e2 vtable1 placeReg
       code1 @ code2
 
   | If (e1, e2, e3, pos) ->
@@ -299,8 +316,8 @@ let rec compileExp  (e      : TypedExp)
       let elseLabel = newLab "else"
       let endLabel = newLab "endif"
       let code1 = compileCond e1 vtable thenLabel elseLabel
-      let code2 = compileExp e2 vtable place
-      let code3 = compileExp e3 vtable place
+      let code2 = compileExp e2 vtable placeReg
+      let code3 = compileExp e3 vtable placeReg
       code1 @ [LABEL thenLabel] @ code2  @
         [ J endLabel; LABEL elseLabel ] @
         code3 @ [LABEL endLabel]
@@ -309,9 +326,9 @@ let rec compileExp  (e      : TypedExp)
       (* Convention: args in regs (minReg..maxCaller), result in Rrv *)
       let compileArg arg =
             let arg_reg = newReg "arg"
-            (arg_reg, compileExp arg vtable arg_reg)
+            (arg_reg, compileExp arg vtable (Place arg_reg))
       let (arg_regs, argcode) = List.unzip (List.map compileArg args)
-      let applyCode = applyRegs(f, arg_regs, place, pos)
+      let applyCode = applyRegs(f, arg_regs, (unpackPlaceRegSingle placeReg), pos)
       List.concat argcode @  (* Evaluate args *)
                   applyCode  (* Jump to function and store result in place *)
 
@@ -320,6 +337,7 @@ let rec compileExp  (e      : TypedExp)
      supported. The others are the user's responsibility.
   *)
   | Read(tp, pos) ->
+      let place = unpackPlaceRegSingle placeReg
       match tp with
         | Int  -> [ JAL ("p.getint", [])
                   ; MV (place, Rrv)
@@ -330,23 +348,24 @@ let rec compileExp  (e      : TypedExp)
         | _ -> raise (MyError("Read of an unsupported type: " + ppType tp, pos))
 
   | Write(e, tp, pos) ->
-    let tmp = newReg "tmp"
-    let codeexp = compileExp e vtable tmp @ [ MV (place, tmp) ]
+    let tmp = newPlaceReg "tmp" tp
+    let tmp_reg = unpackPlaceRegSingle tmp
+    let codeexp = compileExp e vtable tmp @ [ MV ((unpackPlaceRegSingle placeReg), tmp_reg) ]
     match tp with
-      | Int  -> codeexp @ [ MV(Ra0,place); JAL("p.putint", [Ra0]) ]
-      | Char -> codeexp @ [ MV(Ra0,place); JAL("p.putchar",[Ra0]) ]
+      | Int  -> codeexp @ [ MV(Ra0,(unpackPlaceRegSingle placeReg)); JAL("p.putint", [Ra0]) ]
+      | Char -> codeexp @ [ MV(Ra0,(unpackPlaceRegSingle placeReg)); JAL("p.putchar",[Ra0]) ]
       | Bool ->
           let tlab = newLab "wBoolF"
           codeexp @
            [ LA (Ra0, "s.true")
-           ; BNE (place, Rzero, tlab)
+           ; BNE ((unpackPlaceRegSingle placeReg), Rzero, tlab)
            ; LA (Ra0, "s.false")
            ; LABEL tlab
            ; JAL ("p.putstring", [Ra0])
            ]
 
       | Array Char ->
-           codeexp @ [ MV (Ra0, tmp)
+           codeexp @ [ MV (Ra0, tmp_reg)
                      ; JAL("p.putstring", [Ra0]) ]
       | _ -> raise (MyError("Write of an unsupported type: " + ppType tp, pos))
 
@@ -354,9 +373,10 @@ let rec compileExp  (e      : TypedExp)
   | Equal (e1, e2, pos) ->
       let t1 = newReg "eq_L"
       let t2 = newReg "eq_R"
-      let code1 = compileExp e1 vtable t1
-      let code2 = compileExp e2 vtable t2
+      let code1 = compileExp e1 vtable (Place t1)
+      let code2 = compileExp e2 vtable (Place t2)
       let falseLabel = newLab "false"
+      let place = unpackPlaceRegSingle placeReg
       code1 @ code2 @
        [ LI (place, 0)
        ; BNE (t1,t2,falseLabel)
@@ -367,9 +387,9 @@ let rec compileExp  (e      : TypedExp)
   | Less (e1, e2, pos) ->
       let t1 = newReg "lt_L"
       let t2 = newReg "lt_R"
-      let code1 = compileExp e1 vtable t1
-      let code2 = compileExp e2 vtable t2
-      code1 @ code2 @ [SLT (place,t1,t2)]
+      let code1 = compileExp e1 vtable (Place t1)
+      let code2 = compileExp e2 vtable (Place t2)
+      code1 @ code2 @ [SLT ((unpackPlaceRegSingle placeReg),t1,t2)]
 
   (* TODO project task 1:
         Look in `AbSyn.fs` for the expression constructors of `And` and `Or`.
@@ -381,16 +401,16 @@ let rec compileExp  (e      : TypedExp)
   | And (e1, e2, pos) ->
       let end_and = newLab "end_and"
       let t1 = newReg "and_L"
-      let code1 = compileExp e1 vtable t1
-      let code2 = compileExp e2 vtable place
-      [LI (place, 0)]@code1@[BEQ (t1, Rzero, end_and)]@code2@[LABEL end_and]
+      let code1 = compileExp e1 vtable (Place t1)
+      let code2 = compileExp e2 vtable placeReg
+      [LI ((unpackPlaceRegSingle placeReg), 0)]@code1@[BEQ (t1, Rzero, end_and)]@code2@[LABEL end_and]
 
   | Or (e1, e2, pos) ->
       let end_or = newLab "end_or"
       let t1 = newReg "or_L"
-      let code1 = compileExp e1 vtable t1
-      let code2 = compileExp e2 vtable place
-      [LI (place, 1)]@code1@[BNE (t1, Rzero, end_or)]@code2@[LABEL end_or]
+      let code1 = compileExp e1 vtable (Place t1)
+      let code2 = compileExp e2 vtable placeReg
+      [LI ((unpackPlaceRegSingle placeReg), 1)]@code1@[BNE (t1, Rzero, end_or)]@code2@[LABEL end_or]
 
   (* Indexing:
      1. generate code to compute the index
@@ -400,8 +420,9 @@ let rec compileExp  (e      : TypedExp)
    *)
   | Index (arr_name, i_exp, ty, pos) ->
       let ind_reg  = newReg "arr_ind"
-      let ind_code = compileExp i_exp vtable ind_reg
+      let ind_code = compileExp i_exp vtable (Place ind_reg)
       let arr_reg  = newReg "arr_data"
+      let place = unpackPlaceRegSingle placeReg
 
       (* Let arr_reg be the start of the data segment *)
       let arr_beg =
@@ -429,7 +450,7 @@ let rec compileExp  (e      : TypedExp)
   *)
   | Iota (n_exp, (line, _)) ->
       let size_reg = newReg "size"
-      let n_code = compileExp n_exp vtable size_reg
+      let n_code = compileExp n_exp vtable (Place size_reg)
       (* size_reg is now the integer n. *)
 
       (* Check that array size N >= 0:
@@ -447,7 +468,7 @@ let rec compileExp  (e      : TypedExp)
 
       let addr_reg = newReg "addr"
       let i_reg = newReg "i"
-      let init_regs = [ ADDI (addr_reg, place, 4)
+      let init_regs = [ ADDI (addr_reg, (unpackPlaceRegSingle placeReg), 4)
                       ; MV (i_reg, Rzero) ]
       (* addr_reg is now the position of the first array element. *)
 
@@ -467,7 +488,7 @@ let rec compileExp  (e      : TypedExp)
                         ]
       n_code
        @ checksize
-       @ dynalloc (size_reg, place, Int)
+       @ dynalloc (size_reg, (unpackPlaceRegSingle placeReg), Int)
        @ init_regs
        @ loop_header
        @ loop_iota
@@ -475,15 +496,16 @@ let rec compileExp  (e      : TypedExp)
 
   | Length(arr, _, pos) ->
       let arr_addr = newReg "len_arr"
-      let code1    = compileExp arr vtable arr_addr
-      code1 @ [ LW(place, arr_addr, 0) ]
+      let code1    = compileExp arr vtable (Place arr_addr)
+      code1 @ [ LW((unpackPlaceRegSingle placeReg), arr_addr, 0) ]
 
   | Map (farg, arr_exp, elem_type, ret_type, pos) ->
       let size_reg = newReg "size" (* size of input/output array *)
       let arr_reg  = newReg "arr"  (* address of array *)
       let elem_reg = newReg "elem" (* address of current element *)
       let res_reg = newReg "res"
-      let arr_code = compileExp arr_exp vtable arr_reg
+      let arr_code = compileExp arr_exp vtable (Place arr_reg)
+      let place = unpackPlaceRegSingle placeReg
 
       let get_size = [ LW (size_reg, arr_reg, 0) ]
 
@@ -532,12 +554,13 @@ let rec compileExp  (e      : TypedExp)
       let tmp_reg  = newReg "tmp"   (* several purposes *)
       let loop_beg = newLab "loop_beg"
       let loop_end = newLab "loop_end"
+      let place = unpackPlaceRegSingle placeReg
 
-      let arr_code = compileExp arr_exp vtable arr_reg
+      let arr_code = compileExp arr_exp vtable (Place arr_reg)
       let header1 = [ LW(size_reg, arr_reg, 0) ]
 
       (* Compile initial value into place (will be updated below) *)
-      let acc_code = compileExp acc_exp vtable place
+      let acc_code = compileExp acc_exp vtable placeReg
 
       (* Set arr_reg to address of first element instead. *)
       (* Set i_reg to 0. While i < size_reg, loop. *)
@@ -590,7 +613,7 @@ let rec compileExp  (e      : TypedExp)
   *)
   | Replicate (n_exp, a_exp, a_type, (line, _)) ->
       let size_reg = newReg "size"
-      let n_code = compileExp n_exp vtable size_reg
+      let n_code = compileExp n_exp vtable (Place size_reg)
       let safe_lab = newLab "safe"
       let checksize = [ BGE (size_reg, Rzero, safe_lab)
                       ; LI (Ra0, line)
@@ -598,9 +621,10 @@ let rec compileExp  (e      : TypedExp)
                       ; J "p.RuntimeError"
                       ; LABEL (safe_lab)
                       ]
-      
+      let place = unpackPlaceRegSingle placeReg
+
       let a_reg = newReg "elem"
-      let a_code = compileExp a_exp vtable a_reg
+      let a_code = compileExp a_exp vtable (Place a_reg)
 
       let addr_reg = newReg "addr"
       let i_reg = newReg "i"
@@ -653,7 +677,8 @@ let rec compileExp  (e      : TypedExp)
       let elem_addr_reg = newReg "elem_addrg" (* address of current element *)
       let elem_reg = newReg "elem" (* current element *)
       let cond_reg = newReg "cond"
-      let arr_code = compileExp arr_exp vtable arr_reg
+      let arr_code = compileExp arr_exp vtable (Place arr_reg)
+      let place = unpackPlaceRegSingle placeReg
 
       let get_size = [ LW (size_reg, arr_reg, 0) ]
 
@@ -716,10 +741,11 @@ let rec compileExp  (e      : TypedExp)
       let new_elem_reg = newReg "tmp" (* to keep the last occurence of e' = f(e, a_i) *) 
       let loop_beg = newLab "loop_beg"
       let loop_end = newLab "loop_end"
+      let place = unpackPlaceRegSingle placeReg
 
-      let arr_code = compileExp arr_exp vtable arr_reg
+      let arr_code = compileExp arr_exp vtable (Place arr_reg)
       let get_size_code = [ LW (size_reg, arr_reg, 0) ]
-      let e_code = compileExp e_exp vtable new_elem_reg
+      let e_code = compileExp e_exp vtable (Place new_elem_reg)
       let init_reg = [ ADDI (arr_reg, arr_reg, 4)
                      ; ADDI (new_arr_reg, place, 4)
                      ; MV (i_reg, Rzero)
@@ -769,7 +795,7 @@ and applyFunArg ( ff     : TypedFunArg
                 | _ -> vtable'
           let vtable' = bindParams parms args vtable
           let t = newReg "fun_arg_res"
-          compileExp body vtable' t @ [ MV(place, t) ]
+          compileExp body vtable' (Place t) @ [ MV(place, t) ]
 
 (* compile condition *)
 and compileCond  (c      : TypedExp)
@@ -778,7 +804,7 @@ and compileCond  (c      : TypedExp)
                  (flab   : addr)
                : Instruction list =
   let t1 = newReg "cond"
-  let code1 = compileExp c vtable t1
+  let code1 = compileExp c vtable (Place t1)
   code1 @ [BNE (t1, Rzero, tlab); J flab]
 
 (* compile let declaration *)
@@ -789,7 +815,7 @@ and compilePat  (pat : Pat)
       match pat with
         | Variable s ->
           let t = newReg ("let_" + s)
-          let code = compileExp e vtable t
+          let code = compileExp e vtable (Place t)
           let new_vtable = SymTab.bind s t vtable
           (code, new_vtable)
         | _ -> failwith "Non-variable patterns not yet implemented."
@@ -846,7 +872,7 @@ and compileFun (fundec : TypedFunDec) : Prog =
     (* function return value *)
     let rtmp = newReg (fname + "res")
     let returncode  = [MV (Rrv,rtmp)] (* move return val to Rrv *)
-    let body = compileExp exp vtable_local rtmp (* target expr *)
+    let body = compileExp exp vtable_local (Place rtmp) (* target expr *)
     let (body, _, maxr, spilled) =
             RegAlloc.registerAlloc   (* call register allocator *)
                        (argcode @ body @ returncode)
