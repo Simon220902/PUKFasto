@@ -814,9 +814,11 @@ let rec stackSave (currentReg  : int)
                    noffset (* next offset *)
 
 (* add function arguments to symbol table *)
+(* add function arguments to symbol table *)
 and getArgs  (parms   : Param list)
              (vtable  : VarTable)
              (nextReg : int)
+             (argsp   : reg)
            : (Instruction list * VarTable) =
   match parms with
     | [] -> ([], vtable)
@@ -824,13 +826,13 @@ and getArgs  (parms   : Param list)
        if nextReg > maxCaller then
         let vname = newReg ("param_" + v)
         let vtable1 = SymTab.bind v vname vtable (*   (v,vname)::vtable   *)
-        let (code2,vtable2) = getArgs vs vtable1 (nextReg + 1)
+        let (code2,vtable2) = getArgs vs vtable1 (nextReg + 1) argsp
         let imm = (nextReg-maxCaller-1) * 4
         if imm < -2047 then raise (MyError(("Number of arguments passed to function exceeds the largest number available to be saved on stack"), (0,0))) // THIS ERROR WILL PROBABLY NEVER BE THROWN
-        else ([LW (vname, Rsp, imm)] @ code2, vtable2)
+        else ([LW (vname, argsp, imm)] @ code2, vtable2)
        else let vname = newReg ("param_" + v)
             let vtable1 = SymTab.bind v vname vtable (*   (v,vname)::vtable   *)
-            let (code2,vtable2) = getArgs vs vtable1 (nextReg + 1)
+            let (code2,vtable2) = getArgs vs vtable1 (nextReg + 1) argsp
             ([MV (vname, RN nextReg)] @ code2, vtable2)
 
 (* compile function declaration *)
@@ -839,29 +841,26 @@ and compileFun (fundec : TypedFunDec) : Prog =
     (* make a vtable from bound formal parameters,
          then evaluate expression in this context, return it *)
     (* arguments passed in registers, "move" into local vars. *)
-    let (argcode, vtable_local) = getArgs args (SymTab.empty ()) minReg
+    let argspReg = newReg "argsp"
+    let (argcode, vtable_local) = getArgs args (SymTab.empty ()) minReg Rt1
     (* function return value *)
     let rtmp = newReg (fname + "res")
     let returncode  = [MV (Rrv,rtmp)] (* move return val to Rrv *)
     let body = compileExp exp vtable_local rtmp (* target expr *)
-    let (body1, _, maxr, spilled) =
+    let (body, _, maxr, spilled) =
             RegAlloc.registerAlloc   (* call register allocator *)
                        (argcode @ body @ returncode)
                        (Set.singleton (Rrv)) minReg maxCaller maxReg 0     
     let (savecode, restorecode, offset) = (* save/restore callee-saves *)
             stackSave (maxCaller+1) maxr [] [] (-4(*Rra*) )
-
-    let (body2, _, maxr2, spilled2) = // THIS IS REALLY CURSED
-            RegAlloc.registerAlloc   (* call register allocator *)
-                       ([ADDI (Rsp, Rsp, -offset+4*spilled)] @ argcode @ [ADDI (Rsp, Rsp, offset-4*spilled)] @ body @ returncode)
-                       (Set.singleton (Rrv)) minReg maxCaller maxReg 0   
-
+    
     [COMMENT ("Function " + fname);
      LABEL ("f."+fname);  (* function label, prevent clashes with internals *)
      SW (Rra, Rsp, -4)]   (* save return address *)
+  @ [MV (Rt1, Rsp)]
   @ savecode              (* save callee-saves registers *)
   @ [ADDI (Rsp,Rsp,offset-4*spilled)]   (* Rsp adjustment *)
-  @ body2                 (* code for function body *)
+  @ body                 (* code for function body *)
   @ [ADDI (Rsp,Rsp,-offset+4*spilled)]  (* move Rsp up *)
   @ restorecode           (* restore callee-saves registers *)
   @ [LW (Rra, Rsp, -4);   (* restore return addr *)
