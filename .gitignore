@@ -1,8 +1,10 @@
 *.dll
 *.pbd
 .DS_STORE
-.vscode
-.asm
-.fake
-.cache
-.Up2Date
+*.vscode
+*.asm
+*.fake
+*.cache
+*.Up2Date
+fasto/Fasto/bin
+fasto/Fasto/obj
