@@ -239,8 +239,8 @@ ConstantVal : NUM            { (IntVal (fst $1), snd $1, Int) }
             | FALSE          { (BoolVal false, $1, Bool) }
             | LCURLY ConstantVals RCURLY
                              { make_array_constant $1 $2 }
-            | LPAR ConstantVals RPAR
-                             { make_tuple_constant $1 $2 }
+            //| LPAR ConstantVals RPAR
+            //                 { make_tuple_constant $1 $2 }
 ;
 ConstantVals : ConstantVal COMMA ConstantVals { ((first $1), (third $1))::$3 }
              | ConstantVal                    { [ ((first $1), (third $1)) ] }

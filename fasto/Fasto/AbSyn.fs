@@ -155,7 +155,7 @@ type Exp<'T> =
       the second 'T corresponds to the result-array element type,
        which is the same as the f's result type.
   *)
-  | Map    of FunArg<'T> * Exp<'T> * 'T * 'T * Position
+  | Map    of  FunArg<'T> * Exp<'T> * 'T * 'T * Position
 
   (* reduce (f, acc, array)
       the 'T argument corresponds to the array element type,
@@ -241,7 +241,7 @@ let rec ppExp d = function
   | Constant(v, _)              -> ppVal d v
   | StringLit(s,_)              -> "\"" + toCString s + "\""
   | ArrayLit(es, t, _)          -> "{ " + (String.concat ", " (List.map (ppExp d) es)) + " }"
-  | TupleLit (es, t, _)            -> "( " + (String.concat ", " (List.map (ppExp d) es)) + " )"
+  | TupleLit (es, _, _)            -> "( " + (String.concat ", " (List.map (ppExp d) es)) + " )"
   | Var (id, _)                 -> id
   | Plus (e1, e2, _)            -> "(" + ppExp d e1 + " + "  + ppExp d e2 + ")"
   | Minus (e1, e2, _)           -> "(" + ppExp d e1 + " - "  + ppExp d e2 + ")"

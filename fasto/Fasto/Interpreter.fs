@@ -182,8 +182,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
                     | []   -> Int (* Arbitrary *)
                     | v::_ -> valueType v
         ArrayVal (els, elt)
-  // | TupleLit  of Exp<'T> list * 'T * Position
-  | TupleLit (l, t, pos) ->
+  | TupleLit (l, _, pos) ->
         let els = List.map (fun x -> evalExp(x, vtab, ftab)) l
         TupleVal els
   | StringLit(s, pos) -> // POSSIBLE SIMPLY REMOVE THIS <3

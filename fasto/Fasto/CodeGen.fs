@@ -17,9 +17,9 @@ open RiscV
 
 exception MyError of string * Position
 
-type VarTable = SymTab.SymTab<reg>
+type PlaceReg = TuplePlace of (PlaceReg list) | Place of reg
 
-
+type VarTable = SymTab.SymTab<PlaceReg>
 
 (* Name generator for labels and temporary symbolic registers *)
 (* Example usage: val tmp = newName "tmp"  (* might produce "tmp_5_" *) *)
@@ -34,8 +34,6 @@ let newName base_name =
 (* (except as comments), so no particular lexical restrictions. *)
 let newReg reg_name = RS (newName ("_" + reg_name))
 
-type PlaceReg = TuplePlace of (PlaceReg list) | Place of reg
-
 let rec newPlaceReg (name : string) (tp : Type) : PlaceReg =
   match tp with
     | Int | Bool | Char | Array _ ->
@@ -43,11 +41,24 @@ let rec newPlaceReg (name : string) (tp : Type) : PlaceReg =
     | Tuple tps ->
       TuplePlace (List.map (newPlaceReg name) tps)
 
+let rec newPlaceRzero (tp : Type) : PlaceReg =
+  match tp with
+    | Int | Bool | Char | Array _ ->
+      Place Rzero
+    | Tuple tps ->
+      TuplePlace (List.map newPlaceRzero tps)
+
+
 let unpackPlaceRegSingle (pr: PlaceReg) : reg =   
   match pr with
-  | Place reg -> reg
-  | _ -> failwith "PlaceReg expected to be single register but wasn't"
+    | Place reg -> reg
+    | _ -> failwith "PlaceReg expected to be single register but wasn't"
 
+let unpackPlaceRegTuple (pr: PlaceReg) : PlaceReg list =
+  match pr with
+    | TuplePlace list -> list
+    | _ -> failwith "PlaceReg expected to be tuple but wasn't"
+    
 (* Must generate a lexically valid assembler label *)
 let newLab lab_name = newName ("l." + lab_name)
 
@@ -245,13 +256,31 @@ let rec compileExp  (e      : TypedExp)
 
     let elems_code = List.collect compileElem elems
     header @ elems_code
-
-  | TupleLit (_, _, _) -> failwith "Tuple literals not yet implemented."
+  
+  | TupleLit (exps, tp, pos) ->
+    let places = unpackPlaceRegTuple placeReg
+    List.map2 (fun e p -> compileExp e vtable p) exps places
+    |> List.concat
   
   | Var (vname, pos) ->
       match SymTab.lookup vname vtable with
         | None          -> raise (MyError ("Name " + vname + " not found", pos))
-        | Some reg_name -> [MV ((unpackPlaceRegSingle placeReg), reg_name)]
+        | Some (Place reg_name) ->
+          [MV ((unpackPlaceRegSingle placeReg), reg_name)]
+        | Some (TuplePlace fromPlaces) ->
+          printf "fromPlaces: %A placeReg: %A " fromPlaces placeReg
+          match placeReg with
+            | TuplePlace toPlaces when placeReg = (TuplePlace fromPlaces) ->
+              let rec mvRegs toPlaces fromPlaces =
+                match (toPlaces, fromPlaces) with
+                  | ((Place toReg)::tPs, (Place fromReg)::fPs) -> 
+                    [MV (toReg, fromReg)]@(mvRegs tPs fPs)
+                  | ((TuplePlace toPlaces')::tPs, (TuplePlace fromPlaces')::fPs) ->
+                    (mvRegs toPlaces' fromPlaces')@(mvRegs tPs fPs)
+                  | ([], []) -> []
+                  | _ -> raise (MyError ("1: Mismatch of PlaceRegs regarding " + vname, pos))
+              mvRegs toPlaces fromPlaces
+            | _ -> raise (MyError ("2: Mismatch of PlaceRegs regarding " + vname, pos))
 
   | Plus (e1, e2, pos) ->
       let t1 = newReg "plus_L"
@@ -427,8 +456,8 @@ let rec compileExp  (e      : TypedExp)
       (* Let arr_reg be the start of the data segment *)
       let arr_beg =
             match SymTab.lookup arr_name vtable with
-              | None -> raise (MyError ("Name " + arr_name + " not found", pos))
-              | Some reg_name -> reg_name
+              | Some (Place reg_name) -> reg_name
+              | None | _ -> raise (MyError ("Name " + arr_name + " not found", pos))
       let init_code = [ ADDI (arr_reg, arr_beg, 4) ]
 
       (* code to check bounds *)
@@ -791,7 +820,7 @@ and applyFunArg ( ff     : TypedFunArg
           let rec bindParams parms args vtable' =
               match (parms, args) with
                 | (Param (pname,_)::parms', arg::args') ->
-                      bindParams parms' args' (SymTab.bind pname arg vtable')
+                      bindParams parms' args' (SymTab.bind pname (Place arg) vtable')
                 | _ -> vtable'
           let vtable' = bindParams parms args vtable
           let t = newReg "fun_arg_res"
@@ -812,13 +841,32 @@ and compilePat  (pat : Pat)
                 (e : TypedExp)
                 (vtable : VarTable)
               : (Instruction list * VarTable) =
-      match pat with
-        | Variable s ->
-          let t = newReg ("let_" + s)
-          let code = compileExp e vtable (Place t)
-          let new_vtable = SymTab.bind s t vtable
-          (code, new_vtable)
-        | _ -> failwith "Non-variable patterns not yet implemented."
+  match (pat, e) with
+    | (TuplePat pats, TupleLit (es, Tuple tps, pos)) ->
+      List.fold2 (fun (ils, vtab') pat e ->
+                    let (code, vtab'') = compilePat pat e vtab'
+                    (ils@code, vtab'')) ([], vtable) pats es
+    | (Variable name, TupleLit (es, tp, pos)) ->
+      let placeReg = newPlaceReg ("let_"+name) tp
+      let code = compileExp e vtable placeReg
+      let new_vtable = SymTab.bind name placeReg vtable
+      (code, new_vtable)
+    | (Wildcard, TupleLit (es, tp, pos)) ->
+      let placeReg0 = newPlaceReg "wildcard_variable" tp
+      let code = compileExp e vtable placeReg0
+      (code, vtable)
+    | (Variable name, e) ->
+      let t =  Place (newReg ("let_" + name))
+      let code = compileExp e vtable t
+      let new_vtable = SymTab.bind name t vtable
+      (code, new_vtable)
+    | (Wildcard, e) ->
+      let code = compileExp e vtable (Place (newReg "wildcard_variable"))
+      (code, vtable)
+    | _ ->
+      let msg = sprintf "Unsupported Pattern in let-binding: %s" (ppPat 0 pat)
+      failwith msg
+        
 
 (* code for saving and restoring callee-saves registers *)
 let rec stackSave (currentReg  : int)
@@ -851,13 +899,13 @@ and getArgs  (parms   : Param list)
     | (Param (v,_)::vs) ->
        if nextReg > maxCaller then
         let vname = newReg ("param_" + v)
-        let vtable1 = SymTab.bind v vname vtable (*   (v,vname)::vtable   *)
+        let vtable1 = SymTab.bind v (Place vname) vtable (*   (v,vname)::vtable   *)
         let (code2,vtable2) = getArgs vs vtable1 (nextReg + 1) argsp
         let imm = (nextReg-maxCaller-1) * 4
         if imm < -2047 then raise (MyError(("Number of arguments passed to function exceeds the largest number available to be saved on stack"), (0,0))) // THIS ERROR WILL PROBABLY NEVER BE THROWN
         else ([LW (vname, argsp, imm)] @ code2, vtable2)
        else let vname = newReg ("param_" + v)
-            let vtable1 = SymTab.bind v vname vtable (*   (v,vname)::vtable   *)
+            let vtable1 = SymTab.bind v (Place vname) vtable (*   (v,vname)::vtable   *)
             let (code2,vtable2) = getArgs vs vtable1 (nextReg + 1) argsp
             ([MV (vname, RN nextReg)] @ code2, vtable2)
 

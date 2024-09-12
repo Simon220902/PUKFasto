@@ -1,3 +1,8 @@
-fun [char] main() =
-  let (a, (b, c)) = (1, (2, "hello")) in
-  c
+fun int main() =
+  //let () = () in // THIS WORKS :D
+  //1
+  let (x, y, z) = (1,2, ()) in
+  //write(1)
+  if z == () then
+    write(x)
+  else write(y)
