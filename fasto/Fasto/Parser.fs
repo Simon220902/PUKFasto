@@ -55,7 +55,7 @@ let rec generate_cph_res_lets index_var cph_res_exp cph_inps =
       let index_div_prod = Divide (index_var, (product_of_cph_inps cph_inps'), (snd arr)) // (index_var / (product cph_inps'))
       let index_div_prod_mod_length = modulo (snd arr) index_div_prod (Length ((Var ((fst arr), (snd arr))), (), (snd arr))) // (index_var / (product cph_inps')) % length(arr)
       let arr_with_index = Index ((fst arr), index_div_prod_mod_length, (), (snd arr)) // arr[(index_var / (product cph_inps')) % length(arr)]
-      Let (Variable (fst id), arr_with_index, (generate_cph_res_lets index_var cph_res_exp cph_inps'), (snd id)) // let id = arr[(index_var / (product cph_inps')) % length(arr)]
+      Let (Variable (fst id), arr_with_index, (), (generate_cph_res_lets index_var cph_res_exp cph_inps'), (snd id)) // let id = arr[(index_var / (product cph_inps')) % length(arr)]
 
 let make_final_map fist_pos cph_inps cph_res_id cph_res_exp result_type final_exp final_type =
   let index_name = find_unused_name cph_res_id cph_inps
@@ -966,7 +966,7 @@ let _fsyacc_reductions = lazy [|
                 (
                    (
 # 204 "Parser.fsp"
-                                            Apply (fst _1, _3, snd _1) 
+                                            Apply (fst _1, _3, [], snd _1) 
                    )
 # 204 "Parser.fsp"
                  : AbSyn.UntypedExp));
@@ -979,7 +979,7 @@ let _fsyacc_reductions = lazy [|
                 (
                    (
 # 205 "Parser.fsp"
-                                            Apply (fst _1, [], snd _1) 
+                                            Apply (fst _1, [], [], snd _1) 
                    )
 # 205 "Parser.fsp"
                  : AbSyn.UntypedExp));
@@ -1389,7 +1389,7 @@ let _fsyacc_reductions = lazy [|
                 (
                    (
 # 264 "Parser.fsp"
-                                                        Let (_1, _3, _5, _2) 
+                                                        Let (_1, _3, (), _5, _2) 
                    )
 # 264 "Parser.fsp"
                  : 'gentype_Decs));
@@ -1404,7 +1404,7 @@ let _fsyacc_reductions = lazy [|
                 (
                    (
 # 265 "Parser.fsp"
-                                                        Let (_1, _3, _5, _2) 
+                                                        Let (_1, _3, (), _5, _2) 
                    )
 # 265 "Parser.fsp"
                  : 'gentype_Decs));

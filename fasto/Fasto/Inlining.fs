@@ -37,18 +37,19 @@ let rec inlineInExp (graph : CallGraph)
                 inlineInExp graph prog e2,
                 inlineInExp graph prog e3,
                 pos)
-        | Apply (fname, es, pos) ->
+        | Apply (fname, es, tps, pos) ->
             if calls fname fname graph then
                 (* Function is recursive - do not inline. *)
-                Apply (fname, List.map (inlineInExp graph prog) es, pos)
+                Apply (fname, List.map (inlineInExp graph prog) es, tps, pos)
             else (* OK - inline. *)
-            inlineFuncall fname graph prog es pos
-        | Let (Variable name, e, body, pos) ->
+            inlineFuncall fname graph prog es tps pos
+        | Let (Variable name, e, tp, body, pos) ->
             Let (Variable name, 
                  inlineInExp graph prog e,
+                 tp,
                  inlineInExp graph prog body,
                  pos)
-        | Let (_, _, _, _) -> failwith "Non-variable patterns not yet implemented."
+        | Let (_, _, _, _, _) -> failwith "Non-variable patterns not yet implemented."
         | Index (name, e, t, pos) ->
             Index (name, inlineInExp graph prog e, t, pos)
         | Iota (e, pos) ->
@@ -116,9 +117,10 @@ and inlineFuncall (fname : string)
                   (graph : CallGraph)
                   (prog  : TypedProg)
                   (args  : TypedExp list)
+                  (tps  : Type list)
                   (pos   : Position) =
     match List.tryFind (fun (FunDec(x, _, _, _, _)) -> x = fname) prog with
-        | None -> Apply (fname, List.map ( inlineInExp graph prog) args, pos)
+        | None -> Apply (fname, List.map ( inlineInExp graph prog) args, tps, pos)
         | Some (FunDec (_, _, paramls, body, _)) ->
             let parNames = List.map (fun (Param (v,t)) ->  v) paramls
             // let paramBindings = List.zip parNames args (* too simplistic *)
@@ -128,13 +130,15 @@ and inlineFuncall (fname : string)
               List.zip parNames1 args @
               List.zip parNames (List.map (fun v -> Var (v,pos)) parNames1)
             let rec mkLetsAroundBody = function
-                | [] -> body
-                | ((paramname, arg) :: rest) ->
+                | ([], []) -> body
+                | ((paramname, arg) :: rest, tp :: tps') ->
                     Let ( Variable paramname,
                           arg,
-                          mkLetsAroundBody rest,
+                          tp,
+                          mkLetsAroundBody (rest, tps'),
                           pos)
-            inlineInExp graph prog (mkLetsAroundBody paramBindings)
+                | _ -> failwith "Number of arguments and number of types for those arguments do not match."
+            inlineInExp graph prog (mkLetsAroundBody (paramBindings, tps))
 
 let inlineInFunction (graph : CallGraph)
                      (prog : TypedProg)

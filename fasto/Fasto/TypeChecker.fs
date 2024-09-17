@@ -197,7 +197,7 @@ and checkExp  (ftab : FunTable)
        function argument and an expected type for the return value. Check
        each actual argument.  Ensure that each actual argument type has the
        expected type. *)
-    | Apply (f, args, pos) ->
+    | Apply (f, args, _, pos) ->
         let (result_type, expected_arg_types, _) =
             match SymTab.lookup f ftab with
               | Some tup -> tup  (* 2-tuple *)
@@ -207,17 +207,18 @@ and checkExp  (ftab : FunTable)
         if nargs <> ntypes then
           reportOther ("Arity mismatch: expected " + string ntypes +
                        " argument(s), but got " + string nargs) pos
-        let args_dec =
+        let (tps_args, args_dec) =
             List.mapi2 (fun i ti ai ->
                           let (ti', ai') = checkExp ftab vtab ai
                           if ti' <> ti then
                             reportTypeWrong ("function argument #"+string (i+1))
                                             ti ti' pos
-                          ai')
+                          (ti', ai'))
                        expected_arg_types args
-        (result_type, Apply (f, args_dec, pos))
+            |> List.unzip
+        (result_type, Apply (f, args_dec, tps_args, pos))
 
-    | Let (pat, exp, exp_body, pos) ->
+    | Let (pat, exp, _, exp_body, pos) ->
       let (t1, exp_dec) = checkExp ftab vtab exp
       let rec comparePatAndType pat tp =
         match (pat, tp) with
@@ -236,7 +237,7 @@ and checkExp  (ftab : FunTable)
       if (comparePatAndType pat t1) then
         let new_vtab = bindPatToType pat t1 vtab
         let (t2, exp_body_dec) = (checkExp ftab new_vtab exp_body)
-        (t2, Let (pat, exp_dec, exp_body_dec, pos))
+        (t2, Let (pat, exp_dec, t1, exp_body_dec, pos))
       else reportTypePatternWrong "let-pattern" t1 pat pos
             //   (ftab : FunTable)
             //   (vtab : VarTable)

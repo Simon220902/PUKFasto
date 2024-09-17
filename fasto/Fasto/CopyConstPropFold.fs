@@ -43,7 +43,7 @@ let rec copyConstPropFoldExp (vtable : VarTable)
               | Some (ConstProp _) // ArrayLit are not supposed to be evaluated at this step?
               | None -> Index (name, (copyConstPropFoldExp vtable ei), t, pos)
 
-        | Let (Variable name, ed, body, pos) ->
+        | Let (Variable name, ed, tp, body, pos) ->
             let ed' = copyConstPropFoldExp vtable ed
             match ed' with
                 | Var (name', _) ->
@@ -54,7 +54,7 @@ let rec copyConstPropFoldExp (vtable : VarTable)
                               and optimize the `body` of the let.
                     *)
                     let vtable' = SymTab.bind name (VarProp name') vtable
-                    Let (Variable name, ed', copyConstPropFoldExp vtable' body, pos)
+                    Let (Variable name, ed', tp, copyConstPropFoldExp vtable' body, pos)
                 | Constant (v, _) ->
                     (* TODO project task 3:
                         Hint: I have discovered a constant-copy statement `let x = 5`.
@@ -63,8 +63,8 @@ let rec copyConstPropFoldExp (vtable : VarTable)
                               and optimize the `body` of the let.
                     *)
                     let vtable' = SymTab.bind name (ConstProp v) vtable
-                    Let (Variable name, ed', copyConstPropFoldExp vtable' body, pos)
-                | Let (Variable name1, ed1, body1, pos1) ->
+                    Let (Variable name, ed', tp, copyConstPropFoldExp vtable' body, pos)
+                | Let (Variable name1, ed1, tp1, body1, pos1) ->
                     (* TODO project task 3:
                         Hint: this has the structure
                                 `let y = (let x = e1 in e2) in e3`
@@ -76,16 +76,16 @@ let rec copyConstPropFoldExp (vtable : VarTable)
                         restructured, semantically-equivalent expression:
                                 `let x = e1 in let y = e2 in e3`
                     *)
-                    let new_body = Let (Variable name, body1, body, pos1)
-                    let new_let = (Let (Variable name1, ed1, new_body, pos))
+                    let new_body = Let (Variable name, body1, tp, body, pos1)
+                    let new_let = (Let (Variable name1, ed1, tp1, new_body, pos))
                     let renamed_let = AlphaRenaming.rename (SymTab.empty ()) new_let
                     copyConstPropFoldExp vtable renamed_let
 
                 | _ -> (* Fallthrough - for everything else, do nothing *)
                     let body' = copyConstPropFoldExp vtable body
-                    Let (Variable name, ed', body', pos)
+                    Let (Variable name, ed', tp, body', pos)
 
-        | Let (_, _, _, _) -> failwith "Non-variable patterns not yet implemented."
+        | Let (_, _, _, _, _) -> failwith "Non-variable patterns not yet implemented."
 
         | Times (e1, e2, pos) ->
             (* TODO project task 3: implement as many safe algebraic
@@ -178,8 +178,8 @@ let rec copyConstPropFoldExp (vtable : VarTable)
                         copyConstPropFoldExp vtable e2,
                         copyConstPropFoldExp vtable e3,
                         pos)
-        | Apply (fname, es, pos) ->
-            Apply (fname, List.map (copyConstPropFoldExp vtable) es, pos)
+        | Apply (fname, es, tps, pos) ->
+            Apply (fname, List.map (copyConstPropFoldExp vtable) es, tps, pos)
         | Iota (en, pos) ->
             Iota (copyConstPropFoldExp vtable en, pos)
         | Length (ea, t, pos) ->

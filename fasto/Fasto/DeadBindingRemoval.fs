@@ -101,7 +101,7 @@ let rec removeDeadBindingsInExp (e : TypedExp) : (bool * DBRtab * TypedExp) =
             (ios1 || ios2 || ios3,
              SymTab.combine (SymTab.combine uses1 uses2) uses3,
              If (e1', e2', e3', pos))
-        | Apply (fname, args, pos) ->
+        | Apply (fname, args, tps, pos) ->
             let (ios, uses, args') = unzip3 (List.map removeDeadBindingsInExp args)
             (* Since we don't currently analyze the body of the called function,
                we don't know if it might contain I/O. Thus, we always mark
@@ -112,7 +112,7 @@ let rec removeDeadBindingsInExp (e : TypedExp) : (bool * DBRtab * TypedExp) =
                not cause us to miss many optimization opportunities.) *)
             (anytrue ios || not (List.contains fname ["ord"; "chr"]),
              List.fold SymTab.combine (SymTab.empty()) uses,
-             Apply (fname, args', pos))
+             Apply (fname, args', tps, pos))
         | Index (name, e, t, pos) ->
             (* Task 3, `Index` case: is similar to the `Var` case, except that,
                         additionally, you also need to recursively optimize the index
@@ -122,7 +122,7 @@ let rec removeDeadBindingsInExp (e : TypedExp) : (bool * DBRtab * TypedExp) =
             let (e_has_io, e_uses, e') = removeDeadBindingsInExp e
             (e_has_io, (recordUse name e_uses), Index(name, e', t, pos))
 
-        | Let (Variable name, e, body, pos) ->
+        | Let (Variable name, e, tp, body, pos) ->
             (* Task 3, Hints for the `Let` case:
                   - recursively process the `e` and `body` subexpressions
                     of the Let-binding
@@ -155,9 +155,9 @@ let rec removeDeadBindingsInExp (e : TypedExp) : (bool * DBRtab * TypedExp) =
                   let body_uses_without_name = SymTab.remove name body_uses
                   ((e_has_io || body_has_io),
                    (SymTab.combine e_uses body_uses_without_name),
-                   (Let (Variable name, e', body', pos)))
+                   (Let (Variable name, e', tp, body', pos)))
         
-        | Let (_, _, _, _) -> failwith "Non-variable patterns not yet implemented."
+        | Let (_, _, _, _, _) -> failwith "Non-variable patterns not yet implemented."
         | Iota (e, pos) ->
             let (io, uses, e') = removeDeadBindingsInExp e
             (io,
