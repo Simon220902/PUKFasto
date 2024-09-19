@@ -1,0 +1,7 @@
+fun (int, int, int) tupleInts () = (1,2,3)
+
+fun int main () = 
+    let (x,y,z) = tupleInts () in
+    let _ = write(x) in
+    let _ = write(y) in
+    write(z)

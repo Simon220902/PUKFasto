@@ -191,21 +191,40 @@ let applyRegs  ( fid  : addr
                                                   (args_reg, args_stack@[arg], i+1))
                                               ([],[],0) args
     let caller_regs = List.mapi (fun i _ -> RN (i + minReg)) args_reg
-    let move_code = List.map MV (List.zip caller_regs args_reg)
+    let move_args_code = List.map MV (List.zip caller_regs args_reg)
+    
+    let return_regs = placeRegTraversal place
+    
+    let (move_return_regs, load_return_regs, _) = 
+      List.fold (fun (return_reg, return_stack, i) reg ->
+                                                if i < 2 then
+                                                  (return_reg@[reg], return_stack, i+1)
+                                                else
+                                                  (return_reg, return_stack@[reg], i+1)
+        ) ([], [], 0) return_regs
+    
+    let return_regs_move = List.mapi (fun i _ -> RN (i + minReg)) move_return_regs
+    let move_return_code = List.map MV (List.zip move_return_regs return_regs_move)
+
+    let load_return_code = List.mapi (fun i ret -> LW (ret, Rsp, (4*i))) load_return_regs
+
+    let stack_space = -4 * ((List.length args_stack) + (List.length load_return_regs))
+
+    let save_args_code = List.mapi (fun i arg -> SW (arg, Rsp, (4*(i+(List.length load_return_regs))))) args_stack
+
     let (stack_move_code, stack_move_back_code) =
-      match args_stack with
-        | [] -> ([], [])
-        | _ ->
-          let stack_space = -4*(List.length args_stack) //SP := SP − 4 ∗ (n − num_arg_registers)
-          if stack_space < -2047 then // -(2^11)= -2048 is the smallest value but we also need to add it to restore the stackpointer and the largest vsalues is 2^11 -1=2047.
-            raise (MyError(("Number of arguments passed to " + fid + " exceeds the largest number available to be saved on stack"), pos)) // THIS ERROR WILL PROBABLY NEVER BE THROWN
-          else 
-            ( [ADDI (Rsp, Rsp, stack_space)]
-              @ List.mapi (fun i arg -> SW (arg, Rsp, (4*i))) args_stack
-            , [ADDI (Rsp, Rsp, -stack_space)])
-    // FOR THE MOMENT FUNCTIONS CANNOT RETURN MULTIPLE VALUES
-    let place = (unpackPlaceRegSingle place)
-    move_code @ stack_move_code @ [ JAL ("f."+fid,caller_regs); MV (place, Rrv) ] @ stack_move_back_code
+      if stack_space < -2047 then // -(2^11)= -2048 is the smallest value but we also need to add it to restore the stackpointer and the largest vsalues is 2^11 -1=2047.
+        raise (MyError(("Number of arguments/return values of " + fid + " exceeds the largest number available to be saved on stack"), pos)) // THIS ERROR WILL PROBABLY NEVER BE THROWN
+      else
+        if stack_space > 0 then ([ADDI (Rsp, Rsp, stack_space)],[ADDI (Rsp, Rsp, -stack_space)]) else ([],[])
+
+    move_args_code
+    @ stack_move_code
+    @ save_args_code
+    @ [ JAL ("f."+fid,caller_regs) ]
+    @ move_return_code
+    @ load_return_code
+    @ stack_move_back_code
 
 (* Compile 'e' under bindings 'vtable', putting the result in register 'place'. *)
 let rec compileExp  (e      : TypedExp)
@@ -923,13 +942,13 @@ and getArgs  (parms   : Param list)
       let vname = newPlaceReg ("param_" + v) tp
       let vtable1 = SymTab.bind v vname vtable (*   (v,vname)::vtable   *)
       let vname_regs = placeRegTraversal vname
-      let (code2, vtable2) = getArgs vs vtable1 (nextReg + (List.length vname_regs)) argsp
-      let (code1, nextReg) = List.fold (fun (code, nextReg) reg'->
+      let (code1, newNextReg) = List.fold (fun (code, nextReg) reg'->
                                           if nextReg > maxCaller then
                                             let imm = (nextReg-maxCaller-1) * 4
                                             if imm < -2047 then raise (MyError(("Number of arguments passed to function exceeds the largest number available to be saved on stack"), (0,0))) // THIS ERROR WILL PROBABLY NEVER BE THROWN
                                             else  (code @ [LW (reg', argsp, imm)], nextReg+1)
                                           else (code @ [MV (reg', RN nextReg)], nextReg+1)) ([], nextReg) vname_regs
+      let (code2, vtable2) = getArgs vs vtable1 newNextReg argsp
       (code1@code2, vtable2)
 
 (* compile function declaration *)
@@ -941,20 +960,39 @@ and compileFun (fundec : TypedFunDec) : Prog =
     let argspReg = newReg "argsp"
     let (argcode, vtable_local) = getArgs args (SymTab.empty ()) minReg Rt1
     (* function return value *)
-    let rtmp = newReg (fname + "res")
-    let returncode  = [MV (Rrv,rtmp)] (* move return val to Rrv *)
-    let body = compileExp exp vtable_local (Place rtmp) (* target expr *)
+
+    let rtmps = newPlaceReg (fname + "_res") resty
+    let rtmpslist = placeRegTraversal rtmps
+    let return_location = newReg ("return_location")
+
+    let return_offset = 4 * (max ((List.length rtmpslist) - 2) 0)
+
+    let body = compileExp exp vtable_local rtmps (* target expr *)
+
+    let (move_return_regs, save_return_regs, _) = 
+      List.fold (fun (return_reg, return_stack, i) reg ->
+                                                if i < 2 then
+                                                  (return_reg@[reg], return_stack, i+1)
+                                                else
+                                                  (return_reg, return_stack@[reg], i+1)
+        ) ([], [], 0) rtmpslist
+    let return_regs_move = List.mapi (fun i _ -> RN (i + minReg)) move_return_regs
+    let move_return_code = List.map MV (List.zip return_regs_move move_return_regs)
+    let save_return_code = List.mapi (fun i ret -> SW (ret, return_location, (4*i))) save_return_regs
+
+    let returncode = move_return_code@save_return_code
+
     let (body, _, maxr, spilled) =
             RegAlloc.registerAlloc   (* call register allocator *)
-                       (argcode @ body @ returncode)
-                       (Set.singleton (Rrv)) minReg maxCaller maxReg 0     
+                       ([ADDI (return_location, Rt1, -return_offset)] @ argcode @ body @ returncode)
+                       (Set.ofList move_return_regs) minReg maxCaller maxReg 0
     let (savecode, restorecode, offset) = (* save/restore callee-saves *)
             stackSave (maxCaller+1) maxr [] [] (-4(*Rra*) )
     
     [COMMENT ("Function " + fname);
      LABEL ("f."+fname);  (* function label, prevent clashes with internals *)
      SW (Rra, Rsp, -4)]   (* save return address *)
-  @ [MV (Rt1, Rsp)]
+  @ [ADDI (Rt1, Rsp, return_offset)]
   @ savecode              (* save callee-saves registers *)
   @ [ADDI (Rsp,Rsp,offset-4*spilled)]   (* Rsp adjustment *)
   @ body                 (* code for function body *)
