@@ -40,6 +40,10 @@ let showFunType (args : Type list, res : Type) : string =
 
 let reportError msg pos = raise (MyError (msg, pos))
 
+let reportTypePatternWrong place tExp pat pos =
+  reportError ("Mismatch in " + place + ": pattern expected value with shape " +
+               (ppPat 0 pat) + ", but got value of type" + (ppType tExp)) pos
+
 let reportTypeWrong place tExp tFound pos =
   reportError ("Type mismatch in " + place + ": expected " +
                ppType tExp + ", but got " + ppType tFound) pos
@@ -112,7 +116,9 @@ and checkExp  (ftab : FunTable)
                  exps
       (Array type_exp, ArrayLit (exp_dec :: exps_dec, type_exp, pos))
 
-    | TupleLit (_, _, _) -> failwith "Tuple literals not yet implemented."
+    | TupleLit (exps, _, pos) ->
+      let (tps, exps) = (List.map (checkExp ftab vtab) exps) |> List.unzip
+      (Tuple tps, TupleLit (exps, Tuple tps, pos))
 
     | Var (s, pos) ->
         match SymTab.lookup s vtab with
@@ -164,6 +170,7 @@ and checkExp  (ftab : FunTable)
         match (t1 = t2, t1) with
           | (false, _) -> reportTypesDifferent "arguments of == " t1 t2 pos
           | (true, Array _) -> reportTypeWrongKind "arguments of == " "base" t1 pos
+          | (true, Tuple _) -> reportTypeWrongKind "arguments of == " "TUPLES NOT IMPLEMENTED YET" t1 pos
           | _ -> (Bool, Equal (e1', e2', pos))
 
     | Less (e1, e2, pos) ->
@@ -172,6 +179,7 @@ and checkExp  (ftab : FunTable)
         match (t1 = t2, t1) with
           | (false, _) -> reportTypesDifferent "arguments of < " t1 t2 pos
           | (true, Array _) -> reportTypeWrongKind "arguments of < " "base" t1 pos
+          | (true, Tuple _) -> reportTypeWrongKind "arguments of == " "TUPLES NOT IMPLEMENTED YET" t1 pos
           | _ -> (Bool, Less (e1', e2', pos))
 
     | If (pred, e1, e2, pos) ->
@@ -189,7 +197,7 @@ and checkExp  (ftab : FunTable)
        function argument and an expected type for the return value. Check
        each actual argument.  Ensure that each actual argument type has the
        expected type. *)
-    | Apply (f, args, pos) ->
+    | Apply (f, args, _, pos) ->
         let (result_type, expected_arg_types, _) =
             match SymTab.lookup f ftab with
               | Some tup -> tup  (* 2-tuple *)
@@ -199,23 +207,43 @@ and checkExp  (ftab : FunTable)
         if nargs <> ntypes then
           reportOther ("Arity mismatch: expected " + string ntypes +
                        " argument(s), but got " + string nargs) pos
-        let args_dec =
+        let (tps_args, args_dec) =
             List.mapi2 (fun i ti ai ->
                           let (ti', ai') = checkExp ftab vtab ai
                           if ti' <> ti then
                             reportTypeWrong ("function argument #"+string (i+1))
                                             ti ti' pos
-                          ai')
+                          (ti', ai'))
                        expected_arg_types args
-        (result_type, Apply (f, args_dec, pos))
-  //  | Let of Pat * Exp<'T> * Exp<'T> * Position
-    | Let (Variable name, exp, exp_body, pos) ->
-        let (t1, exp_dec)      = checkExp ftab vtab exp
-        let new_vtab           = SymTab.bind name t1 vtab
-        let (t2, exp_body_dec) = checkExp ftab new_vtab exp_body
-        (t2, Let (Variable name, exp_dec, exp_body_dec, pos))
+            |> List.unzip
+        (result_type, Apply (f, args_dec, tps_args, pos))
 
-    | Let (_, _, _, _) -> failwith "Non-variable patterns not yet implemented."
+    | Let (pat, exp, _, exp_body, pos) ->
+      let (t1, exp_dec) = checkExp ftab vtab exp
+      let rec comparePatAndType pat tp =
+        match (pat, tp) with
+          | (TuplePat pats, Tuple tps) when (List.length tps) = (List.length pats) ->
+            List.fold2 (fun acc pat tp -> acc && (comparePatAndType pat tp)) true pats tps
+          | (Wildcard, _) -> true
+          | (Variable name, _) -> true
+          | _ -> false
+      let rec bindPatToType pat tp vtab =
+        match (pat, tp) with
+          | (TuplePat pats, Tuple tps) ->
+            List.fold2 (fun vtab' pat tp -> bindPatToType pat tp vtab') vtab pats tps
+          | (Wildcard, _) -> vtab
+          | (Variable name, tp) -> SymTab.bind name tp vtab
+          | _ -> failwith "Pattern doesn't match."
+      if (comparePatAndType pat t1) then
+        let new_vtab = bindPatToType pat t1 vtab
+        let (t2, exp_body_dec) = (checkExp ftab new_vtab exp_body)
+        (t2, Let (pat, exp_dec, t1, exp_body_dec, pos))
+      else reportTypePatternWrong "let-pattern" t1 pat pos
+            //   (ftab : FunTable)
+            //   (vtab : VarTable)
+            //   (exp  : UntypedExp)
+            // : (Type * TypedExp) =
+
 
     | Read (t, pos) ->
         match t with

@@ -182,8 +182,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
                     | []   -> Int (* Arbitrary *)
                     | v::_ -> valueType v
         ArrayVal (els, elt)
-  // | TupleLit  of Exp<'T> list * 'T * Position
-  | TupleLit (l, t, pos) ->
+  | TupleLit (l, _, pos) ->
         let els = List.map (fun x -> evalExp(x, vtab, ftab)) l
         TupleVal els
   | StringLit(s, pos) -> // POSSIBLE SIMPLY REMOVE THIS <3
@@ -288,7 +287,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
           | BoolVal true  -> evalExp(e2, vtab, ftab)
           | BoolVal false -> evalExp(e3, vtab, ftab)
           | other         -> reportWrongType "if condition" Bool cond (expPos e1)
-  | Apply(fid, args, pos) ->
+  | Apply(fid, args, _, pos) ->
         let evargs = List.map (fun e -> evalExp(e, vtab, ftab)) args
         match (SymTab.lookup fid ftab) with
           | Some f -> callFunWithVtable(f, evargs, SymTab.empty(), ftab, pos)
@@ -297,7 +296,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
   //       let res   = evalExp(e, vtab, ftab)
   //       let nvtab = SymTab.bind id res vtab
   //       evalExp(exp, nvtab, ftab)
-  | Let (pat, e1, e2, pos) ->
+  | Let (pat, e1, _, e2, pos) ->
         let res = evalExp(e1, vtab, ftab)
         // Now we need to handle the pattern match on the result
         let nvtab = evalLetPat pos vtab pat res

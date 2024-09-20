@@ -44,7 +44,7 @@ let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
     | And    (e1, e2, p) -> And ((rename_simple e1), (rename_simple e2), p)
     | Or     (e1, e2, p) -> Or ((rename_simple e1), (rename_simple e2), p)
     | If (cond, e1, e2, p) -> If ((rename_simple cond), (rename_simple e1), (rename_simple e2), p)
-    | Apply (func, elist, p) -> Apply (func, (List.map rename_simple elist), p)
+    | Apply (func, elist, tps, p) -> Apply (func, (List.map rename_simple elist), tps, p)
     | Index (name, e, t, p) ->
       let (name', renametab') = match (SymTab.lookup name renametab) with
                                   | Some name' -> (name', renametab)
@@ -63,7 +63,7 @@ let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
     | Scan (fun_arg, e1, e2, t, p) ->
       let fun_arg' = renameFunArg renametab fun_arg
       Scan (fun_arg', (rename_simple e1), (rename_simple e2), t, p)
-    | Let (Variable name, e, body, p) ->
+    | Let (Variable name, e, tp, body, p) ->
       let e' = rename renametab e
       let (new_name, renametab') = match SymTab.lookup name renametab with
                                     | Some _ ->
@@ -75,8 +75,8 @@ let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
                                       (new_name, renametab') 
                                     | None -> (name, (SymTab.bind name name renametab))
       let body' = rename renametab' body
-      Let (Variable new_name, e', body', p)
-    | Let (_, _, _, _) -> failwith "Non-variable patterns not yet implemented."
+      Let (Variable new_name, e', tp, body', p)
+    | Let (_, _, _, _, _) -> failwith "Non-variable patterns not yet implemented."
 
 and renameFunArg (renametab : RenameTab) (fun_arg : FunArg<Type>) : FunArg<Type> =
   match fun_arg with

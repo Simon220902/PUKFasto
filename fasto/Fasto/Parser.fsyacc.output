@@ -710,7 +710,7 @@ state 10:  items:    Fun -> Type 'ID' 'LPAR' Params . 'RPAR' 'EQ' Exp
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -892,7 +892,7 @@ state 13:  items:    Fun -> Type 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp .
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -1992,7 +1992,7 @@ state 32:  items:    Params -> Type 'ID' 'COMMA' Params .
     action 'LCURLY' (noprec):   reduce Exp --> ConstantVal
     action 'RCURLY' (noprec):   reduce Exp --> ConstantVal
     action 'EOF' (noprec):   reduce Exp --> ConstantVal
-    action 'COMMA' (noprec):   shift 153
+    action 'COMMA' (noprec):   shift 150
     action 'SEMICOLON' (noprec):   reduce Exp --> ConstantVal
     action 'EQ' (noprec):   reduce Exp --> ConstantVal
     action 'ARROW' (noprec):   reduce Exp --> ConstantVal
@@ -2056,7 +2056,7 @@ state 32:  items:    Params -> Type 'ID' 'COMMA' Params .
     action 'ARROW' (noprec):   reduce ConstantVals --> 
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   reduce ConstantVals --> 
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   reduce ConstantVals --> 
     action 'BAR' (noprec):   reduce ConstantVals --> 
     action 'BACKARROW' (noprec):   reduce ConstantVals --> 
@@ -2220,7 +2220,6 @@ state 36:  items:    Exp -> 'LCURLY' Exps . 'RCURLY'
     action '$$' (noprec):   reduce Exp --> 'LCURLY' Exps 'RCURLY'
   immediate action:   reduce Exp --> 'LCURLY' Exps 'RCURLY'  gotos:state 38:  items:    Exp -> 'LPAR' . TupleLitExps 'RPAR'
     Exp -> 'LPAR' . Exp 'RPAR'
-    ConstantVal -> 'LPAR' . ConstantVals 'RPAR'
   actions:    action 'TYPE' (noprec):   reduce TupleLitExps --> 
     action 'CASE' (noprec):   reduce TupleLitExps --> 
     action 'OF' (noprec):   reduce TupleLitExps --> 
@@ -2234,7 +2233,7 @@ state 36:  items:    Exp -> 'LCURLY' Exps . 'RCURLY'
     action 'ARROW' (noprec):   reduce TupleLitExps --> 
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   reduce TupleLitExps --> 
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   reduce TupleLitExps --> 
     action 'BAR' (noprec):   reduce TupleLitExps --> 
     action 'BACKARROW' (noprec):   reduce TupleLitExps --> 
@@ -2279,8 +2278,7 @@ state 36:  items:    Exp -> 'LCURLY' Exps . 'RCURLY'
     action '$$' (noprec):   reduce TupleLitExps --> 
   immediate action: <none>  gotos:    goto Exp: 66
     goto TupleLitExps: 39
-    goto ConstantVal: 34
-    goto ConstantVals: 150
+    goto ConstantVal: 33
     goto Compreh: 138
 state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
   actions:    action 'TYPE' (noprec):   error
@@ -4232,7 +4230,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RCURLY' (noprec):   error
     action 'EOF' (noprec):   error
     action 'COMMA' (noprec):   error
-    action 'SEMICOLON' (noprec):   shift 166
+    action 'SEMICOLON' (noprec):   shift 163
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
@@ -4266,7 +4264,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
     action 'IF' (noprec):   error
-    action 'IN' (explicit nonassoc 9991):   shift 165
+    action 'IN' (explicit nonassoc 9991):   shift 162
     action 'INT' (noprec):   error
     action 'LET' (noprec):   error
     action 'THEN' (noprec):   error
@@ -4370,7 +4368,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RPAR' (noprec):   error
     action 'LBRACKET' (noprec):   error
     action 'RBRACKET' (noprec):   error
-    action 'BAR' (noprec):   shift 170
+    action 'BAR' (noprec):   shift 167
     action 'BACKARROW' (noprec):   error
     action 'MINUS' (explicit left 9996):   shift 78
     action 'PLUS' (explicit left 9996):   shift 77
@@ -4429,13 +4427,13 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RCURLY' (noprec):   error
     action 'EOF' (noprec):   error
     action 'COMMA' (noprec):   error
-    action 'SEMICOLON' (noprec):   shift 177
+    action 'SEMICOLON' (noprec):   shift 174
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
     action 'RPAR' (noprec):   error
     action 'LBRACKET' (noprec):   error
-    action 'RBRACKET' (noprec):   shift 176
+    action 'RBRACKET' (noprec):   shift 173
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
     action 'MINUS' (explicit left 9996):   shift 78
@@ -4500,7 +4498,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'LPAR' (noprec):   error
     action 'RPAR' (noprec):   error
     action 'LBRACKET' (noprec):   error
-    action 'RBRACKET' (noprec):   shift 178
+    action 'RBRACKET' (noprec):   shift 175
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
     action 'MINUS' (explicit left 9996):   shift 78
@@ -4559,7 +4557,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'LCURLY' (noprec):   reduce Exps --> Exp
     action 'RCURLY' (noprec):   reduce Exps --> Exp
     action 'EOF' (noprec):   reduce Exps --> Exp
-    action 'COMMA' (noprec):   shift 184
+    action 'COMMA' (noprec):   shift 181
     action 'SEMICOLON' (noprec):   reduce Exps --> Exp
     action 'EQ' (noprec):   reduce Exps --> Exp
     action 'ARROW' (noprec):   reduce Exps --> Exp
@@ -4752,7 +4750,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -4812,7 +4810,7 @@ state 78:  items:    Exp -> Exp 'MINUS' . Exp
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -4872,7 +4870,7 @@ state 79:  items:    Exp -> Exp 'TIMES' . Exp
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -4932,7 +4930,7 @@ state 80:  items:    Exp -> Exp 'DIV' . Exp
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -4992,7 +4990,7 @@ state 81:  items:    Exp -> 'NEG' . Exp
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -5052,7 +5050,7 @@ state 82:  items:    Exp -> Exp 'DEQ' . Exp
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -5112,7 +5110,7 @@ state 83:  items:    Exp -> Exp 'LTH' . Exp
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -5172,7 +5170,7 @@ state 84:  items:    Exp -> Exp 'AND' . Exp
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -5232,7 +5230,7 @@ state 85:  items:    Exp -> Exp 'OR' . Exp
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -5292,7 +5290,7 @@ state 86:  items:    Exp -> 'NOT' . Exp
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -5352,7 +5350,7 @@ state 87:  items:    Exp -> 'IF' . Exp 'THEN' Exp 'ELSE' Exp
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -5412,7 +5410,7 @@ state 88:  items:    Exp -> 'IF' Exp 'THEN' . Exp 'ELSE' Exp
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -5472,7 +5470,7 @@ state 89:  items:    Exp -> 'IF' Exp 'THEN' Exp 'ELSE' . Exp
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -5533,7 +5531,7 @@ state 90:  items:    Exp -> 'ID' 'LPAR' . Exps 'RPAR'
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   shift 93
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -6051,7 +6049,7 @@ state 96:  items:    Exp -> 'READ' 'LPAR' Type . 'RPAR'
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -6225,7 +6223,7 @@ state 100:  items:    Exp -> 'WRITE' 'LPAR' Exp 'RPAR' .
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -6399,7 +6397,7 @@ state 103:  items:    Exp -> 'IOTA' 'LPAR' Exp 'RPAR' .
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -6599,7 +6597,7 @@ state 106:  items:    Exp -> 'LENGTH' 'LPAR' Exp 'RPAR' .
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
-    action 'FN' (noprec):   shift 187
+    action 'FN' (noprec):   shift 184
     action 'FUN' (noprec):   error
     action 'IF' (noprec):   error
     action 'IN' (noprec):   error
@@ -6608,7 +6606,7 @@ state 106:  items:    Exp -> 'LENGTH' 'LPAR' Exp 'RPAR' .
     action 'THEN' (noprec):   error
     action 'TRUE' (noprec):   error
     action 'FALSE' (noprec):   error
-    action 'ID' (noprec):   shift 186
+    action 'ID' (noprec):   shift 183
     action 'STRINGLIT' (noprec):   error
     action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
@@ -6688,7 +6686,7 @@ state 109:  items:    Exp -> 'MAP' 'LPAR' FunArg . 'COMMA' Exp 'RPAR'
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -6888,7 +6886,7 @@ state 111:  items:    Exp -> 'MAP' 'LPAR' FunArg 'COMMA' Exp 'RPAR' .
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
-    action 'FN' (noprec):   shift 187
+    action 'FN' (noprec):   shift 184
     action 'FUN' (noprec):   error
     action 'IF' (noprec):   error
     action 'IN' (noprec):   error
@@ -6897,7 +6895,7 @@ state 111:  items:    Exp -> 'MAP' 'LPAR' FunArg 'COMMA' Exp 'RPAR' .
     action 'THEN' (noprec):   error
     action 'TRUE' (noprec):   error
     action 'FALSE' (noprec):   error
-    action 'ID' (noprec):   shift 186
+    action 'ID' (noprec):   shift 183
     action 'STRINGLIT' (noprec):   error
     action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
@@ -6977,7 +6975,7 @@ state 114:  items:    Exp -> 'REDUCE' 'LPAR' FunArg . 'COMMA' Exp 'COMMA' Exp 'R
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -7037,7 +7035,7 @@ state 116:  items:    Exp -> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' . Exp 'R
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -7211,7 +7209,7 @@ state 117:  items:    Exp -> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPA
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -7271,7 +7269,7 @@ state 120:  items:    Exp -> 'REPLICATE' 'LPAR' Exp 'COMMA' . Exp 'RPAR'
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -7471,7 +7469,7 @@ state 121:  items:    Exp -> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp 'RPAR' .
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
-    action 'FN' (noprec):   shift 187
+    action 'FN' (noprec):   shift 184
     action 'FUN' (noprec):   error
     action 'IF' (noprec):   error
     action 'IN' (noprec):   error
@@ -7480,7 +7478,7 @@ state 121:  items:    Exp -> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp 'RPAR' .
     action 'THEN' (noprec):   error
     action 'TRUE' (noprec):   error
     action 'FALSE' (noprec):   error
-    action 'ID' (noprec):   shift 186
+    action 'ID' (noprec):   shift 183
     action 'STRINGLIT' (noprec):   error
     action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
@@ -7560,7 +7558,7 @@ state 124:  items:    Exp -> 'FILTER' 'LPAR' FunArg . 'COMMA' Exp 'RPAR'
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -7760,7 +7758,7 @@ state 126:  items:    Exp -> 'FILTER' 'LPAR' FunArg 'COMMA' Exp 'RPAR' .
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
-    action 'FN' (noprec):   shift 187
+    action 'FN' (noprec):   shift 184
     action 'FUN' (noprec):   error
     action 'IF' (noprec):   error
     action 'IN' (noprec):   error
@@ -7769,7 +7767,7 @@ state 126:  items:    Exp -> 'FILTER' 'LPAR' FunArg 'COMMA' Exp 'RPAR' .
     action 'THEN' (noprec):   error
     action 'TRUE' (noprec):   error
     action 'FALSE' (noprec):   error
-    action 'ID' (noprec):   shift 186
+    action 'ID' (noprec):   shift 183
     action 'STRINGLIT' (noprec):   error
     action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
@@ -7849,7 +7847,7 @@ state 129:  items:    Exp -> 'SCAN' 'LPAR' FunArg . 'COMMA' Exp 'COMMA' Exp 'RPA
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -7909,7 +7907,7 @@ state 131:  items:    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' . Exp 'RPA
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -8073,7 +8071,7 @@ state 132:  items:    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
-    action 'UNDERSCORE' (noprec):   shift 156
+    action 'UNDERSCORE' (noprec):   shift 153
     action 'LCURLY' (noprec):   error
     action 'RCURLY' (noprec):   error
     action 'EOF' (noprec):   error
@@ -8081,7 +8079,7 @@ state 132:  items:    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action 'SEMICOLON' (noprec):   error
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
-    action 'LPAR' (noprec):   shift 157
+    action 'LPAR' (noprec):   shift 154
     action 'RPAR' (noprec):   error
     action 'LBRACKET' (noprec):   error
     action 'RBRACKET' (noprec):   error
@@ -8118,7 +8116,7 @@ state 132:  items:    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action 'THEN' (noprec):   error
     action 'TRUE' (noprec):   error
     action 'FALSE' (noprec):   error
-    action 'ID' (noprec):   shift 155
+    action 'ID' (noprec):   shift 152
     action 'STRINGLIT' (noprec):   error
     action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
@@ -8126,7 +8124,7 @@ state 132:  items:    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Pat: 163
+  immediate action: <none>  gotos:    goto Pat: 160
     goto Decs: 135
 state 135:  items:    Exp -> 'LET' Decs . 
   actions:    action 'TYPE' (noprec):   reduce Exp --> 'LET' Decs
@@ -8199,7 +8197,7 @@ state 135:  items:    Exp -> 'LET' Decs .
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -8373,7 +8371,7 @@ state 137:  items:    Exp -> 'ID' 'LBRACKET' Exp 'RBRACKET' .
     action 'ARROW' (noprec):   reduce TupleLitExps --> 
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   reduce TupleLitExps --> 
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   reduce TupleLitExps --> 
     action 'BAR' (noprec):   reduce TupleLitExps --> 
     action 'BACKARROW' (noprec):   reduce TupleLitExps --> 
@@ -8774,7 +8772,7 @@ state 140:  items:    TupleLitExps -> Exp 'COMMA' TupleLitExps .
     action 'SEMICOLON' (noprec):   reduce ConstantVals --> 
     action 'EQ' (noprec):   reduce ConstantVals --> 
     action 'ARROW' (noprec):   reduce ConstantVals --> 
-    action 'LPAR' (noprec):   shift 149
+    action 'LPAR' (noprec):   reduce ConstantVals --> 
     action 'RPAR' (noprec):   reduce ConstantVals --> 
     action 'LBRACKET' (noprec):   reduce ConstantVals --> 
     action 'RBRACKET' (noprec):   reduce ConstantVals --> 
@@ -8819,7 +8817,7 @@ state 140:  items:    TupleLitExps -> Exp 'COMMA' TupleLitExps .
     action 'error' (noprec):   reduce ConstantVals --> 
     action '#' (noprec):   reduce ConstantVals --> 
     action '$$' (noprec):   reduce ConstantVals --> 
-  immediate action: <none>  gotos:    goto ConstantVal: 152
+  immediate action: <none>  gotos:    goto ConstantVal: 149
     goto ConstantVals: 147
 state 147:  items:    ConstantVal -> 'LCURLY' ConstantVals . 'RCURLY'
   actions:    action 'TYPE' (noprec):   error
@@ -8935,180 +8933,7 @@ state 147:  items:    ConstantVal -> 'LCURLY' ConstantVals . 'RCURLY'
     action 'error' (noprec):   reduce ConstantVal --> 'LCURLY' ConstantVals 'RCURLY'
     action '#' (noprec):   reduce ConstantVal --> 'LCURLY' ConstantVals 'RCURLY'
     action '$$' (noprec):   reduce ConstantVal --> 'LCURLY' ConstantVals 'RCURLY'
-  immediate action:   reduce ConstantVal --> 'LCURLY' ConstantVals 'RCURLY'  gotos:state 149:  items:    ConstantVal -> 'LPAR' . ConstantVals 'RPAR'
-  actions:    action 'TYPE' (noprec):   reduce ConstantVals --> 
-    action 'CASE' (noprec):   reduce ConstantVals --> 
-    action 'OF' (noprec):   reduce ConstantVals --> 
-    action 'UNDERSCORE' (noprec):   reduce ConstantVals --> 
-    action 'LCURLY' (noprec):   shift 146
-    action 'RCURLY' (noprec):   reduce ConstantVals --> 
-    action 'EOF' (noprec):   reduce ConstantVals --> 
-    action 'COMMA' (noprec):   reduce ConstantVals --> 
-    action 'SEMICOLON' (noprec):   reduce ConstantVals --> 
-    action 'EQ' (noprec):   reduce ConstantVals --> 
-    action 'ARROW' (noprec):   reduce ConstantVals --> 
-    action 'LPAR' (noprec):   shift 149
-    action 'RPAR' (noprec):   reduce ConstantVals --> 
-    action 'LBRACKET' (noprec):   reduce ConstantVals --> 
-    action 'RBRACKET' (noprec):   reduce ConstantVals --> 
-    action 'BAR' (noprec):   reduce ConstantVals --> 
-    action 'BACKARROW' (noprec):   reduce ConstantVals --> 
-    action 'MINUS' (noprec):   reduce ConstantVals --> 
-    action 'PLUS' (noprec):   reduce ConstantVals --> 
-    action 'DEQ' (noprec):   reduce ConstantVals --> 
-    action 'LTH' (noprec):   reduce ConstantVals --> 
-    action 'TIMES' (noprec):   reduce ConstantVals --> 
-    action 'DIV' (noprec):   reduce ConstantVals --> 
-    action 'NEG' (noprec):   reduce ConstantVals --> 
-    action 'AND' (noprec):   reduce ConstantVals --> 
-    action 'OR' (noprec):   reduce ConstantVals --> 
-    action 'NOT' (noprec):   reduce ConstantVals --> 
-    action 'IOTA' (noprec):   reduce ConstantVals --> 
-    action 'LENGTH' (noprec):   reduce ConstantVals --> 
-    action 'MAP' (noprec):   reduce ConstantVals --> 
-    action 'READ' (noprec):   reduce ConstantVals --> 
-    action 'REDUCE' (noprec):   reduce ConstantVals --> 
-    action 'FILTER' (noprec):   reduce ConstantVals --> 
-    action 'SCAN' (noprec):   reduce ConstantVals --> 
-    action 'REPLICATE' (noprec):   reduce ConstantVals --> 
-    action 'WRITE' (noprec):   reduce ConstantVals --> 
-    action 'BOOL' (noprec):   reduce ConstantVals --> 
-    action 'CHAR' (noprec):   reduce ConstantVals --> 
-    action 'ELSE' (noprec):   reduce ConstantVals --> 
-    action 'FN' (noprec):   reduce ConstantVals --> 
-    action 'FUN' (noprec):   reduce ConstantVals --> 
-    action 'IF' (noprec):   reduce ConstantVals --> 
-    action 'IN' (noprec):   reduce ConstantVals --> 
-    action 'INT' (noprec):   reduce ConstantVals --> 
-    action 'LET' (noprec):   reduce ConstantVals --> 
-    action 'THEN' (noprec):   reduce ConstantVals --> 
-    action 'TRUE' (noprec):   shift 144
-    action 'FALSE' (noprec):   shift 145
-    action 'ID' (noprec):   reduce ConstantVals --> 
-    action 'STRINGLIT' (noprec):   shift 143
-    action 'CHARLIT' (noprec):   shift 142
-    action 'TYPEVAR' (noprec):   reduce ConstantVals --> 
-    action 'NUM' (noprec):   shift 141
-    action 'error' (noprec):   reduce ConstantVals --> 
-    action '#' (noprec):   reduce ConstantVals --> 
-    action '$$' (noprec):   reduce ConstantVals --> 
-  immediate action: <none>  gotos:    goto ConstantVal: 152
-    goto ConstantVals: 150
-state 150:  items:    ConstantVal -> 'LPAR' ConstantVals . 'RPAR'
-  actions:    action 'TYPE' (noprec):   error
-    action 'CASE' (noprec):   error
-    action 'OF' (noprec):   error
-    action 'UNDERSCORE' (noprec):   error
-    action 'LCURLY' (noprec):   error
-    action 'RCURLY' (noprec):   error
-    action 'EOF' (noprec):   error
-    action 'COMMA' (noprec):   error
-    action 'SEMICOLON' (noprec):   error
-    action 'EQ' (noprec):   error
-    action 'ARROW' (noprec):   error
-    action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   shift 151
-    action 'LBRACKET' (noprec):   error
-    action 'RBRACKET' (noprec):   error
-    action 'BAR' (noprec):   error
-    action 'BACKARROW' (noprec):   error
-    action 'MINUS' (noprec):   error
-    action 'PLUS' (noprec):   error
-    action 'DEQ' (noprec):   error
-    action 'LTH' (noprec):   error
-    action 'TIMES' (noprec):   error
-    action 'DIV' (noprec):   error
-    action 'NEG' (noprec):   error
-    action 'AND' (noprec):   error
-    action 'OR' (noprec):   error
-    action 'NOT' (noprec):   error
-    action 'IOTA' (noprec):   error
-    action 'LENGTH' (noprec):   error
-    action 'MAP' (noprec):   error
-    action 'READ' (noprec):   error
-    action 'REDUCE' (noprec):   error
-    action 'FILTER' (noprec):   error
-    action 'SCAN' (noprec):   error
-    action 'REPLICATE' (noprec):   error
-    action 'WRITE' (noprec):   error
-    action 'BOOL' (noprec):   error
-    action 'CHAR' (noprec):   error
-    action 'ELSE' (noprec):   error
-    action 'FN' (noprec):   error
-    action 'FUN' (noprec):   error
-    action 'IF' (noprec):   error
-    action 'IN' (noprec):   error
-    action 'INT' (noprec):   error
-    action 'LET' (noprec):   error
-    action 'THEN' (noprec):   error
-    action 'TRUE' (noprec):   error
-    action 'FALSE' (noprec):   error
-    action 'ID' (noprec):   error
-    action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
-    action 'TYPEVAR' (noprec):   error
-    action 'NUM' (noprec):   error
-    action 'error' (noprec):   error
-    action '#' (noprec):   error
-    action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 151:  items:    ConstantVal -> 'LPAR' ConstantVals 'RPAR' . 
-  actions:    action 'TYPE' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'CASE' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'OF' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'UNDERSCORE' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'LCURLY' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'RCURLY' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'EOF' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'COMMA' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'SEMICOLON' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'EQ' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'ARROW' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'LPAR' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'RPAR' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'LBRACKET' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'RBRACKET' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'BAR' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'BACKARROW' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'MINUS' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'PLUS' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'DEQ' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'LTH' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'TIMES' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'DIV' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'NEG' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'AND' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'OR' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'NOT' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'IOTA' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'LENGTH' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'MAP' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'READ' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'REDUCE' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'FILTER' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'SCAN' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'REPLICATE' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'WRITE' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'BOOL' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'CHAR' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'ELSE' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'FN' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'FUN' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'IF' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'IN' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'INT' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'LET' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'THEN' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'TRUE' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'FALSE' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'ID' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'STRINGLIT' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'CHARLIT' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'TYPEVAR' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'NUM' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action 'error' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action '#' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-    action '$$' (noprec):   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'
-  immediate action:   reduce ConstantVal --> 'LPAR' ConstantVals 'RPAR'  gotos:state 152:  items:    ConstantVals -> ConstantVal . 'COMMA' ConstantVals
+  immediate action:   reduce ConstantVal --> 'LCURLY' ConstantVals 'RCURLY'  gotos:state 149:  items:    ConstantVals -> ConstantVal . 'COMMA' ConstantVals
     ConstantVals -> ConstantVal . 
   actions:    action 'TYPE' (noprec):   reduce ConstantVals --> ConstantVal
     action 'CASE' (noprec):   reduce ConstantVals --> ConstantVal
@@ -9117,7 +8942,7 @@ state 150:  items:    ConstantVal -> 'LPAR' ConstantVals . 'RPAR'
     action 'LCURLY' (noprec):   reduce ConstantVals --> ConstantVal
     action 'RCURLY' (noprec):   reduce ConstantVals --> ConstantVal
     action 'EOF' (noprec):   reduce ConstantVals --> ConstantVal
-    action 'COMMA' (noprec):   shift 153
+    action 'COMMA' (noprec):   shift 150
     action 'SEMICOLON' (noprec):   reduce ConstantVals --> ConstantVal
     action 'EQ' (noprec):   reduce ConstantVals --> ConstantVal
     action 'ARROW' (noprec):   reduce ConstantVals --> ConstantVal
@@ -9166,7 +8991,7 @@ state 150:  items:    ConstantVal -> 'LPAR' ConstantVals . 'RPAR'
     action 'error' (noprec):   reduce ConstantVals --> ConstantVal
     action '#' (noprec):   reduce ConstantVals --> ConstantVal
     action '$$' (noprec):   reduce ConstantVals --> ConstantVal
-  immediate action: <none>  gotos:state 153:  items:    ConstantVals -> ConstantVal 'COMMA' . ConstantVals
+  immediate action: <none>  gotos:state 150:  items:    ConstantVals -> ConstantVal 'COMMA' . ConstantVals
   actions:    action 'TYPE' (noprec):   reduce ConstantVals --> 
     action 'CASE' (noprec):   reduce ConstantVals --> 
     action 'OF' (noprec):   reduce ConstantVals --> 
@@ -9178,7 +9003,7 @@ state 150:  items:    ConstantVal -> 'LPAR' ConstantVals . 'RPAR'
     action 'SEMICOLON' (noprec):   reduce ConstantVals --> 
     action 'EQ' (noprec):   reduce ConstantVals --> 
     action 'ARROW' (noprec):   reduce ConstantVals --> 
-    action 'LPAR' (noprec):   shift 149
+    action 'LPAR' (noprec):   reduce ConstantVals --> 
     action 'RPAR' (noprec):   reduce ConstantVals --> 
     action 'LBRACKET' (noprec):   reduce ConstantVals --> 
     action 'RBRACKET' (noprec):   reduce ConstantVals --> 
@@ -9223,9 +9048,9 @@ state 150:  items:    ConstantVal -> 'LPAR' ConstantVals . 'RPAR'
     action 'error' (noprec):   reduce ConstantVals --> 
     action '#' (noprec):   reduce ConstantVals --> 
     action '$$' (noprec):   reduce ConstantVals --> 
-  immediate action: <none>  gotos:    goto ConstantVal: 152
-    goto ConstantVals: 154
-state 154:  items:    ConstantVals -> ConstantVal 'COMMA' ConstantVals . 
+  immediate action: <none>  gotos:    goto ConstantVal: 149
+    goto ConstantVals: 151
+state 151:  items:    ConstantVals -> ConstantVal 'COMMA' ConstantVals . 
   actions:    action 'TYPE' (noprec):   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals
     action 'CASE' (noprec):   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals
     action 'OF' (noprec):   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals
@@ -9282,7 +9107,7 @@ state 154:  items:    ConstantVals -> ConstantVal 'COMMA' ConstantVals .
     action 'error' (noprec):   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals
     action '#' (noprec):   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals
     action '$$' (noprec):   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals
-  immediate action:   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals  gotos:state 155:  items:    Pat -> 'ID' . 
+  immediate action:   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals  gotos:state 152:  items:    Pat -> 'ID' . 
   actions:    action 'TYPE' (noprec):   reduce Pat --> 'ID'
     action 'CASE' (noprec):   reduce Pat --> 'ID'
     action 'OF' (noprec):   reduce Pat --> 'ID'
@@ -9339,7 +9164,7 @@ state 154:  items:    ConstantVals -> ConstantVal 'COMMA' ConstantVals .
     action 'error' (noprec):   reduce Pat --> 'ID'
     action '#' (noprec):   reduce Pat --> 'ID'
     action '$$' (noprec):   reduce Pat --> 'ID'
-  immediate action:   reduce Pat --> 'ID'  gotos:state 156:  items:    Pat -> 'UNDERSCORE' . 
+  immediate action:   reduce Pat --> 'ID'  gotos:state 153:  items:    Pat -> 'UNDERSCORE' . 
   actions:    action 'TYPE' (noprec):   reduce Pat --> 'UNDERSCORE'
     action 'CASE' (noprec):   reduce Pat --> 'UNDERSCORE'
     action 'OF' (noprec):   reduce Pat --> 'UNDERSCORE'
@@ -9396,11 +9221,11 @@ state 154:  items:    ConstantVals -> ConstantVal 'COMMA' ConstantVals .
     action 'error' (noprec):   reduce Pat --> 'UNDERSCORE'
     action '#' (noprec):   reduce Pat --> 'UNDERSCORE'
     action '$$' (noprec):   reduce Pat --> 'UNDERSCORE'
-  immediate action:   reduce Pat --> 'UNDERSCORE'  gotos:state 157:  items:    Pat -> 'LPAR' . Pats 'RPAR'
+  immediate action:   reduce Pat --> 'UNDERSCORE'  gotos:state 154:  items:    Pat -> 'LPAR' . Pats 'RPAR'
   actions:    action 'TYPE' (noprec):   reduce Pats --> 
     action 'CASE' (noprec):   reduce Pats --> 
     action 'OF' (noprec):   reduce Pats --> 
-    action 'UNDERSCORE' (noprec):   shift 156
+    action 'UNDERSCORE' (noprec):   shift 153
     action 'LCURLY' (noprec):   reduce Pats --> 
     action 'RCURLY' (noprec):   reduce Pats --> 
     action 'EOF' (noprec):   reduce Pats --> 
@@ -9408,7 +9233,7 @@ state 154:  items:    ConstantVals -> ConstantVal 'COMMA' ConstantVals .
     action 'SEMICOLON' (noprec):   reduce Pats --> 
     action 'EQ' (noprec):   reduce Pats --> 
     action 'ARROW' (noprec):   reduce Pats --> 
-    action 'LPAR' (noprec):   shift 157
+    action 'LPAR' (noprec):   shift 154
     action 'RPAR' (noprec):   reduce Pats --> 
     action 'LBRACKET' (noprec):   reduce Pats --> 
     action 'RBRACKET' (noprec):   reduce Pats --> 
@@ -9445,7 +9270,7 @@ state 154:  items:    ConstantVals -> ConstantVal 'COMMA' ConstantVals .
     action 'THEN' (noprec):   reduce Pats --> 
     action 'TRUE' (noprec):   reduce Pats --> 
     action 'FALSE' (noprec):   reduce Pats --> 
-    action 'ID' (noprec):   shift 155
+    action 'ID' (noprec):   shift 152
     action 'STRINGLIT' (noprec):   reduce Pats --> 
     action 'CHARLIT' (noprec):   reduce Pats --> 
     action 'TYPEVAR' (noprec):   reduce Pats --> 
@@ -9453,9 +9278,9 @@ state 154:  items:    ConstantVals -> ConstantVal 'COMMA' ConstantVals .
     action 'error' (noprec):   reduce Pats --> 
     action '#' (noprec):   reduce Pats --> 
     action '$$' (noprec):   reduce Pats --> 
-  immediate action: <none>  gotos:    goto Pat: 160
-    goto Pats: 158
-state 158:  items:    Pat -> 'LPAR' Pats . 'RPAR'
+  immediate action: <none>  gotos:    goto Pat: 157
+    goto Pats: 155
+state 155:  items:    Pat -> 'LPAR' Pats . 'RPAR'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -9468,7 +9293,7 @@ state 158:  items:    Pat -> 'LPAR' Pats . 'RPAR'
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   shift 159
+    action 'RPAR' (noprec):   shift 156
     action 'LBRACKET' (noprec):   error
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
@@ -9512,7 +9337,7 @@ state 158:  items:    Pat -> 'LPAR' Pats . 'RPAR'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 159:  items:    Pat -> 'LPAR' Pats 'RPAR' . 
+  immediate action: <none>  gotos:state 156:  items:    Pat -> 'LPAR' Pats 'RPAR' . 
   actions:    action 'TYPE' (noprec):   reduce Pat --> 'LPAR' Pats 'RPAR'
     action 'CASE' (noprec):   reduce Pat --> 'LPAR' Pats 'RPAR'
     action 'OF' (noprec):   reduce Pat --> 'LPAR' Pats 'RPAR'
@@ -9569,7 +9394,7 @@ state 158:  items:    Pat -> 'LPAR' Pats . 'RPAR'
     action 'error' (noprec):   reduce Pat --> 'LPAR' Pats 'RPAR'
     action '#' (noprec):   reduce Pat --> 'LPAR' Pats 'RPAR'
     action '$$' (noprec):   reduce Pat --> 'LPAR' Pats 'RPAR'
-  immediate action:   reduce Pat --> 'LPAR' Pats 'RPAR'  gotos:state 160:  items:    Pats -> Pat . 'COMMA' Pats
+  immediate action:   reduce Pat --> 'LPAR' Pats 'RPAR'  gotos:state 157:  items:    Pats -> Pat . 'COMMA' Pats
     Pats -> Pat . 
   actions:    action 'TYPE' (noprec):   reduce Pats --> Pat
     action 'CASE' (noprec):   reduce Pats --> Pat
@@ -9578,7 +9403,7 @@ state 158:  items:    Pat -> 'LPAR' Pats . 'RPAR'
     action 'LCURLY' (noprec):   reduce Pats --> Pat
     action 'RCURLY' (noprec):   reduce Pats --> Pat
     action 'EOF' (noprec):   reduce Pats --> Pat
-    action 'COMMA' (noprec):   shift 161
+    action 'COMMA' (noprec):   shift 158
     action 'SEMICOLON' (noprec):   reduce Pats --> Pat
     action 'EQ' (noprec):   reduce Pats --> Pat
     action 'ARROW' (noprec):   reduce Pats --> Pat
@@ -9627,11 +9452,11 @@ state 158:  items:    Pat -> 'LPAR' Pats . 'RPAR'
     action 'error' (noprec):   reduce Pats --> Pat
     action '#' (noprec):   reduce Pats --> Pat
     action '$$' (noprec):   reduce Pats --> Pat
-  immediate action: <none>  gotos:state 161:  items:    Pats -> Pat 'COMMA' . Pats
+  immediate action: <none>  gotos:state 158:  items:    Pats -> Pat 'COMMA' . Pats
   actions:    action 'TYPE' (noprec):   reduce Pats --> 
     action 'CASE' (noprec):   reduce Pats --> 
     action 'OF' (noprec):   reduce Pats --> 
-    action 'UNDERSCORE' (noprec):   shift 156
+    action 'UNDERSCORE' (noprec):   shift 153
     action 'LCURLY' (noprec):   reduce Pats --> 
     action 'RCURLY' (noprec):   reduce Pats --> 
     action 'EOF' (noprec):   reduce Pats --> 
@@ -9639,7 +9464,7 @@ state 158:  items:    Pat -> 'LPAR' Pats . 'RPAR'
     action 'SEMICOLON' (noprec):   reduce Pats --> 
     action 'EQ' (noprec):   reduce Pats --> 
     action 'ARROW' (noprec):   reduce Pats --> 
-    action 'LPAR' (noprec):   shift 157
+    action 'LPAR' (noprec):   shift 154
     action 'RPAR' (noprec):   reduce Pats --> 
     action 'LBRACKET' (noprec):   reduce Pats --> 
     action 'RBRACKET' (noprec):   reduce Pats --> 
@@ -9676,7 +9501,7 @@ state 158:  items:    Pat -> 'LPAR' Pats . 'RPAR'
     action 'THEN' (noprec):   reduce Pats --> 
     action 'TRUE' (noprec):   reduce Pats --> 
     action 'FALSE' (noprec):   reduce Pats --> 
-    action 'ID' (noprec):   shift 155
+    action 'ID' (noprec):   shift 152
     action 'STRINGLIT' (noprec):   reduce Pats --> 
     action 'CHARLIT' (noprec):   reduce Pats --> 
     action 'TYPEVAR' (noprec):   reduce Pats --> 
@@ -9684,9 +9509,9 @@ state 158:  items:    Pat -> 'LPAR' Pats . 'RPAR'
     action 'error' (noprec):   reduce Pats --> 
     action '#' (noprec):   reduce Pats --> 
     action '$$' (noprec):   reduce Pats --> 
-  immediate action: <none>  gotos:    goto Pat: 160
-    goto Pats: 162
-state 162:  items:    Pats -> Pat 'COMMA' Pats . 
+  immediate action: <none>  gotos:    goto Pat: 157
+    goto Pats: 159
+state 159:  items:    Pats -> Pat 'COMMA' Pats . 
   actions:    action 'TYPE' (noprec):   reduce Pats --> Pat 'COMMA' Pats
     action 'CASE' (noprec):   reduce Pats --> Pat 'COMMA' Pats
     action 'OF' (noprec):   reduce Pats --> Pat 'COMMA' Pats
@@ -9743,7 +9568,7 @@ state 162:  items:    Pats -> Pat 'COMMA' Pats .
     action 'error' (noprec):   reduce Pats --> Pat 'COMMA' Pats
     action '#' (noprec):   reduce Pats --> Pat 'COMMA' Pats
     action '$$' (noprec):   reduce Pats --> Pat 'COMMA' Pats
-  immediate action:   reduce Pats --> Pat 'COMMA' Pats  gotos:state 163:  items:    Decs -> Pat . 'EQ' Exp 'IN' Exp
+  immediate action:   reduce Pats --> Pat 'COMMA' Pats  gotos:state 160:  items:    Decs -> Pat . 'EQ' Exp 'IN' Exp
     Decs -> Pat . 'EQ' Exp 'SEMICOLON' Decs
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
@@ -9754,7 +9579,7 @@ state 162:  items:    Pats -> Pat 'COMMA' Pats .
     action 'EOF' (noprec):   error
     action 'COMMA' (noprec):   error
     action 'SEMICOLON' (noprec):   error
-    action 'EQ' (noprec):   shift 164
+    action 'EQ' (noprec):   shift 161
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
     action 'RPAR' (noprec):   error
@@ -9801,7 +9626,7 @@ state 162:  items:    Pats -> Pat 'COMMA' Pats .
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 164:  items:    Decs -> Pat 'EQ' . Exp 'IN' Exp
+  immediate action: <none>  gotos:state 161:  items:    Decs -> Pat 'EQ' . Exp 'IN' Exp
     Decs -> Pat 'EQ' . Exp 'SEMICOLON' Decs
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
@@ -9816,7 +9641,7 @@ state 162:  items:    Pats -> Pat 'COMMA' Pats .
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -9862,7 +9687,7 @@ state 162:  items:    Pats -> Pat 'COMMA' Pats .
   immediate action: <none>  gotos:    goto Exp: 69
     goto ConstantVal: 33
     goto Compreh: 138
-state 165:  items:    Decs -> Pat 'EQ' Exp 'IN' . Exp
+state 162:  items:    Decs -> Pat 'EQ' Exp 'IN' . Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -9876,7 +9701,7 @@ state 165:  items:    Decs -> Pat 'EQ' Exp 'IN' . Exp
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -9922,11 +9747,11 @@ state 165:  items:    Decs -> Pat 'EQ' Exp 'IN' . Exp
   immediate action: <none>  gotos:    goto Exp: 70
     goto ConstantVal: 33
     goto Compreh: 138
-state 166:  items:    Decs -> Pat 'EQ' Exp 'SEMICOLON' . Decs
+state 163:  items:    Decs -> Pat 'EQ' Exp 'SEMICOLON' . Decs
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
-    action 'UNDERSCORE' (noprec):   shift 156
+    action 'UNDERSCORE' (noprec):   shift 153
     action 'LCURLY' (noprec):   error
     action 'RCURLY' (noprec):   error
     action 'EOF' (noprec):   error
@@ -9934,7 +9759,7 @@ state 166:  items:    Decs -> Pat 'EQ' Exp 'SEMICOLON' . Decs
     action 'SEMICOLON' (noprec):   error
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
-    action 'LPAR' (noprec):   shift 157
+    action 'LPAR' (noprec):   shift 154
     action 'RPAR' (noprec):   error
     action 'LBRACKET' (noprec):   error
     action 'RBRACKET' (noprec):   error
@@ -9971,7 +9796,7 @@ state 166:  items:    Decs -> Pat 'EQ' Exp 'SEMICOLON' . Decs
     action 'THEN' (noprec):   error
     action 'TRUE' (noprec):   error
     action 'FALSE' (noprec):   error
-    action 'ID' (noprec):   shift 155
+    action 'ID' (noprec):   shift 152
     action 'STRINGLIT' (noprec):   error
     action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
@@ -9979,9 +9804,9 @@ state 166:  items:    Decs -> Pat 'EQ' Exp 'SEMICOLON' . Decs
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Pat: 163
-    goto Decs: 167
-state 167:  items:    Decs -> Pat 'EQ' Exp 'SEMICOLON' Decs . 
+  immediate action: <none>  gotos:    goto Pat: 160
+    goto Decs: 164
+state 164:  items:    Decs -> Pat 'EQ' Exp 'SEMICOLON' Decs . 
   actions:    action 'TYPE' (noprec):   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs
     action 'CASE' (noprec):   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs
     action 'OF' (noprec):   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs
@@ -10038,7 +9863,7 @@ state 167:  items:    Decs -> Pat 'EQ' Exp 'SEMICOLON' Decs .
     action 'error' (noprec):   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs
     action '#' (noprec):   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs
     action '$$' (noprec):   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs
-  immediate action:   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs  gotos:state 168:  items:    Compreh -> 'LBRACKET' . Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'
+  immediate action:   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs  gotos:state 165:  items:    Compreh -> 'LBRACKET' . Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'
     Compreh -> 'LBRACKET' . Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
@@ -10096,8 +9921,8 @@ state 167:  items:    Decs -> Pat 'EQ' Exp 'SEMICOLON' Decs .
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Type: 169
-state 169:  items:    Compreh -> 'LBRACKET' Type . Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'
+  immediate action: <none>  gotos:    goto Type: 166
+state 166:  items:    Compreh -> 'LBRACKET' Type . Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'
     Compreh -> 'LBRACKET' Type . Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
@@ -10112,7 +9937,7 @@ state 169:  items:    Compreh -> 'LBRACKET' Type . Exp 'BAR' CphInps 'SEMICOLON'
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -10158,7 +9983,7 @@ state 169:  items:    Compreh -> 'LBRACKET' Type . Exp 'BAR' CphInps 'SEMICOLON'
   immediate action: <none>  gotos:    goto Exp: 71
     goto ConstantVal: 33
     goto Compreh: 138
-state 170:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' . CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'
+state 167:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' . CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'
     Compreh -> 'LBRACKET' Type Exp 'BAR' . CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
@@ -10208,7 +10033,7 @@ state 170:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' . CphInps 'SEMICOLON'
     action 'THEN' (noprec):   error
     action 'TRUE' (noprec):   error
     action 'FALSE' (noprec):   error
-    action 'ID' (noprec):   shift 179
+    action 'ID' (noprec):   shift 176
     action 'STRINGLIT' (noprec):   error
     action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
@@ -10216,8 +10041,8 @@ state 170:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' . CphInps 'SEMICOLON'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto CphInps: 171
-state 171:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps . 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'
+  immediate action: <none>  gotos:    goto CphInps: 168
+state 168:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps . 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'
     Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps . 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
@@ -10227,7 +10052,7 @@ state 171:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps . 'SEMICOLON'
     action 'RCURLY' (noprec):   error
     action 'EOF' (noprec):   error
     action 'COMMA' (noprec):   error
-    action 'SEMICOLON' (noprec):   shift 172
+    action 'SEMICOLON' (noprec):   shift 169
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
@@ -10275,7 +10100,7 @@ state 171:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps . 'SEMICOLON'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 172:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' . Type 'ID' 'EQ' Exp 'RBRACKET'
+  immediate action: <none>  gotos:state 169:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' . Type 'ID' 'EQ' Exp 'RBRACKET'
     Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' . Type 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
@@ -10333,8 +10158,8 @@ state 171:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps . 'SEMICOLON'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Type: 173
-state 173:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type . 'ID' 'EQ' Exp 'RBRACKET'
+  immediate action: <none>  gotos:    goto Type: 170
+state 170:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type . 'ID' 'EQ' Exp 'RBRACKET'
     Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type . 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
@@ -10384,7 +10209,7 @@ state 173:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'THEN' (noprec):   error
     action 'TRUE' (noprec):   error
     action 'FALSE' (noprec):   error
-    action 'ID' (noprec):   shift 174
+    action 'ID' (noprec):   shift 171
     action 'STRINGLIT' (noprec):   error
     action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
@@ -10392,7 +10217,7 @@ state 173:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 174:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' . 'EQ' Exp 'RBRACKET'
+  immediate action: <none>  gotos:state 171:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' . 'EQ' Exp 'RBRACKET'
     Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' . 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
@@ -10403,7 +10228,7 @@ state 173:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'EOF' (noprec):   error
     action 'COMMA' (noprec):   error
     action 'SEMICOLON' (noprec):   error
-    action 'EQ' (noprec):   shift 175
+    action 'EQ' (noprec):   shift 172
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
     action 'RPAR' (noprec):   error
@@ -10450,7 +10275,7 @@ state 173:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 175:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' . Exp 'RBRACKET'
+  immediate action: <none>  gotos:state 172:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' . Exp 'RBRACKET'
     Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' . Exp 'SEMICOLON' Exp 'RBRACKET'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
@@ -10465,7 +10290,7 @@ state 173:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -10511,7 +10336,7 @@ state 173:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
   immediate action: <none>  gotos:    goto Exp: 72
     goto ConstantVal: 33
     goto Compreh: 138
-state 176:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET' . 
+state 173:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET' . 
   actions:    action 'TYPE' (noprec):   reduce Compreh --> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'
     action 'CASE' (noprec):   reduce Compreh --> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'
     action 'OF' (noprec):   reduce Compreh --> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'
@@ -10568,7 +10393,7 @@ state 176:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'error' (noprec):   reduce Compreh --> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'
     action '#' (noprec):   reduce Compreh --> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'
     action '$$' (noprec):   reduce Compreh --> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'
-  immediate action:   reduce Compreh --> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'  gotos:state 177:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' . Exp 'RBRACKET'
+  immediate action:   reduce Compreh --> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'  gotos:state 174:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' . Exp 'RBRACKET'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -10582,7 +10407,7 @@ state 176:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -10628,7 +10453,7 @@ state 176:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
   immediate action: <none>  gotos:    goto Exp: 73
     goto ConstantVal: 33
     goto Compreh: 138
-state 178:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET' . 
+state 175:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET' . 
   actions:    action 'TYPE' (noprec):   reduce Compreh --> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
     action 'CASE' (noprec):   reduce Compreh --> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
     action 'OF' (noprec):   reduce Compreh --> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
@@ -10685,7 +10510,7 @@ state 178:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'error' (noprec):   reduce Compreh --> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
     action '#' (noprec):   reduce Compreh --> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
     action '$$' (noprec):   reduce Compreh --> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
-  immediate action:   reduce Compreh --> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'  gotos:state 179:  items:    CphInps -> 'ID' . 'BACKARROW' 'ID' 'COMMA' CphInps
+  immediate action:   reduce Compreh --> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'  gotos:state 176:  items:    CphInps -> 'ID' . 'BACKARROW' 'ID' 'COMMA' CphInps
     CphInps -> 'ID' . 'BACKARROW' 'ID'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
@@ -10703,7 +10528,7 @@ state 178:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'LBRACKET' (noprec):   error
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
-    action 'BACKARROW' (noprec):   shift 180
+    action 'BACKARROW' (noprec):   shift 177
     action 'MINUS' (noprec):   error
     action 'PLUS' (noprec):   error
     action 'DEQ' (noprec):   error
@@ -10743,7 +10568,7 @@ state 178:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 180:  items:    CphInps -> 'ID' 'BACKARROW' . 'ID' 'COMMA' CphInps
+  immediate action: <none>  gotos:state 177:  items:    CphInps -> 'ID' 'BACKARROW' . 'ID' 'COMMA' CphInps
     CphInps -> 'ID' 'BACKARROW' . 'ID'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
@@ -10793,7 +10618,7 @@ state 178:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'THEN' (noprec):   error
     action 'TRUE' (noprec):   error
     action 'FALSE' (noprec):   error
-    action 'ID' (noprec):   shift 181
+    action 'ID' (noprec):   shift 178
     action 'STRINGLIT' (noprec):   error
     action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
@@ -10801,7 +10626,7 @@ state 178:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 181:  items:    CphInps -> 'ID' 'BACKARROW' 'ID' . 'COMMA' CphInps
+  immediate action: <none>  gotos:state 178:  items:    CphInps -> 'ID' 'BACKARROW' 'ID' . 'COMMA' CphInps
     CphInps -> 'ID' 'BACKARROW' 'ID' . 
   actions:    action 'TYPE' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
     action 'CASE' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
@@ -10810,7 +10635,7 @@ state 178:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'LCURLY' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
     action 'RCURLY' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
     action 'EOF' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
-    action 'COMMA' (noprec):   shift 182
+    action 'COMMA' (noprec):   shift 179
     action 'SEMICOLON' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
     action 'EQ' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
     action 'ARROW' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
@@ -10859,7 +10684,7 @@ state 178:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'error' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
     action '#' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
     action '$$' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
-  immediate action: <none>  gotos:state 182:  items:    CphInps -> 'ID' 'BACKARROW' 'ID' 'COMMA' . CphInps
+  immediate action: <none>  gotos:state 179:  items:    CphInps -> 'ID' 'BACKARROW' 'ID' 'COMMA' . CphInps
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -10908,7 +10733,7 @@ state 178:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'THEN' (noprec):   error
     action 'TRUE' (noprec):   error
     action 'FALSE' (noprec):   error
-    action 'ID' (noprec):   shift 179
+    action 'ID' (noprec):   shift 176
     action 'STRINGLIT' (noprec):   error
     action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
@@ -10916,8 +10741,8 @@ state 178:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto CphInps: 183
-state 183:  items:    CphInps -> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps . 
+  immediate action: <none>  gotos:    goto CphInps: 180
+state 180:  items:    CphInps -> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps . 
   actions:    action 'TYPE' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps
     action 'CASE' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps
     action 'OF' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps
@@ -10974,7 +10799,7 @@ state 183:  items:    CphInps -> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps .
     action 'error' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps
     action '#' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps
     action '$$' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps
-  immediate action:   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps  gotos:state 184:  items:    Exps -> Exp 'COMMA' . Exps
+  immediate action:   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps  gotos:state 181:  items:    Exps -> Exp 'COMMA' . Exps
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -10988,7 +10813,7 @@ state 183:  items:    CphInps -> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps .
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
@@ -11034,8 +10859,8 @@ state 183:  items:    CphInps -> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps .
   immediate action: <none>  gotos:    goto Exp: 74
     goto ConstantVal: 33
     goto Compreh: 138
-    goto Exps: 185
-state 185:  items:    Exps -> Exp 'COMMA' Exps . 
+    goto Exps: 182
+state 182:  items:    Exps -> Exp 'COMMA' Exps . 
   actions:    action 'TYPE' (noprec):   reduce Exps --> Exp 'COMMA' Exps
     action 'CASE' (noprec):   reduce Exps --> Exp 'COMMA' Exps
     action 'OF' (noprec):   reduce Exps --> Exp 'COMMA' Exps
@@ -11092,7 +10917,7 @@ state 185:  items:    Exps -> Exp 'COMMA' Exps .
     action 'error' (noprec):   reduce Exps --> Exp 'COMMA' Exps
     action '#' (noprec):   reduce Exps --> Exp 'COMMA' Exps
     action '$$' (noprec):   reduce Exps --> Exp 'COMMA' Exps
-  immediate action:   reduce Exps --> Exp 'COMMA' Exps  gotos:state 186:  items:    FunArg -> 'ID' . 
+  immediate action:   reduce Exps --> Exp 'COMMA' Exps  gotos:state 183:  items:    FunArg -> 'ID' . 
   actions:    action 'TYPE' (noprec):   reduce FunArg --> 'ID'
     action 'CASE' (noprec):   reduce FunArg --> 'ID'
     action 'OF' (noprec):   reduce FunArg --> 'ID'
@@ -11149,7 +10974,7 @@ state 185:  items:    Exps -> Exp 'COMMA' Exps .
     action 'error' (noprec):   reduce FunArg --> 'ID'
     action '#' (noprec):   reduce FunArg --> 'ID'
     action '$$' (noprec):   reduce FunArg --> 'ID'
-  immediate action:   reduce FunArg --> 'ID'  gotos:state 187:  items:    FunArg -> 'FN' . Type 'LPAR' 'RPAR' 'ARROW' Exp
+  immediate action:   reduce FunArg --> 'ID'  gotos:state 184:  items:    FunArg -> 'FN' . Type 'LPAR' 'RPAR' 'ARROW' Exp
     FunArg -> 'FN' . Type 'LPAR' Params 'RPAR' 'ARROW' Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
@@ -11207,8 +11032,8 @@ state 185:  items:    Exps -> Exp 'COMMA' Exps .
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Type: 188
-state 188:  items:    FunArg -> 'FN' Type . 'LPAR' 'RPAR' 'ARROW' Exp
+  immediate action: <none>  gotos:    goto Type: 185
+state 185:  items:    FunArg -> 'FN' Type . 'LPAR' 'RPAR' 'ARROW' Exp
     FunArg -> 'FN' Type . 'LPAR' Params 'RPAR' 'ARROW' Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
@@ -11221,7 +11046,7 @@ state 188:  items:    FunArg -> 'FN' Type . 'LPAR' 'RPAR' 'ARROW' Exp
     action 'SEMICOLON' (noprec):   error
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
-    action 'LPAR' (noprec):   shift 189
+    action 'LPAR' (noprec):   shift 186
     action 'RPAR' (noprec):   error
     action 'LBRACKET' (noprec):   error
     action 'RBRACKET' (noprec):   error
@@ -11266,7 +11091,7 @@ state 188:  items:    FunArg -> 'FN' Type . 'LPAR' 'RPAR' 'ARROW' Exp
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 189:  items:    FunArg -> 'FN' Type 'LPAR' . 'RPAR' 'ARROW' Exp
+  immediate action: <none>  gotos:state 186:  items:    FunArg -> 'FN' Type 'LPAR' . 'RPAR' 'ARROW' Exp
     FunArg -> 'FN' Type 'LPAR' . Params 'RPAR' 'ARROW' Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
@@ -11280,7 +11105,7 @@ state 188:  items:    FunArg -> 'FN' Type . 'LPAR' 'RPAR' 'ARROW' Exp
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 23
-    action 'RPAR' (noprec):   shift 190
+    action 'RPAR' (noprec):   shift 187
     action 'LBRACKET' (noprec):   shift 20
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
@@ -11325,8 +11150,182 @@ state 188:  items:    FunArg -> 'FN' Type . 'LPAR' 'RPAR' 'ARROW' Exp
     action '#' (noprec):   error
     action '$$' (noprec):   error
   immediate action: <none>  gotos:    goto Type: 29
-    goto Params: 192
-state 190:  items:    FunArg -> 'FN' Type 'LPAR' 'RPAR' . 'ARROW' Exp
+    goto Params: 189
+state 187:  items:    FunArg -> 'FN' Type 'LPAR' 'RPAR' . 'ARROW' Exp
+  actions:    action 'TYPE' (noprec):   error
+    action 'CASE' (noprec):   error
+    action 'OF' (noprec):   error
+    action 'UNDERSCORE' (noprec):   error
+    action 'LCURLY' (noprec):   error
+    action 'RCURLY' (noprec):   error
+    action 'EOF' (noprec):   error
+    action 'COMMA' (noprec):   error
+    action 'SEMICOLON' (noprec):   error
+    action 'EQ' (noprec):   error
+    action 'ARROW' (noprec):   shift 188
+    action 'LPAR' (noprec):   error
+    action 'RPAR' (noprec):   error
+    action 'LBRACKET' (noprec):   error
+    action 'RBRACKET' (noprec):   error
+    action 'BAR' (noprec):   error
+    action 'BACKARROW' (noprec):   error
+    action 'MINUS' (noprec):   error
+    action 'PLUS' (noprec):   error
+    action 'DEQ' (noprec):   error
+    action 'LTH' (noprec):   error
+    action 'TIMES' (noprec):   error
+    action 'DIV' (noprec):   error
+    action 'NEG' (noprec):   error
+    action 'AND' (noprec):   error
+    action 'OR' (noprec):   error
+    action 'NOT' (noprec):   error
+    action 'IOTA' (noprec):   error
+    action 'LENGTH' (noprec):   error
+    action 'MAP' (noprec):   error
+    action 'READ' (noprec):   error
+    action 'REDUCE' (noprec):   error
+    action 'FILTER' (noprec):   error
+    action 'SCAN' (noprec):   error
+    action 'REPLICATE' (noprec):   error
+    action 'WRITE' (noprec):   error
+    action 'BOOL' (noprec):   error
+    action 'CHAR' (noprec):   error
+    action 'ELSE' (noprec):   error
+    action 'FN' (noprec):   error
+    action 'FUN' (noprec):   error
+    action 'IF' (noprec):   error
+    action 'IN' (noprec):   error
+    action 'INT' (noprec):   error
+    action 'LET' (noprec):   error
+    action 'THEN' (noprec):   error
+    action 'TRUE' (noprec):   error
+    action 'FALSE' (noprec):   error
+    action 'ID' (noprec):   error
+    action 'STRINGLIT' (noprec):   error
+    action 'CHARLIT' (noprec):   error
+    action 'TYPEVAR' (noprec):   error
+    action 'NUM' (noprec):   error
+    action 'error' (noprec):   error
+    action '#' (noprec):   error
+    action '$$' (noprec):   error
+  immediate action: <none>  gotos:state 188:  items:    FunArg -> 'FN' Type 'LPAR' 'RPAR' 'ARROW' . Exp
+  actions:    action 'TYPE' (noprec):   error
+    action 'CASE' (noprec):   error
+    action 'OF' (noprec):   error
+    action 'UNDERSCORE' (noprec):   error
+    action 'LCURLY' (noprec):   shift 35
+    action 'RCURLY' (noprec):   error
+    action 'EOF' (noprec):   error
+    action 'COMMA' (noprec):   error
+    action 'SEMICOLON' (noprec):   error
+    action 'EQ' (noprec):   error
+    action 'ARROW' (noprec):   error
+    action 'LPAR' (noprec):   shift 38
+    action 'RPAR' (noprec):   error
+    action 'LBRACKET' (noprec):   shift 165
+    action 'RBRACKET' (noprec):   error
+    action 'BAR' (noprec):   error
+    action 'BACKARROW' (noprec):   error
+    action 'MINUS' (noprec):   error
+    action 'PLUS' (noprec):   error
+    action 'DEQ' (noprec):   error
+    action 'LTH' (noprec):   error
+    action 'TIMES' (noprec):   error
+    action 'DIV' (noprec):   error
+    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'AND' (noprec):   error
+    action 'OR' (noprec):   error
+    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'IOTA' (noprec):   shift 101
+    action 'LENGTH' (noprec):   shift 104
+    action 'MAP' (noprec):   shift 107
+    action 'READ' (noprec):   shift 94
+    action 'REDUCE' (noprec):   shift 112
+    action 'FILTER' (noprec):   shift 122
+    action 'SCAN' (noprec):   shift 127
+    action 'REPLICATE' (noprec):   shift 118
+    action 'WRITE' (noprec):   shift 98
+    action 'BOOL' (noprec):   error
+    action 'CHAR' (noprec):   error
+    action 'ELSE' (noprec):   error
+    action 'FN' (noprec):   error
+    action 'FUN' (noprec):   error
+    action 'IF' (noprec):   shift 87
+    action 'IN' (noprec):   error
+    action 'INT' (noprec):   error
+    action 'LET' (noprec):   shift 134
+    action 'THEN' (noprec):   error
+    action 'TRUE' (noprec):   shift 144
+    action 'FALSE' (noprec):   shift 145
+    action 'ID' (noprec):   shift 41
+    action 'STRINGLIT' (noprec):   shift 143
+    action 'CHARLIT' (noprec):   shift 142
+    action 'TYPEVAR' (noprec):   error
+    action 'NUM' (noprec):   shift 141
+    action 'error' (noprec):   error
+    action '#' (noprec):   error
+    action '$$' (noprec):   error
+  immediate action: <none>  gotos:    goto Exp: 75
+    goto ConstantVal: 33
+    goto Compreh: 138
+state 189:  items:    FunArg -> 'FN' Type 'LPAR' Params . 'RPAR' 'ARROW' Exp
+  actions:    action 'TYPE' (noprec):   error
+    action 'CASE' (noprec):   error
+    action 'OF' (noprec):   error
+    action 'UNDERSCORE' (noprec):   error
+    action 'LCURLY' (noprec):   error
+    action 'RCURLY' (noprec):   error
+    action 'EOF' (noprec):   error
+    action 'COMMA' (noprec):   error
+    action 'SEMICOLON' (noprec):   error
+    action 'EQ' (noprec):   error
+    action 'ARROW' (noprec):   error
+    action 'LPAR' (noprec):   error
+    action 'RPAR' (noprec):   shift 190
+    action 'LBRACKET' (noprec):   error
+    action 'RBRACKET' (noprec):   error
+    action 'BAR' (noprec):   error
+    action 'BACKARROW' (noprec):   error
+    action 'MINUS' (noprec):   error
+    action 'PLUS' (noprec):   error
+    action 'DEQ' (noprec):   error
+    action 'LTH' (noprec):   error
+    action 'TIMES' (noprec):   error
+    action 'DIV' (noprec):   error
+    action 'NEG' (noprec):   error
+    action 'AND' (noprec):   error
+    action 'OR' (noprec):   error
+    action 'NOT' (noprec):   error
+    action 'IOTA' (noprec):   error
+    action 'LENGTH' (noprec):   error
+    action 'MAP' (noprec):   error
+    action 'READ' (noprec):   error
+    action 'REDUCE' (noprec):   error
+    action 'FILTER' (noprec):   error
+    action 'SCAN' (noprec):   error
+    action 'REPLICATE' (noprec):   error
+    action 'WRITE' (noprec):   error
+    action 'BOOL' (noprec):   error
+    action 'CHAR' (noprec):   error
+    action 'ELSE' (noprec):   error
+    action 'FN' (noprec):   error
+    action 'FUN' (noprec):   error
+    action 'IF' (noprec):   error
+    action 'IN' (noprec):   error
+    action 'INT' (noprec):   error
+    action 'LET' (noprec):   error
+    action 'THEN' (noprec):   error
+    action 'TRUE' (noprec):   error
+    action 'FALSE' (noprec):   error
+    action 'ID' (noprec):   error
+    action 'STRINGLIT' (noprec):   error
+    action 'CHARLIT' (noprec):   error
+    action 'TYPEVAR' (noprec):   error
+    action 'NUM' (noprec):   error
+    action 'error' (noprec):   error
+    action '#' (noprec):   error
+    action '$$' (noprec):   error
+  immediate action: <none>  gotos:state 190:  items:    FunArg -> 'FN' Type 'LPAR' Params 'RPAR' . 'ARROW' Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -11383,7 +11382,7 @@ state 190:  items:    FunArg -> 'FN' Type 'LPAR' 'RPAR' . 'ARROW' Exp
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 191:  items:    FunArg -> 'FN' Type 'LPAR' 'RPAR' 'ARROW' . Exp
+  immediate action: <none>  gotos:state 191:  items:    FunArg -> 'FN' Type 'LPAR' Params 'RPAR' 'ARROW' . Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -11397,181 +11396,7 @@ state 190:  items:    FunArg -> 'FN' Type 'LPAR' 'RPAR' . 'ARROW' Exp
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
     action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
-    action 'RBRACKET' (noprec):   error
-    action 'BAR' (noprec):   error
-    action 'BACKARROW' (noprec):   error
-    action 'MINUS' (noprec):   error
-    action 'PLUS' (noprec):   error
-    action 'DEQ' (noprec):   error
-    action 'LTH' (noprec):   error
-    action 'TIMES' (noprec):   error
-    action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
-    action 'AND' (noprec):   error
-    action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
-    action 'IOTA' (noprec):   shift 101
-    action 'LENGTH' (noprec):   shift 104
-    action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
-    action 'REDUCE' (noprec):   shift 112
-    action 'FILTER' (noprec):   shift 122
-    action 'SCAN' (noprec):   shift 127
-    action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
-    action 'BOOL' (noprec):   error
-    action 'CHAR' (noprec):   error
-    action 'ELSE' (noprec):   error
-    action 'FN' (noprec):   error
-    action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
-    action 'IN' (noprec):   error
-    action 'INT' (noprec):   error
-    action 'LET' (noprec):   shift 134
-    action 'THEN' (noprec):   error
-    action 'TRUE' (noprec):   shift 144
-    action 'FALSE' (noprec):   shift 145
-    action 'ID' (noprec):   shift 41
-    action 'STRINGLIT' (noprec):   shift 143
-    action 'CHARLIT' (noprec):   shift 142
-    action 'TYPEVAR' (noprec):   error
-    action 'NUM' (noprec):   shift 141
-    action 'error' (noprec):   error
-    action '#' (noprec):   error
-    action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 75
-    goto ConstantVal: 33
-    goto Compreh: 138
-state 192:  items:    FunArg -> 'FN' Type 'LPAR' Params . 'RPAR' 'ARROW' Exp
-  actions:    action 'TYPE' (noprec):   error
-    action 'CASE' (noprec):   error
-    action 'OF' (noprec):   error
-    action 'UNDERSCORE' (noprec):   error
-    action 'LCURLY' (noprec):   error
-    action 'RCURLY' (noprec):   error
-    action 'EOF' (noprec):   error
-    action 'COMMA' (noprec):   error
-    action 'SEMICOLON' (noprec):   error
-    action 'EQ' (noprec):   error
-    action 'ARROW' (noprec):   error
-    action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   shift 193
-    action 'LBRACKET' (noprec):   error
-    action 'RBRACKET' (noprec):   error
-    action 'BAR' (noprec):   error
-    action 'BACKARROW' (noprec):   error
-    action 'MINUS' (noprec):   error
-    action 'PLUS' (noprec):   error
-    action 'DEQ' (noprec):   error
-    action 'LTH' (noprec):   error
-    action 'TIMES' (noprec):   error
-    action 'DIV' (noprec):   error
-    action 'NEG' (noprec):   error
-    action 'AND' (noprec):   error
-    action 'OR' (noprec):   error
-    action 'NOT' (noprec):   error
-    action 'IOTA' (noprec):   error
-    action 'LENGTH' (noprec):   error
-    action 'MAP' (noprec):   error
-    action 'READ' (noprec):   error
-    action 'REDUCE' (noprec):   error
-    action 'FILTER' (noprec):   error
-    action 'SCAN' (noprec):   error
-    action 'REPLICATE' (noprec):   error
-    action 'WRITE' (noprec):   error
-    action 'BOOL' (noprec):   error
-    action 'CHAR' (noprec):   error
-    action 'ELSE' (noprec):   error
-    action 'FN' (noprec):   error
-    action 'FUN' (noprec):   error
-    action 'IF' (noprec):   error
-    action 'IN' (noprec):   error
-    action 'INT' (noprec):   error
-    action 'LET' (noprec):   error
-    action 'THEN' (noprec):   error
-    action 'TRUE' (noprec):   error
-    action 'FALSE' (noprec):   error
-    action 'ID' (noprec):   error
-    action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
-    action 'TYPEVAR' (noprec):   error
-    action 'NUM' (noprec):   error
-    action 'error' (noprec):   error
-    action '#' (noprec):   error
-    action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 193:  items:    FunArg -> 'FN' Type 'LPAR' Params 'RPAR' . 'ARROW' Exp
-  actions:    action 'TYPE' (noprec):   error
-    action 'CASE' (noprec):   error
-    action 'OF' (noprec):   error
-    action 'UNDERSCORE' (noprec):   error
-    action 'LCURLY' (noprec):   error
-    action 'RCURLY' (noprec):   error
-    action 'EOF' (noprec):   error
-    action 'COMMA' (noprec):   error
-    action 'SEMICOLON' (noprec):   error
-    action 'EQ' (noprec):   error
-    action 'ARROW' (noprec):   shift 194
-    action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   error
-    action 'RBRACKET' (noprec):   error
-    action 'BAR' (noprec):   error
-    action 'BACKARROW' (noprec):   error
-    action 'MINUS' (noprec):   error
-    action 'PLUS' (noprec):   error
-    action 'DEQ' (noprec):   error
-    action 'LTH' (noprec):   error
-    action 'TIMES' (noprec):   error
-    action 'DIV' (noprec):   error
-    action 'NEG' (noprec):   error
-    action 'AND' (noprec):   error
-    action 'OR' (noprec):   error
-    action 'NOT' (noprec):   error
-    action 'IOTA' (noprec):   error
-    action 'LENGTH' (noprec):   error
-    action 'MAP' (noprec):   error
-    action 'READ' (noprec):   error
-    action 'REDUCE' (noprec):   error
-    action 'FILTER' (noprec):   error
-    action 'SCAN' (noprec):   error
-    action 'REPLICATE' (noprec):   error
-    action 'WRITE' (noprec):   error
-    action 'BOOL' (noprec):   error
-    action 'CHAR' (noprec):   error
-    action 'ELSE' (noprec):   error
-    action 'FN' (noprec):   error
-    action 'FUN' (noprec):   error
-    action 'IF' (noprec):   error
-    action 'IN' (noprec):   error
-    action 'INT' (noprec):   error
-    action 'LET' (noprec):   error
-    action 'THEN' (noprec):   error
-    action 'TRUE' (noprec):   error
-    action 'FALSE' (noprec):   error
-    action 'ID' (noprec):   error
-    action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
-    action 'TYPEVAR' (noprec):   error
-    action 'NUM' (noprec):   error
-    action 'error' (noprec):   error
-    action '#' (noprec):   error
-    action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 194:  items:    FunArg -> 'FN' Type 'LPAR' Params 'RPAR' 'ARROW' . Exp
-  actions:    action 'TYPE' (noprec):   error
-    action 'CASE' (noprec):   error
-    action 'OF' (noprec):   error
-    action 'UNDERSCORE' (noprec):   error
-    action 'LCURLY' (noprec):   shift 35
-    action 'RCURLY' (noprec):   error
-    action 'EOF' (noprec):   error
-    action 'COMMA' (noprec):   error
-    action 'SEMICOLON' (noprec):   error
-    action 'EQ' (noprec):   error
-    action 'ARROW' (noprec):   error
-    action 'LPAR' (noprec):   shift 38
-    action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 168
+    action 'LBRACKET' (noprec):   shift 165
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error

@@ -129,8 +129,8 @@ type Exp<'T> =
   | Equal of Exp<'T> * Exp<'T> * Position
   | Less  of Exp<'T> * Exp<'T> * Position
   | If    of Exp<'T> * Exp<'T> * Exp<'T> * Position
-  | Apply of string * Exp<'T> list * Position
-  | Let of Pat * Exp<'T> * Exp<'T> * Position
+  | Apply of string * Exp<'T> list * 'T list * Position // 'T list is the types of the arguments.
+  | Let of Pat * Exp<'T> * 'T * Exp<'T> * Position // First 'T is the type of the expression being bound.
   | Index of string * Exp<'T> * 'T * Position
 
   (* dirty I/O *)
@@ -155,7 +155,7 @@ type Exp<'T> =
       the second 'T corresponds to the result-array element type,
        which is the same as the f's result type.
   *)
-  | Map    of FunArg<'T> * Exp<'T> * 'T * 'T * Position
+  | Map    of  FunArg<'T> * Exp<'T> * 'T * 'T * Position
 
   (* reduce (f, acc, array)
       the 'T argument corresponds to the array element type,
@@ -241,7 +241,7 @@ let rec ppExp d = function
   | Constant(v, _)              -> ppVal d v
   | StringLit(s,_)              -> "\"" + toCString s + "\""
   | ArrayLit(es, t, _)          -> "{ " + (String.concat ", " (List.map (ppExp d) es)) + " }"
-  | TupleLit (es, t, _)            -> "( " + (String.concat ", " (List.map (ppExp d) es)) + " )"
+  | TupleLit (es, _, _)            -> "( " + (String.concat ", " (List.map (ppExp d) es)) + " )"
   | Var (id, _)                 -> id
   | Plus (e1, e2, _)            -> "(" + ppExp d e1 + " + "  + ppExp d e2 + ")"
   | Minus (e1, e2, _)           -> "(" + ppExp d e1 + " - "  + ppExp d e2 + ")"
@@ -257,9 +257,9 @@ let rec ppExp d = function
                                     indent (d+2) + "then " + ppExp (d+2) e2 + "\n" +
                                     indent (d+2) + "else " + ppExp (d+2) e3 + "\n" +
                                     indent d)
-  | Apply (id, args, _)         -> (id + "(" +
+  | Apply (id, args, _, _)         -> (id + "(" +
                                     (String.concat ", " (List.map (ppExp d) args)) + ")")
-  | Let (pat, e1, e2, _) -> ("\n" + indent (d+1) + "let " + (ppPat d pat) + " = " +
+  | Let (pat, e1, _, e2, _) -> ("\n" + indent (d+1) + "let " + (ppPat d pat) + " = " +
                                     ppExp (d+2) e1 + " in" + newLine e2 +
                                     indent (d+1) + ppExp d e2)
   // | Let (Dec(id, e1, _), e2, _) -> ("\n" + indent (d+1) + "let " + id + " = " +
@@ -303,8 +303,8 @@ let expPos = function
   | Equal (_, _, p) -> p
   | Less (_, _, p) -> p
   | If (_, _, _, p) -> p
-  | Apply (_, _, p) -> p
-  | Let (_, _, _, p) -> p
+  | Apply (_, _, _, p) -> p
+  | Let (_, _, _, _, p) -> p
   | Index (_, _, _, p) -> p
   | Iota (_, p) -> p
   | Length (_, _, p) -> p
