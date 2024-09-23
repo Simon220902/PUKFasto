@@ -287,7 +287,8 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
           | BoolVal true  -> evalExp(e2, vtab, ftab)
           | BoolVal false -> evalExp(e3, vtab, ftab)
           | other         -> reportWrongType "if condition" Bool cond (expPos e1)
-  | Apply(fid, args, _, pos) ->
+  | Apply(fid, args_tps, pos) ->
+        let (args, _) = List.unzip args_tps
         let evargs = List.map (fun e -> evalExp(e, vtab, ftab)) args
         match (SymTab.lookup fid ftab) with
           | Some f -> callFunWithVtable(f, evargs, SymTab.empty(), ftab, pos)

@@ -129,7 +129,7 @@ type Exp<'T> =
   | Equal of Exp<'T> * Exp<'T> * Position
   | Less  of Exp<'T> * Exp<'T> * Position
   | If    of Exp<'T> * Exp<'T> * Exp<'T> * Position
-  | Apply of string * Exp<'T> list * 'T list * Position // 'T list is the types of the arguments.
+  | Apply of string * (Exp<'T> * 'T) list * Position // 'T list is the types of the arguments.
   | Let of Pat * Exp<'T> * 'T * Exp<'T> * Position // First 'T is the type of the expression being bound.
   | Index of string * Exp<'T> * 'T * Position
 
@@ -257,8 +257,8 @@ let rec ppExp d = function
                                     indent (d+2) + "then " + ppExp (d+2) e2 + "\n" +
                                     indent (d+2) + "else " + ppExp (d+2) e3 + "\n" +
                                     indent d)
-  | Apply (id, args, _, _)         -> (id + "(" +
-                                    (String.concat ", " (List.map (ppExp d) args)) + ")")
+  | Apply (id, args_tps, _)         -> (id + "(" +
+                                    (String.concat ", " (List.map (ppExp d) (match List.unzip args_tps with (args, _) -> args))) + ")")
   | Let (pat, e1, _, e2, _) -> ("\n" + indent (d+1) + "let " + (ppPat d pat) + " = " +
                                     ppExp (d+2) e1 + " in" + newLine e2 +
                                     indent (d+1) + ppExp d e2)
@@ -303,7 +303,7 @@ let expPos = function
   | Equal (_, _, p) -> p
   | Less (_, _, p) -> p
   | If (_, _, _, p) -> p
-  | Apply (_, _, _, p) -> p
+  | Apply (_, _, p) -> p
   | Let (_, _, _, _, p) -> p
   | Index (_, _, _, p) -> p
   | Iota (_, p) -> p

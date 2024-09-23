@@ -36,7 +36,9 @@ let rec expCalls = function
     | Equal (e1, e2, _) -> expCalls e1 @ expCalls e2
     | Less (e1, e2, _) -> expCalls e1 @ expCalls e2
     | If (e1, e2, e3, _) -> expCalls e1 @ expCalls e2 @ expCalls e3
-    | Apply (fname, es, _, _) -> fname :: List.concat (List.map expCalls es)
+    | Apply (fname, (es_tps), _) ->
+      let (es, _) = List.unzip es_tps
+      fname :: List.concat (List.map expCalls es)
     | Let ( Variable _, e, _, body, _) -> expCalls e @ expCalls body
     | Let (_, _, _, _, _) -> failwith "Non-variable patterns not yet implemented."
     | Index (_, e, _, _) -> expCalls e

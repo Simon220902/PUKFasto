@@ -966,7 +966,7 @@ let _fsyacc_reductions = lazy [|
                 (
                    (
 # 204 "Parser.fsp"
-                                            Apply (fst _1, _3, [], snd _1) 
+                                            Apply (fst _1, (List.map (fun arg -> (arg, ())) _3), snd _1) 
                    )
 # 204 "Parser.fsp"
                  : AbSyn.UntypedExp));
@@ -979,7 +979,7 @@ let _fsyacc_reductions = lazy [|
                 (
                    (
 # 205 "Parser.fsp"
-                                            Apply (fst _1, [], [], snd _1) 
+                                            Apply (fst _1, [], snd _1) 
                    )
 # 205 "Parser.fsp"
                  : AbSyn.UntypedExp));

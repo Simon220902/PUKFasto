@@ -44,7 +44,9 @@ let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
     | And    (e1, e2, p) -> And ((rename_simple e1), (rename_simple e2), p)
     | Or     (e1, e2, p) -> Or ((rename_simple e1), (rename_simple e2), p)
     | If (cond, e1, e2, p) -> If ((rename_simple cond), (rename_simple e1), (rename_simple e2), p)
-    | Apply (func, elist, tps, p) -> Apply (func, (List.map rename_simple elist), tps, p)
+    | Apply (func, elist_tps, p) ->
+      let (elist, tps) = List.unzip elist_tps
+      Apply (func, (List.zip (List.map rename_simple elist) tps), p)
     | Index (name, e, t, p) ->
       let (name', renametab') = match (SymTab.lookup name renametab) with
                                   | Some name' -> (name', renametab)

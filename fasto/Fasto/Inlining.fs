@@ -37,10 +37,12 @@ let rec inlineInExp (graph : CallGraph)
                 inlineInExp graph prog e2,
                 inlineInExp graph prog e3,
                 pos)
-        | Apply (fname, es, tps, pos) ->
+        | Apply (fname, es_tps, pos) ->
+            let (es, tps) = List.unzip es_tps
             if calls fname fname graph then
                 (* Function is recursive - do not inline. *)
-                Apply (fname, List.map (inlineInExp graph prog) es, tps, pos)
+                
+                Apply (fname, (List.zip (List.map (inlineInExp graph prog) es) tps), pos)
             else (* OK - inline. *)
             inlineFuncall fname graph prog es tps pos
         | Let (Variable name, e, tp, body, pos) ->
@@ -120,7 +122,7 @@ and inlineFuncall (fname : string)
                   (tps  : Type list)
                   (pos   : Position) =
     match List.tryFind (fun (FunDec(x, _, _, _, _)) -> x = fname) prog with
-        | None -> Apply (fname, List.map ( inlineInExp graph prog) args, tps, pos)
+        | None -> Apply (fname, (List.zip (List.map ( inlineInExp graph prog) args) tps), pos)
         | Some (FunDec (_, _, paramls, body, _)) ->
             let parNames = List.map (fun (Param (v,t)) ->  v) paramls
             // let paramBindings = List.zip parNames args (* too simplistic *)
@@ -138,7 +140,7 @@ and inlineFuncall (fname : string)
                           mkLetsAroundBody (rest, tps'),
                           pos)
                 | _ -> failwith "Number of arguments and number of types for those arguments do not match."
-            inlineInExp graph prog (mkLetsAroundBody (paramBindings, tps))
+            inlineInExp graph prog (mkLetsAroundBody (paramBindings, (tps@tps))) // The doubling of tps is needed since an extra variable is made for each parameter.
 
 let inlineInFunction (graph : CallGraph)
                      (prog : TypedProg)

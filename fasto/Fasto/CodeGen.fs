@@ -381,8 +381,9 @@ let rec compileExp  (e      : TypedExp)
         [ J endLabel; LABEL elseLabel ] @
         code3 @ [LABEL endLabel]
 
-  | Apply (f, args, tps, pos) ->
+  | Apply (f, args_tps, pos) ->
       (* Convention: args in regs (minReg..maxCaller), result in Rrv *)
+      let (args, tps) = List.unzip args_tps
       let compileArg arg tp =
             let arg_reg_tree = newRegTree "arg" tp
             (arg_reg_tree, compileExp arg vtable arg_reg_tree)

@@ -201,8 +201,8 @@ Exp :
     | IF Exp THEN Exp ELSE Exp
                      { If ($2, $4, $6, $1) }
     | ID LPAR Exps RPAR
-                     { Apply (fst $1, $3, [], snd $1) }
-    | ID LPAR RPAR   { Apply (fst $1, [], [], snd $1) }
+                     { Apply (fst $1, (List.map (fun arg -> (arg, ())) $3), snd $1) }
+    | ID LPAR RPAR   { Apply (fst $1, [], snd $1) }
     | READ LPAR Type RPAR
                      { Read ($3, $1) }
     | WRITE LPAR Exp RPAR

@@ -197,11 +197,12 @@ and checkExp  (ftab : FunTable)
        function argument and an expected type for the return value. Check
        each actual argument.  Ensure that each actual argument type has the
        expected type. *)
-    | Apply (f, args, _, pos) ->
+    | Apply (f, args_tps, pos) ->
         let (result_type, expected_arg_types, _) =
             match SymTab.lookup f ftab with
               | Some tup -> tup  (* 2-tuple *)
               | None     -> reportUnknownId "function" f pos
+        let (args, _) = List.unzip args_tps
         let nargs = List.length args
         let ntypes =  List.length expected_arg_types
         if nargs <> ntypes then
@@ -216,7 +217,7 @@ and checkExp  (ftab : FunTable)
                           (ti', ai'))
                        expected_arg_types args
             |> List.unzip
-        (result_type, Apply (f, args_dec, tps_args, pos))
+        (result_type, Apply (f, (List.zip args_dec tps_args), pos))
 
     | Let (pat, exp, _, exp_body, pos) ->
       let (t1, exp_dec) = checkExp ftab vtab exp

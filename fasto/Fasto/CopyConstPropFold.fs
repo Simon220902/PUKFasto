@@ -178,8 +178,9 @@ let rec copyConstPropFoldExp (vtable : VarTable)
                         copyConstPropFoldExp vtable e2,
                         copyConstPropFoldExp vtable e3,
                         pos)
-        | Apply (fname, es, tps, pos) ->
-            Apply (fname, List.map (copyConstPropFoldExp vtable) es, tps, pos)
+        | Apply (fname, es_tps, pos) ->
+            let (es, tps) = List.unzip es_tps
+            Apply (fname, (List.zip (List.map (copyConstPropFoldExp vtable) es) tps), pos)
         | Iota (en, pos) ->
             Iota (copyConstPropFoldExp vtable en, pos)
         | Length (ea, t, pos) ->
