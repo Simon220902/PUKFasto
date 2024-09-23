@@ -41,14 +41,6 @@ let rec newRegTree (name : string) (tp : Type) : RegTree =
     | Tuple tps ->
       TupleReg (List.map (newRegTree name) tps)
 
-let rec newRegTreeRzero (tp : Type) : RegTree =
-  match tp with
-    | Int | Bool | Char | Array _ ->
-      Place Rzero
-    | Tuple tps ->
-      TupleReg (List.map newRegTreeRzero tps)
-
-
 let unpackRegTreeSingle (rt: RegTree) : reg =   
   match rt with
     | Place reg -> reg

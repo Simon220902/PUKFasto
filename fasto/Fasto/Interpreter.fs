@@ -59,8 +59,7 @@ let rec typeMatch (tpval : Type * Value) : bool =
       | ( Bool, BoolVal _) -> true
       | ( Char, CharVal _) -> true
       | ( Array t, ArrayVal (vals, tp) ) ->
-        // (t = tp) && (List.map (fun value -> typeMatch (t, value)) vals |> List.fold (&&) true)
-        List.fold (fun b v -> b && (typeMatch (t, v))) true vals
+        (t = tp) && (List.map (fun value -> typeMatch (t, value)) vals |> List.fold (&&) true)
       | (Tuple t, TupleVal vs) ->
         match t with
           | [] ->
