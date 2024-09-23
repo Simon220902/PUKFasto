@@ -221,25 +221,19 @@ and checkExp  (ftab : FunTable)
 
     | Let (pat, exp, _, exp_body, pos) ->
       let (t1, exp_dec) = checkExp ftab vtab exp
-      let rec comparePatAndType pat tp =
-        match (pat, tp) with
-          | (TuplePat pats, Tuple tps) when (List.length tps) = (List.length pats) ->
-            List.fold2 (fun acc pat tp -> acc && (comparePatAndType pat tp)) true pats tps
-          | (Wildcard, _) -> true
-          | (Variable name, _) -> true
-          | _ -> false
-      let rec bindPatToType pat tp vtab =
-        match (pat, tp) with
+
+      let rec bindPatToType pat' tp vtab =
+        match (pat', tp) with
           | (TuplePat pats, Tuple tps) ->
-            List.fold2 (fun vtab' pat tp -> bindPatToType pat tp vtab') vtab pats tps
+            List.fold2 (fun vtab' pat' tp -> bindPatToType pat' tp vtab') vtab pats tps
           | (Wildcard, _) -> vtab
           | (Variable name, tp) -> SymTab.bind name tp vtab
-          | _ -> failwith "Pattern doesn't match."
-      if (comparePatAndType pat t1) then
-        let new_vtab = bindPatToType pat t1 vtab
-        let (t2, exp_body_dec) = (checkExp ftab new_vtab exp_body)
-        (t2, Let (pat, exp_dec, t1, exp_body_dec, pos))
-      else reportTypePatternWrong "let-pattern" t1 pat pos
+          | _ -> reportTypePatternWrong "let-pattern" t1 pat pos
+
+      let new_vtab = bindPatToType pat t1 vtab
+      let (t2, exp_body_dec) = (checkExp ftab new_vtab exp_body)
+      (t2, Let (pat, exp_dec, t1, exp_body_dec, pos))
+
             //   (ftab : FunTable)
             //   (vtab : VarTable)
             //   (exp  : UntypedExp)
