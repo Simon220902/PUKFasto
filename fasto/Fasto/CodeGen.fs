@@ -217,6 +217,63 @@ let loadMoveCode = (moveCodeGen false)
 let moveStackCode (stack_space : int) (fid : addr) (pos : Position) : Instruction list * Instruction list =
     if stack_space > 0 then ([ADDI (Rsp, Rsp, -stack_space)],[ADDI (Rsp, Rsp, stack_space)]) else ([],[])
 
+let compileArrayAddresses (addr_reg_list : reg list) (size_reg : reg) (elem_sizes : ElemSize list) (place : reg) : Instruction list =
+  let byte_size_offset_reg = newReg "byte_size_offset"
+  let word_size_offset_reg = newReg "word_size_offset"
+  let (bs_bool, ws_bool) = List.fold (fun (b1, b2) es -> match es with | ESByte -> (true, b2) | ESWord -> (b1, true)) (false, false) elem_sizes
+
+  let byte_offset_code = [ ADDI (byte_size_offset_reg, size_reg, 3)
+                         ; ANDI (byte_size_offset_reg, byte_size_offset_reg, -4)]
+  let word_offset_code = [SLLI (word_size_offset_reg, size_reg, 2) ]
+  let offsets_code = 
+    match (bs_bool, ws_bool) with
+    | (true, true) -> byte_offset_code @ word_offset_code
+    | (true, false) -> byte_offset_code
+    | (false, true) -> word_offset_code
+    | _ -> [] //Only possible for the array of empty tuples.
+
+  let addr_offset_code = 
+    match addr_reg_list with
+      | r::rs -> [ ADDI (r, place, 4) ]
+      | [] -> [] //failwith "Arrays of the empty tuple not yet implemented."
+  let choose_offset_reg = function
+      | ESByte -> byte_size_offset_reg
+      | ESWord -> word_size_offset_reg
+      
+  let rec compileStartAddressesHelper elem_sizes addr_reg_list code =
+    match (elem_sizes, addr_reg_list) with
+      | (esz1::eszs, a1::a2::ass) ->
+        compileStartAddressesHelper (eszs) (a2::ass) (code @ [ADD (a2, a1, (choose_offset_reg esz1))])
+      | _ -> code
+  offsets_code @ addr_offset_code @ compileStartAddressesHelper elem_sizes addr_reg_list []
+
+let compileAddIndexToAddresses (addr_reg_list : reg list) (byte_ind_reg : reg) (elem_sizes : ElemSize list) : Instruction list =
+  let word_ind_reg = newReg "word_offset_index"
+  let init_code = [SLLI (word_ind_reg, byte_ind_reg, 2)]
+  let choose_index_reg = function
+      | ESByte -> byte_ind_reg
+      | ESWord -> word_ind_reg
+  let addIndexToAddress elem_size addr_reg = ADD (addr_reg, addr_reg, (choose_index_reg elem_size))
+  let index_code = List.map2 addIndexToAddress elem_sizes addr_reg_list
+  init_code @ index_code
+
+let compileStartArrayAddresses (addr_reg_list : reg list) (size_reg : reg) (elem_sizes : ElemSize list) (place : reg) : Instruction list = 
+  compileArrayAddresses addr_reg_list size_reg elem_sizes place
+let compileIndexedArrayAddresses (addr_reg_list : reg list) (size_reg : reg) (elem_sizes : ElemSize list) (place : reg) (byte_ind_reg : reg) : Instruction list = 
+  (compileArrayAddresses addr_reg_list size_reg elem_sizes place) 
+  @ compileAddIndexToAddresses addr_reg_list byte_ind_reg elem_sizes 
+
+let storeLoadAtAddressesHelper (sources : reg list) (addresses : reg list) (sizes : ElemSize list) (f : ElemSize -> reg * reg * imm -> Instruction) : Instruction list =
+  List.collect (fun (elem, addr, elem_size) ->
+                     [ f elem_size (elem, addr, 0)
+                     ; ADDI (addr, addr, elemSizeToInt elem_size)]
+                   ) (List.zip3 sources addresses sizes)
+let storeRegsAtAddresses (sources : reg list) (addresses : reg list) (sizes : ElemSize list) : Instruction list =
+  storeLoadAtAddressesHelper sources addresses sizes Store
+
+let loadRegsFromAddresses (destinations : reg list) (addresses : reg list) (sizes : ElemSize list) : Instruction list =
+  storeLoadAtAddressesHelper destinations addresses sizes Load
+  
 (* Passing arguments to called function *)
 (* For each register 'r' in 'args', copy them to registers from
    'minReg' and counting up. Assumes that all args will fit into
@@ -282,10 +339,9 @@ let rec compileExp  (e      : TypedExp)
     let elem_sizes = getElemSizes tp
     let size_reg  = newReg "size"
     let addr_reg_tree  = newRegTree "addr" tp
+    let addr_regs = regTreeTraversal addr_reg_tree
     let tmp_reg_tree   = newRegTree "tmp" tp
     let place = unpackRegTreeSingle reg_tree
-    let byte_size_offset_reg = newReg "byte_size_offset"
-    let word_size_offset_reg = newReg "word_size_offset"
 
     (* Store size of literal in size_reg, dynamically allocate that. *)
     (* Let addr_reg contain the address for the first array element. *)
@@ -293,38 +349,15 @@ let rec compileExp  (e      : TypedExp)
                   dynalloc (size_reg, place, tp)
     
     (* Start addresses of each of the "sub"-arrays are stored in addr_reg *)
-    let offsets_code = [ ADDI (byte_size_offset_reg, size_reg, 3)
-                       ; ANDI (byte_size_offset_reg, byte_size_offset_reg, -4)
-                       ; SLLI (word_size_offset_reg, size_reg, 2) ] // size * 4
-
-    let start_addresses_code =
-      let addr_regs = regTreeTraversal addr_reg_tree
-      let addr_offset_code = 
-        match addr_regs with
-          | r::rs -> [ ADDI (r, place, 4) ]
-          | [] -> [] //failwith "Arrays of the empty tuple not yet implemented."
-      let choose_offset_reg = function
-          | ESByte -> byte_size_offset_reg
-          | ESWord -> word_size_offset_reg
-      let rec compileStartAddressesHelper elem_sizes addr_regs code =
-        match (elem_sizes, addr_regs) with
-          | (esz1::eszs, a1::a2::ass) ->
-            compileStartAddressesHelper (eszs) (a2::ass) (code @ [ADD (a2, a1, (choose_offset_reg esz1))])
-          | _ -> code
-      addr_offset_code @ compileStartAddressesHelper elem_sizes addr_regs []
+    let start_addresses_code = compileStartArrayAddresses addr_regs size_reg elem_sizes place
 
     let compileElem elem_exp =
       let elem_code = compileExp elem_exp vtable tmp_reg_tree
-      let tmp_regs  = regTreeTraversal tmp_reg_tree
-      let addr_regs = regTreeTraversal addr_reg_tree
-      elem_code @
-      List.collect (fun (tmp, addr, elem_size) ->
-                     [ Store elem_size (tmp, addr, 0)
-                     ; ADDI (addr, addr, elemSizeToInt elem_size)]
-                   ) (List.zip3 tmp_regs addr_regs elem_sizes) 
+      let tmp_regs  = regTreeTraversal tmp_reg_tree 
+      elem_code @ storeRegsAtAddresses tmp_regs addr_regs elem_sizes
     
     let elems_code = List.collect compileElem elems
-    header @ offsets_code @ start_addresses_code @ elems_code
+    header @ start_addresses_code @ elems_code
   
   | TupleLit (exps, tp, pos) ->
     let reg_tree = unpackRegTreeTuple reg_tree
@@ -519,45 +552,22 @@ let rec compileExp  (e      : TypedExp)
       
       let ind_reg  = newReg "arr_ind"
       let ind_code = compileExp i_exp vtable (Place ind_reg)
-      let word_ind_offset_reg = newReg "word_offset_index"
-      let byte_size_offset_reg = newReg "byte_size_offset"
-      let word_size_offset_reg = newReg "word_size_offset"
-      let subarray_addr_reg = newReg "subarray_addr_reg"
-      let arr_reg  = newReg "arr_data"
 
-      (* Let arr_reg be the start of the data segment *)
+     (* Let arr_reg be the start of the data segment *)
       let arr_beg =
             match SymTab.lookup arr_name vtable with
               | Some (Place reg_name) -> reg_name
               | None | _ -> raise (MyError ("Name " + arr_name + " not found", pos))
-      let init_code = [ ADDI (subarray_addr_reg, arr_beg, 4) ]
-
-      (* code to check bounds *)
       let (check_code, size_reg) = checkBounds(arr_beg, ind_reg, pos)
-      let offset_code = [ SLLI (word_ind_offset_reg, ind_reg, 2)
-                        ; ADDI (byte_size_offset_reg, size_reg, 3)
-                        ; ANDI (byte_size_offset_reg, byte_size_offset_reg, -4)
-                        ; SLLI (word_size_offset_reg, size_reg, 2) ]
-      
-      let load_code =
-        let load_code_helper (elem_size, reg) =
-          match elem_size with
-            | ESByte ->
-              [ ADD (arr_reg, subarray_addr_reg, ind_reg)
-              ; LBU (reg, arr_reg, 0)
-              ; ADD (subarray_addr_reg, subarray_addr_reg, byte_size_offset_reg)
-              ]
-            | ESWord ->
-              [ ADD (arr_reg, subarray_addr_reg, word_ind_offset_reg)
-              ; LW (reg, arr_reg, 0)
-              ; ADD (subarray_addr_reg, subarray_addr_reg, word_size_offset_reg)
-              ]
-              
-        let elem_sizes = getElemSizes ty
-        let reg_list   = regTreeTraversal reg_tree   
-        List.collect load_code_helper (List.zip elem_sizes reg_list)
+      let addr_reg_tree  = newRegTree "addr" ty
 
-      ind_code @ init_code @ check_code @ offset_code @ load_code
+      let elem_sizes = getElemSizes ty
+      let addr_regs = regTreeTraversal addr_reg_tree
+      let reg_list = regTreeTraversal reg_tree
+
+      let indexed_addresses_code = compileIndexedArrayAddresses addr_regs size_reg elem_sizes arr_beg ind_reg
+      let load_code = List.collect (fun (tmp, addr, elem_size) -> [ Load elem_size (tmp, addr, 0) ]) (List.zip3 reg_list addr_regs elem_sizes) 
+      ind_code @ check_code @ indexed_addresses_code @ load_code
 
   (* Second-Order Array Combinators (SOACs):
      iota, map, reduce
@@ -618,54 +628,18 @@ let rec compileExp  (e      : TypedExp)
       let dst_sizes = getElemSizes ret_type
       let size_reg = newReg "size" (* size of input/output array *)
       let arr_reg  = newReg "arr"  (* address of array *)
-      let addr_reg_tree = newRegTree "sub_arr_addr" ret_type
-      let elem_reg = newReg "elem" (* address of current element *)
-      let elem_addr_reg_tree = newRegTree "sub_elem" elem_type
+      let addr_reg_list = newRegTree "sub_arr_addr" ret_type |> regTreeTraversal 
+      let elem_addr_reg_list = newRegTree "sub_elem" elem_type |> regTreeTraversal
       let arg_reg_tree = newRegTree "arg" elem_type
       let res_reg_tree = newRegTree "res" ret_type
       let arr_code = compileExp arr_exp vtable (Place arr_reg)
       let place = unpackRegTreeSingle reg_tree
 
-      let byte_size_offset_reg = newReg "byte_size_offset"
-      let word_size_offset_reg = newReg "word_size_offset"
-      let offsets_code =  [ ADDI (byte_size_offset_reg, size_reg, 3)
-                          ; ANDI (byte_size_offset_reg, byte_size_offset_reg, -4)
-                          ; SLLI (word_size_offset_reg, size_reg, 2) ] // size * 4
-
       let get_size = [ LW (size_reg, arr_reg, 0) ]
 
-      let start_arr_addresses_code =
-        let addr_regs = regTreeTraversal addr_reg_tree
-        let addr_offset_code = 
-          match addr_regs with
-            | r::rs -> [ ADDI (r, place, 4) ]
-            | [] -> [] //failwith "Arrays of the empty tuple not yet implemented."
-        let choose_offset_reg = function
-            | ESByte -> byte_size_offset_reg
-            | ESWord -> word_size_offset_reg
-        let rec compileStartAddressesHelper elem_sizes addr_regs code =
-          match (elem_sizes, addr_regs) with
-            | (esz1::eszs, a1::a2::ass) ->
-              compileStartAddressesHelper (eszs) (a2::ass) (code @ [ADD (a2, a1, (choose_offset_reg esz1))])
-            | _ -> code
-        addr_offset_code @ compileStartAddressesHelper dst_sizes addr_regs []
+      let start_arr_addresses_code = compileStartArrayAddresses addr_reg_list size_reg dst_sizes place
       
-      let start_elem_addresses_code =
-        let addr_regs = regTreeTraversal elem_addr_reg_tree
-        let addr_offset_code = 
-          match addr_regs with
-            | r::rs -> [ ADDI (r, arr_reg, 4) ]
-            | [] -> [] //failwith "Arrays of the empty tuple not yet implemented."
-        let choose_offset_reg = function
-            | ESByte -> byte_size_offset_reg
-            | ESWord -> word_size_offset_reg
-        let rec compileStartAddressesHelper elem_sizes addr_regs code =
-          match (elem_sizes, addr_regs) with
-            | (esz1::eszs, a1::a2::ass) ->
-              compileStartAddressesHelper (eszs) (a2::ass) (code @ [ADD (a2, a1, (choose_offset_reg esz1))])
-            | _ -> code
-        addr_offset_code @ compileStartAddressesHelper src_sizes addr_regs []
-      
+      let start_elem_addresses_code = compileStartArrayAddresses elem_addr_reg_list size_reg src_sizes arr_reg
 
       let i_reg = newReg "i"
       let init_regs = [ MV (i_reg, Rzero) ]
@@ -675,24 +649,10 @@ let rec compileExp  (e      : TypedExp)
                         ; BGE (i_reg, size_reg, loop_end)
                         ]
       (* map is 'arr[i] = f(old_arr[i])'. *)
-      // let src_size = getElemSize elem_type
-      // let dst_size = getElemSize ret_type
-      let loop_map =
-            //  [ Load src_size (res_reg, elem_reg, 0)
-            //  ; ADDI (elem_reg, elem_reg, elemSizeToInt src_size)
-            //  ]
-            List.collect (fun (elem, addr, elem_size) ->
-                     [ Load elem_size (elem, addr, 0)
-                     ; ADDI (addr, addr, elemSizeToInt elem_size)]
-                   ) (List.zip3 (regTreeTraversal arg_reg_tree) (regTreeTraversal elem_addr_reg_tree) src_sizes)
-             @ applyFunArg(farg, [arg_reg_tree], vtable, res_reg_tree, pos)
-             @ List.collect (fun (res, addr, elem_size) ->
-                     [ Store elem_size (res, addr, 0)
-                     ; ADDI (addr, addr, elemSizeToInt elem_size)]
-                   ) (List.zip3 (regTreeTraversal res_reg_tree) (regTreeTraversal addr_reg_tree) dst_sizes) 
-            //  [ Store dst_size (res_reg, addr_reg, 0)
-            //  ; ADDI (addr_reg, addr_reg, elemSizeToInt dst_size)
-            //  ]
+
+      let loop_map = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) elem_addr_reg_list src_sizes
+                     @ applyFunArg(farg, [arg_reg_tree], vtable, res_reg_tree, pos)
+                     @ storeRegsAtAddresses (regTreeTraversal res_reg_tree) addr_reg_list dst_sizes
 
       let loop_footer =
               [ ADDI (i_reg, i_reg, 1)
@@ -702,60 +662,12 @@ let rec compileExp  (e      : TypedExp)
       arr_code
        @ get_size
        @ dynalloc (size_reg, place, ret_type)
-       @ offsets_code
        @ start_arr_addresses_code
        @ start_elem_addresses_code
        @ init_regs
        @ loop_header
        @ loop_map
        @ loop_footer
-
-
-      // let size_reg = newReg "size" (* size of input/output array *)
-      // let arr_reg  = newReg "arr"  (* address of array *)
-      // let elem_reg = newReg "elem" (* address of current element *)
-      // let res_reg = newReg "res"
-      // let arr_code = compileExp arr_exp vtable (Place arr_reg)
-      // let place = unpackRegTreeSingle reg_tree
-
-      // let get_size = [ LW (size_reg, arr_reg, 0) ]
-
-      // let addr_reg = newReg "addrg" (* address of element in new array *)
-      // let i_reg = newReg "i"
-      // let init_regs = [ ADDI (addr_reg, place, 4)
-      //                 ; MV (i_reg, Rzero)
-      //                 ; ADDI (elem_reg, arr_reg, 4)
-      //                 ]
-      // let loop_beg = newLab "loop_beg"
-      // let loop_end = newLab "loop_end"
-      // let loop_header = [ LABEL (loop_beg)
-      //                   ; BGE (i_reg, size_reg, loop_end)
-      //                   ]
-      // (* map is 'arr[i] = f(old_arr[i])'. *)
-      // let src_size = getElemSize elem_type
-      // let dst_size = getElemSize ret_type
-      // let loop_map =
-      //        [ Load src_size (res_reg, elem_reg, 0)
-      //        ; ADDI (elem_reg, elem_reg, elemSizeToInt src_size)
-      //        ]
-      //        @ applyFunArg(farg, [Place res_reg], vtable, (Place res_reg), pos)
-      //        @
-      //        [ Store dst_size (res_reg, addr_reg, 0)
-      //        ; ADDI (addr_reg, addr_reg, elemSizeToInt dst_size)
-      //        ]
-
-      // let loop_footer =
-      //         [ ADDI (i_reg, i_reg, 1)
-      //         ; J loop_beg
-      //         ; LABEL loop_end
-      //         ]
-      // arr_code
-      //  @ get_size
-      //  @ dynalloc (size_reg, place, ret_type)
-      //  @ init_regs
-      //  @ loop_header
-      //  @ loop_map
-      //  @ loop_footer
 
   (* reduce(f, acc, {x1, x2, ...xn}) = f(f(f(acc,x1),x2),...xn) *)
   | Reduce (binop, acc_exp, arr_exp, tp, pos) ->
