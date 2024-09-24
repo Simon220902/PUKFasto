@@ -1,0 +1,2 @@
+fun [(int, char)] main () =
+  map(fn (int, char) (int i) => (i, chr(i+97)), iota(10))
