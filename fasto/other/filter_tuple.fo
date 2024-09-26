@@ -1,0 +1,26 @@
+fun (int, int) write_int_tuple ((int, int) t) =
+  let (a, b) = t in
+  let _ = write("(") in
+  let _ = write(a) in
+  let _ = write(", ") in
+  let _ = write(b) in
+  let _ = write(")") in
+  t
+
+fun [(int,int)] write_array_tuple_int ([(int, int)] arr) =
+  map(write_int_tuple, arr)
+
+fun int mod (int a, int b) =
+  (a-((a/b)*b))
+
+fun [(int, int)] main () =
+  let a = map(fn (int, int) (int i) => (i+2,i+2), iota(11)) in
+  let a_filter = filter(fn bool ((int, int) elem) =>
+                    let (elem_x, elem_y) = elem in
+                    ((mod(elem_x, 2) == 0) && (mod(elem_y, 2) == 0))
+                    , a) in
+  //let a_filter = map(fn (int, int) ((int, int) t) => t, a) in
+  let _ = write("ORIGINAL TUPLE ARRAY:\n") in
+  let _ = write_array_tuple_int(a) in
+  let _ = write("\nFILTERED TUPLE ARRAY:\n") in
+  write_array_tuple_int(a_filter)

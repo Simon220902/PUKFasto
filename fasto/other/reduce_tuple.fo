@@ -1,0 +1,22 @@
+fun (int, int) write_int_tuple ((int, int) t) =
+  let (a, b) = t in
+  let _ = write("(") in
+  let _ = write(a) in
+  let _ = write(", ") in
+  let _ = write(b) in
+  let _ = write(")") in
+  t
+
+fun [(int,int)] write_array_tuple_int ([(int, int)] arr) =
+  map(write_int_tuple, arr)
+
+fun (int, int) main () =
+  let a = map(fn (int, int) (int i) => (i,i), iota(10)) in
+  let sum = reduce(fn (int, int) ((int, int) acc, (int, int) elem) =>
+                    let (acc_x, acc_y) = acc in
+                    let (elem_x, elem_y) = elem in
+                    (acc_x+elem_x, acc_y+elem_y), (0,0), a) in
+  let _ = write("ORIGINAL TUPLE ARRAY:\n") in
+  let _ = write_array_tuple_int(a) in
+  let _ = write("\nREDUCE TUPLE:\n") in
+  write_int_tuple(sum)

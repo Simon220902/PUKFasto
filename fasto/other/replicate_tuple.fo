@@ -1,0 +1,16 @@
+fun (int, int) write_int_tuple ((int, int) t) =
+  let (a, b) = t in
+  let _ = write("(") in
+  let _ = write(a) in
+  let _ = write(", ") in
+  let _ = write(b) in
+  let _ = write(")") in
+  t
+
+fun [(int,int)] write_array_tuple_int ([(int, int)] arr) =
+  map(write_int_tuple, arr)
+
+fun [(int, int)] main () =
+  let tuple_rep = replicate(10, (10, 11)) in
+  let _ = write("REPLICATED TUPLE ARRAY:\n") in
+  write_array_tuple_int(tuple_rep)

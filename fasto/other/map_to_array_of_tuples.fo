@@ -1,2 +1,15 @@
+fun (int, char) write_int_char_tuple ((int, char) t) =
+  let (a, b) = t in
+  let _ = write("(") in
+  let _ = write(a) in
+  let _ = write(", ") in
+  let _ = write(b) in
+  let _ = write(")") in
+  t
+
+fun [(int,char)] write_array_int_char_tuple ([(int, char)] arr) =
+  map(write_int_char_tuple, arr)
+
+
 fun [(int, char)] main () =
-  map(fn (int, char) (int i) => (i, chr(i+97)), iota(10))
+  write_array_int_char_tuple(map(fn (int, char) (int i) => (i, chr(i+97)), iota(10)))
