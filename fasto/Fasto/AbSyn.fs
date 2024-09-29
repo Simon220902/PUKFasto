@@ -95,6 +95,13 @@ type Pat =
   | TuplePat of Pat list
   // | SUMTYPE SOMETHING
 
+let extractNamesFromPattern (pat : Pat) : string list =
+  let rec extractNamesFromPatternHelper lst pat =
+    match pat with
+      Wildcard -> lst
+    | Variable id -> id::lst
+    | TuplePat pats -> List.fold extractNamesFromPatternHelper lst pats
+  extractNamesFromPatternHelper [] pat
 
 (* Indentifies value types (for type checking) *)
 let rec valueType = function
@@ -116,7 +123,8 @@ let rec ppType = function
 
 (* Parameter declaration *)
 type Param =
-  Param of string * Type
+  // Param of string * Type
+  Param of Pat * Type
 
 type Exp<'T> =
     Constant  of Value * Position
@@ -212,8 +220,14 @@ let rec indent = function
   | 0 -> ""
   | n -> "  " + indent (n-1)
 
+let rec ppPat d = function
+  | Wildcard      -> "_"
+  // | ConstantPat v -> ppVal d v
+  | Variable id   -> id
+  | TuplePat pats -> "(" + (String.concat ", " (List.map (ppPat d) pats )) + ")"
+
 let ppParam = function
-  | Param(id, tp) -> ppType tp + " " + id
+  | Param(pat, tp) -> ppType tp + " " + (ppPat 0 pat)
 
 let rec ppParams = function
   | [] -> ""
@@ -226,12 +240,6 @@ let rec ppVal d = function
   | CharVal c          -> "'" + toCString (string c) + "'"
   | ArrayVal (vals, t) -> "{ " + (String.concat ", " (List.map (ppVal d) vals)) + " }"
   | TupleVal vals -> "(" + (String.concat ", " (List.map (ppVal d) vals)) + ")"
-
-let rec ppPat d = function
-  | Wildcard      -> "_"
-  // | ConstantPat v -> ppVal d v
-  | Variable id   -> id
-  | TuplePat pats -> "(" + (String.concat ", " (List.map (ppPat d) pats )) + ")"
 
 let newLine exp = match exp with
                      | Let _ -> ""

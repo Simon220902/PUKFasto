@@ -1693,12 +1693,12 @@ state 28:  items:    TupleType -> Type 'COMMA' TupleType .
     action 'error' (noprec):   reduce TupleType --> Type 'COMMA' TupleType
     action '#' (noprec):   reduce TupleType --> Type 'COMMA' TupleType
     action '$$' (noprec):   reduce TupleType --> Type 'COMMA' TupleType
-  immediate action:   reduce TupleType --> Type 'COMMA' TupleType  gotos:state 29:  items:    Params -> Type . 'ID' 'COMMA' Params
-    Params -> Type . 'ID'
+  immediate action:   reduce TupleType --> Type 'COMMA' TupleType  gotos:state 29:  items:    Params -> Type . Pat 'COMMA' Params
+    Params -> Type . Pat
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
-    action 'UNDERSCORE' (noprec):   error
+    action 'UNDERSCORE' (noprec):   shift 153
     action 'LCURLY' (noprec):   error
     action 'RCURLY' (noprec):   error
     action 'EOF' (noprec):   error
@@ -1706,7 +1706,7 @@ state 28:  items:    TupleType -> Type 'COMMA' TupleType .
     action 'SEMICOLON' (noprec):   error
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
-    action 'LPAR' (noprec):   error
+    action 'LPAR' (noprec):   shift 154
     action 'RPAR' (noprec):   error
     action 'LBRACKET' (noprec):   error
     action 'RBRACKET' (noprec):   error
@@ -1743,7 +1743,7 @@ state 28:  items:    TupleType -> Type 'COMMA' TupleType .
     action 'THEN' (noprec):   error
     action 'TRUE' (noprec):   error
     action 'FALSE' (noprec):   error
-    action 'ID' (noprec):   shift 30
+    action 'ID' (noprec):   shift 152
     action 'STRINGLIT' (noprec):   error
     action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
@@ -1751,65 +1751,66 @@ state 28:  items:    TupleType -> Type 'COMMA' TupleType .
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 30:  items:    Params -> Type 'ID' . 'COMMA' Params
-    Params -> Type 'ID' . 
-  actions:    action 'TYPE' (noprec):   reduce Params --> Type 'ID'
-    action 'CASE' (noprec):   reduce Params --> Type 'ID'
-    action 'OF' (noprec):   reduce Params --> Type 'ID'
-    action 'UNDERSCORE' (noprec):   reduce Params --> Type 'ID'
-    action 'LCURLY' (noprec):   reduce Params --> Type 'ID'
-    action 'RCURLY' (noprec):   reduce Params --> Type 'ID'
-    action 'EOF' (noprec):   reduce Params --> Type 'ID'
+  immediate action: <none>  gotos:    goto Pat: 30
+state 30:  items:    Params -> Type Pat . 'COMMA' Params
+    Params -> Type Pat . 
+  actions:    action 'TYPE' (noprec):   reduce Params --> Type Pat
+    action 'CASE' (noprec):   reduce Params --> Type Pat
+    action 'OF' (noprec):   reduce Params --> Type Pat
+    action 'UNDERSCORE' (noprec):   reduce Params --> Type Pat
+    action 'LCURLY' (noprec):   reduce Params --> Type Pat
+    action 'RCURLY' (noprec):   reduce Params --> Type Pat
+    action 'EOF' (noprec):   reduce Params --> Type Pat
     action 'COMMA' (noprec):   shift 31
-    action 'SEMICOLON' (noprec):   reduce Params --> Type 'ID'
-    action 'EQ' (noprec):   reduce Params --> Type 'ID'
-    action 'ARROW' (noprec):   reduce Params --> Type 'ID'
-    action 'LPAR' (noprec):   reduce Params --> Type 'ID'
-    action 'RPAR' (noprec):   reduce Params --> Type 'ID'
-    action 'LBRACKET' (noprec):   reduce Params --> Type 'ID'
-    action 'RBRACKET' (noprec):   reduce Params --> Type 'ID'
-    action 'BAR' (noprec):   reduce Params --> Type 'ID'
-    action 'BACKARROW' (noprec):   reduce Params --> Type 'ID'
-    action 'MINUS' (noprec):   reduce Params --> Type 'ID'
-    action 'PLUS' (noprec):   reduce Params --> Type 'ID'
-    action 'DEQ' (noprec):   reduce Params --> Type 'ID'
-    action 'LTH' (noprec):   reduce Params --> Type 'ID'
-    action 'TIMES' (noprec):   reduce Params --> Type 'ID'
-    action 'DIV' (noprec):   reduce Params --> Type 'ID'
-    action 'NEG' (noprec):   reduce Params --> Type 'ID'
-    action 'AND' (noprec):   reduce Params --> Type 'ID'
-    action 'OR' (noprec):   reduce Params --> Type 'ID'
-    action 'NOT' (noprec):   reduce Params --> Type 'ID'
-    action 'IOTA' (noprec):   reduce Params --> Type 'ID'
-    action 'LENGTH' (noprec):   reduce Params --> Type 'ID'
-    action 'MAP' (noprec):   reduce Params --> Type 'ID'
-    action 'READ' (noprec):   reduce Params --> Type 'ID'
-    action 'REDUCE' (noprec):   reduce Params --> Type 'ID'
-    action 'FILTER' (noprec):   reduce Params --> Type 'ID'
-    action 'SCAN' (noprec):   reduce Params --> Type 'ID'
-    action 'REPLICATE' (noprec):   reduce Params --> Type 'ID'
-    action 'WRITE' (noprec):   reduce Params --> Type 'ID'
-    action 'BOOL' (noprec):   reduce Params --> Type 'ID'
-    action 'CHAR' (noprec):   reduce Params --> Type 'ID'
-    action 'ELSE' (noprec):   reduce Params --> Type 'ID'
-    action 'FN' (noprec):   reduce Params --> Type 'ID'
-    action 'FUN' (noprec):   reduce Params --> Type 'ID'
-    action 'IF' (noprec):   reduce Params --> Type 'ID'
-    action 'IN' (noprec):   reduce Params --> Type 'ID'
-    action 'INT' (noprec):   reduce Params --> Type 'ID'
-    action 'LET' (noprec):   reduce Params --> Type 'ID'
-    action 'THEN' (noprec):   reduce Params --> Type 'ID'
-    action 'TRUE' (noprec):   reduce Params --> Type 'ID'
-    action 'FALSE' (noprec):   reduce Params --> Type 'ID'
-    action 'ID' (noprec):   reduce Params --> Type 'ID'
-    action 'STRINGLIT' (noprec):   reduce Params --> Type 'ID'
-    action 'CHARLIT' (noprec):   reduce Params --> Type 'ID'
-    action 'TYPEVAR' (noprec):   reduce Params --> Type 'ID'
-    action 'NUM' (noprec):   reduce Params --> Type 'ID'
-    action 'error' (noprec):   reduce Params --> Type 'ID'
-    action '#' (noprec):   reduce Params --> Type 'ID'
-    action '$$' (noprec):   reduce Params --> Type 'ID'
-  immediate action: <none>  gotos:state 31:  items:    Params -> Type 'ID' 'COMMA' . Params
+    action 'SEMICOLON' (noprec):   reduce Params --> Type Pat
+    action 'EQ' (noprec):   reduce Params --> Type Pat
+    action 'ARROW' (noprec):   reduce Params --> Type Pat
+    action 'LPAR' (noprec):   reduce Params --> Type Pat
+    action 'RPAR' (noprec):   reduce Params --> Type Pat
+    action 'LBRACKET' (noprec):   reduce Params --> Type Pat
+    action 'RBRACKET' (noprec):   reduce Params --> Type Pat
+    action 'BAR' (noprec):   reduce Params --> Type Pat
+    action 'BACKARROW' (noprec):   reduce Params --> Type Pat
+    action 'MINUS' (noprec):   reduce Params --> Type Pat
+    action 'PLUS' (noprec):   reduce Params --> Type Pat
+    action 'DEQ' (noprec):   reduce Params --> Type Pat
+    action 'LTH' (noprec):   reduce Params --> Type Pat
+    action 'TIMES' (noprec):   reduce Params --> Type Pat
+    action 'DIV' (noprec):   reduce Params --> Type Pat
+    action 'NEG' (noprec):   reduce Params --> Type Pat
+    action 'AND' (noprec):   reduce Params --> Type Pat
+    action 'OR' (noprec):   reduce Params --> Type Pat
+    action 'NOT' (noprec):   reduce Params --> Type Pat
+    action 'IOTA' (noprec):   reduce Params --> Type Pat
+    action 'LENGTH' (noprec):   reduce Params --> Type Pat
+    action 'MAP' (noprec):   reduce Params --> Type Pat
+    action 'READ' (noprec):   reduce Params --> Type Pat
+    action 'REDUCE' (noprec):   reduce Params --> Type Pat
+    action 'FILTER' (noprec):   reduce Params --> Type Pat
+    action 'SCAN' (noprec):   reduce Params --> Type Pat
+    action 'REPLICATE' (noprec):   reduce Params --> Type Pat
+    action 'WRITE' (noprec):   reduce Params --> Type Pat
+    action 'BOOL' (noprec):   reduce Params --> Type Pat
+    action 'CHAR' (noprec):   reduce Params --> Type Pat
+    action 'ELSE' (noprec):   reduce Params --> Type Pat
+    action 'FN' (noprec):   reduce Params --> Type Pat
+    action 'FUN' (noprec):   reduce Params --> Type Pat
+    action 'IF' (noprec):   reduce Params --> Type Pat
+    action 'IN' (noprec):   reduce Params --> Type Pat
+    action 'INT' (noprec):   reduce Params --> Type Pat
+    action 'LET' (noprec):   reduce Params --> Type Pat
+    action 'THEN' (noprec):   reduce Params --> Type Pat
+    action 'TRUE' (noprec):   reduce Params --> Type Pat
+    action 'FALSE' (noprec):   reduce Params --> Type Pat
+    action 'ID' (noprec):   reduce Params --> Type Pat
+    action 'STRINGLIT' (noprec):   reduce Params --> Type Pat
+    action 'CHARLIT' (noprec):   reduce Params --> Type Pat
+    action 'TYPEVAR' (noprec):   reduce Params --> Type Pat
+    action 'NUM' (noprec):   reduce Params --> Type Pat
+    action 'error' (noprec):   reduce Params --> Type Pat
+    action '#' (noprec):   reduce Params --> Type Pat
+    action '$$' (noprec):   reduce Params --> Type Pat
+  immediate action: <none>  gotos:state 31:  items:    Params -> Type Pat 'COMMA' . Params
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -1868,64 +1869,64 @@ state 28:  items:    TupleType -> Type 'COMMA' TupleType .
     action '$$' (noprec):   error
   immediate action: <none>  gotos:    goto Type: 29
     goto Params: 32
-state 32:  items:    Params -> Type 'ID' 'COMMA' Params . 
-  actions:    action 'TYPE' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'CASE' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'OF' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'UNDERSCORE' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'LCURLY' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'RCURLY' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'EOF' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'COMMA' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'SEMICOLON' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'EQ' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'ARROW' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'LPAR' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'RPAR' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'LBRACKET' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'RBRACKET' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'BAR' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'BACKARROW' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'MINUS' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'PLUS' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'DEQ' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'LTH' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'TIMES' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'DIV' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'NEG' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'AND' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'OR' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'NOT' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'IOTA' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'LENGTH' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'MAP' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'READ' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'REDUCE' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'FILTER' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'SCAN' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'REPLICATE' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'WRITE' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'BOOL' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'CHAR' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'ELSE' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'FN' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'FUN' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'IF' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'IN' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'INT' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'LET' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'THEN' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'TRUE' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'FALSE' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'ID' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'STRINGLIT' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'CHARLIT' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'TYPEVAR' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'NUM' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action 'error' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action '#' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-    action '$$' (noprec):   reduce Params --> Type 'ID' 'COMMA' Params
-  immediate action:   reduce Params --> Type 'ID' 'COMMA' Params  gotos:state 33:  items:    Exp -> ConstantVal . 
+state 32:  items:    Params -> Type Pat 'COMMA' Params . 
+  actions:    action 'TYPE' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'CASE' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'OF' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'UNDERSCORE' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'LCURLY' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'RCURLY' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'EOF' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'COMMA' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'SEMICOLON' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'EQ' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'ARROW' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'LPAR' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'RPAR' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'LBRACKET' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'RBRACKET' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'BAR' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'BACKARROW' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'MINUS' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'PLUS' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'DEQ' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'LTH' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'TIMES' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'DIV' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'NEG' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'AND' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'OR' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'NOT' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'IOTA' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'LENGTH' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'MAP' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'READ' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'REDUCE' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'FILTER' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'SCAN' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'REPLICATE' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'WRITE' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'BOOL' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'CHAR' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'ELSE' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'FN' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'FUN' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'IF' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'IN' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'INT' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'LET' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'THEN' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'TRUE' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'FALSE' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'ID' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'STRINGLIT' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'CHARLIT' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'TYPEVAR' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'NUM' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action 'error' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action '#' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+    action '$$' (noprec):   reduce Params --> Type Pat 'COMMA' Params
+  immediate action:   reduce Params --> Type Pat 'COMMA' Params  gotos:state 33:  items:    Exp -> ConstantVal . 
   actions:    action 'TYPE' (noprec):   reduce Exp --> ConstantVal
     action 'CASE' (noprec):   reduce Exp --> ConstantVal
     action 'OF' (noprec):   reduce Exp --> ConstantVal

@@ -156,37 +156,39 @@ let dynalloc (size_reg : reg,
     let byte_size_offset_reg = newReg "byte_size_offset"
     let word_size_offset_reg = newReg "word_size_offset"
 
-
+    let elem_size_counts = List.countBy id (getElemSizes ty) |> Map.ofList
     (* Use current Rhp as allocation address. *)
     let code1 = [ MV (place, Rhp) 
-                ; LI (offset_reg, 0)
-                ; ADDI (byte_size_offset_reg, size_reg, 3)
-                ; ANDI (byte_size_offset_reg, byte_size_offset_reg, -4)
-                ; SLLI (word_size_offset_reg, size_reg, 2) ]
+                ; LI (offset_reg, 0) ]
+                @ match Map.tryFind ESByte elem_size_counts with
+                  | Some n -> [ ADDI (byte_size_offset_reg, size_reg, 3)
+                              ; ANDI (byte_size_offset_reg, byte_size_offset_reg, -4)
+                              ; LI   (tmp_reg, n)
+                              ; MUL  (tmp_reg, tmp_reg, byte_size_offset_reg)
+                              ; ADD  (offset_reg, offset_reg, tmp_reg) ]
+                  | None -> []
+                @ match Map.tryFind ESWord elem_size_counts with
+                  | Some n -> [ SLLI (word_size_offset_reg, size_reg, 2)
+                              ; LI   (tmp_reg, n)
+                              ; MUL  (tmp_reg, tmp_reg, word_size_offset_reg)
+                              ; ADD  (offset_reg, offset_reg, tmp_reg) ]
+                  | None -> []
 
     (* For char/bool: Align address to 4-byte boundary by rounding up. *)
     (*                (By adding 3 and clearing 2 LSBs *)
     (* For int and arrays: Multiply logical size by 4, no alignment. *)
-    let addSizeToOffset size = match size with
-                                | ESByte -> [ ADD  (offset_reg, offset_reg, byte_size_offset_reg) ]
-                                | ESWord -> [ ADD  (offset_reg, offset_reg, word_size_offset_reg) ]
-
-    let code2 = List.collect addSizeToOffset (getElemSizes ty)
 
     (* Make space for array size (+4). Increase Rhp. *)
     (* Save element count in header. *)
-    let code3 =
+    let code2 =
         [ ADDI (offset_reg, offset_reg, 4)
         ; ADD (Rhp, Rhp, offset_reg)
         ; SW (size_reg, place, 0) ]
 
-    code1 @ code2 @ code3
+    code1 @ code2
 
-let splitRegList (cutoff : int) (reg_tree_list : reg list) : reg list * reg list * int = 
-    let regOrStack (return_reg, return_stack, i) reg = 
-      if i < cutoff then (return_reg@[reg], return_stack, i+1)
-      else               (return_reg, return_stack@[reg], i+1)
-    List.fold (regOrStack) ([], [], 0) reg_tree_list
+let splitRegList (cutoff : int) (reg_tree_list : reg list) : reg list * reg list = 
+    List.splitAt (min cutoff (List.length reg_tree_list)) reg_tree_list
 
 let storeRegsStack (symb_reg_list : reg list) (reg_stack_list : reg list) (real_reg_list : reg list) (address_reg : reg) : ((Instruction list)  * (Instruction list)) =
     (List.map MV (List.zip real_reg_list symb_reg_list), 
@@ -198,7 +200,8 @@ let loadRegsStack (symb_reg_list : reg List) (reg_stack_list : reg List) (real_r
 
 let moveCodeGen (sw_or_lw : bool) (cutoff : int) (reg_tree : RegTree) (address_reg : reg) : (Instruction list) * int * reg list =
   let reg_tree_list = regTreeTraversal reg_tree
-  let (symb_reg_list, reg_stack_list, len) = splitRegList cutoff reg_tree_list
+  let (symb_reg_list, reg_stack_list) = splitRegList cutoff reg_tree_list
+  let len = List.length reg_tree_list
  
   let stack_offset = 4 * (len - cutoff)
   if stack_offset > 2047 then
@@ -221,17 +224,16 @@ let moveStackCode (stack_space : int) (fid : addr) (pos : Position) : Instructio
 let compileArrayAddresses (addr_reg_list : reg list) (size_reg : reg) (elem_sizes : ElemSize list) (place : reg) : Instruction list =
   let byte_size_offset_reg = newReg "byte_size_offset"
   let word_size_offset_reg = newReg "word_size_offset"
-  let (bs_bool, ws_bool) = List.fold (fun (b1, b2) es -> match es with | ESByte -> (true, b2) | ESWord -> (b1, true)) (false, false) elem_sizes
 
   let byte_offset_code = [ ADDI (byte_size_offset_reg, size_reg, 3)
                          ; ANDI (byte_size_offset_reg, byte_size_offset_reg, -4)]
   let word_offset_code = [SLLI (word_size_offset_reg, size_reg, 2) ]
-  let offsets_code = 
-    match (bs_bool, ws_bool) with
-    | (true, true) -> byte_offset_code @ word_offset_code
-    | (true, false) -> byte_offset_code
-    | (false, true) -> word_offset_code
-    | _ -> [] //Only possible for the array of empty tuples.
+
+  let offsets_code = Set.fold (fun code es ->
+                                match es with
+                                  | ESByte -> code@byte_offset_code
+                                  | ESWord -> code@word_offset_code
+                              ) [] (Set.ofList elem_sizes)
 
   let addr_offset_code = 
     match addr_reg_list with
@@ -268,9 +270,7 @@ let storeLoadAtAddressesHelper (sources : reg list) (addresses : reg list) (size
   List.collect (fun (elem, addr, elem_size) ->
                      [ f elem_size (elem, addr, 0) ]
                    ) (List.zip3 sources addresses sizes) 
-  // @ List.collect (fun (addr, elem_size) ->
-  //                  [ ADDI (addr, addr, elemSizeToInt elem_size)]
-  //                  ) (List.zip addresses sizes)
+
 let storeRegsAtAddresses (sources : reg list) (addresses : reg list) (sizes : ElemSize list) : Instruction list =
   storeLoadAtAddressesHelper sources addresses sizes Store
 
@@ -280,7 +280,6 @@ let loadRegsFromAddresses (destinations : reg list) (addresses : reg list) (size
 let incrementAddressesByElemSize (addresses : reg list) (sizes : ElemSize list) : Instruction list =
   List.collect (fun (addr, elem_size) ->
                      [ADDI (addr, addr, elemSizeToInt elem_size)]
-                    // []
                    ) (List.zip addresses sizes)
 (* Passing arguments to called function *)
 (* For each register 'r' in 'args', copy them to registers from
@@ -764,15 +763,14 @@ let rec compileExp  (e      : TypedExp)
       let sizes = getElemSizes elem_type
       let size_reg = newReg "size" (* size of input/output array *)
       let src_arr_reg  = newReg "arr"  (* address of array *)
-      let ind_arr_reg = newReg "ind_arr" (* array of indices to keep *)
-      let ind_addr_reg = newReg "ind_addr"
-      let prev_ind_reg = newReg "prev_ind"
-      let cur_ind_reg = newReg "cur_ind"
-      let ind_dif_reg = newReg "ind_dif"
+      let bool_arr_reg = newReg "bool_arr" (* boolean array mask *)
+      let bool_addr_reg = newReg "bool_addr"
       let src_addr_reg_list = newRegTree "src_arr_addr" elem_type |> regTreeTraversal
       let dst_addr_reg_list = newRegTree "dst_arr_addr" elem_type |> regTreeTraversal
       let arg_reg_tree = newRegTree "arg" elem_type
       let cond_reg = newReg "cond"
+      let one_const_reg = newReg "one_const"
+      let bool_tmp_reg = newReg "bool_tmp"
       let place = unpackRegTreeSingle reg_tree
 
       let arr_code = compileExp arr_exp vtable (Place src_arr_reg)
@@ -787,64 +785,67 @@ let rec compileExp  (e      : TypedExp)
       
       let init_regs_code = [ MV (i_reg, Rzero)
                            ; MV (j_reg, Rzero)
-                           ; MV (prev_ind_reg, Rzero)
-                           ; ADDI (ind_addr_reg, ind_arr_reg, (elemSizeToInt ESWord))
+                           ; LI (one_const_reg, 1)
+                           ; ADDI (bool_addr_reg, bool_arr_reg, (elemSizeToInt ESWord))
                            ]
-      let loop_filter_index_beg = newLab "loop_filter_index__beg"
-      let loop_filter_index_end = newLab "loop_filter_index__end"
-      let loop_filter_index_header_code = [ LABEL (loop_filter_index_beg)
-                                          ; BGE (i_reg, size_reg, loop_filter_index_end)
+      let loop_filter_mask_beg = newLab "loop_filter_mask__beg"
+      let loop_filter_mask_end = newLab "loop_filter_mask__end"
+      let loop_filter_mask_header_code = [ LABEL (loop_filter_mask_beg)
+                                          ; BGE (i_reg, size_reg, loop_filter_mask_end)
                                           ]
       
       let cond_false = newLab "cond_false"
+      let cond_true = newLab "cond_true"
 
-      let loop_filter_index_body_code = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list sizes
+      let loop_filter_mask_body_code  = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list sizes
                                       @ incrementAddressesByElemSize src_addr_reg_list sizes
                                       @ applyFunArg(farg, [arg_reg_tree], vtable, (Place cond_reg), pos)
                                       @ [ BEQ (cond_reg, Rzero, cond_false) 
-                                        ; SW (i_reg, ind_addr_reg, 0)
-                                        ; ADDI (ind_addr_reg, ind_addr_reg, (elemSizeToInt ESWord))
+                                        ; SB (one_const_reg, bool_addr_reg, 0)
                                         ; ADDI (j_reg, j_reg, 1)
-                                        ; LABEL cond_false ]
+                                        ; J cond_true
+                                        ; LABEL cond_false
+                                        ; SB (Rzero, bool_addr_reg, 0)
+                                        ; LABEL cond_true
+                                        ; ADDI (bool_addr_reg, bool_addr_reg, (elemSizeToInt ESByte))]
 
-      let loop_filter_index_footer_code = [ ADDI (i_reg, i_reg, 1)
-                                          ; J loop_filter_index_beg
-                                          ; LABEL loop_filter_index_end
+      let loop_filter_mask_footer_code = [ ADDI (i_reg, i_reg, 1)
+                                          ; J loop_filter_mask_beg
+                                          ; LABEL loop_filter_mask_end
                                           ]
-      let set_new_ind_length_code = [ SW (j_reg, ind_arr_reg, 0) ]
 
       let loop_copy_beg = newLab "loop_copy_beg"
       let loop_copy_end = newLab "loop_copy_end"
 
       let loop_copy_header_code = [ MV (i_reg, Rzero)
-                                  ; ADDI (ind_addr_reg, ind_arr_reg, (elemSizeToInt ESWord))
+                                  ; ADDI (bool_addr_reg, bool_arr_reg, (elemSizeToInt ESWord))
                                   ; LABEL (loop_copy_beg)
-                                  ; BGE (i_reg, j_reg, loop_copy_end)
+                                  ; BGE (i_reg, size_reg, loop_copy_end)
                                   ]
-
-      let loop_copy_body_code = [ LW (cur_ind_reg, ind_addr_reg, 0)
-                                ; SUB (ind_dif_reg, cur_ind_reg, prev_ind_reg)
-                                ; MV (prev_ind_reg, cur_ind_reg)
-                                ]
-                                @ compileAddIndexToAddresses src_addr_reg_list ind_dif_reg sizes
+      let bool_false = newLab "bool_false"
+      let loop_copy_body_code =   [ LB  (bool_tmp_reg, bool_addr_reg, 0)
+                                  ; BNE (bool_tmp_reg, one_const_reg, bool_false) ]
                                 @ loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list sizes
                                 @ storeRegsAtAddresses (regTreeTraversal arg_reg_tree) dst_addr_reg_list sizes
                                 @ incrementAddressesByElemSize dst_addr_reg_list sizes
+                                @ [ LABEL bool_false]
+                                
       
-      let loop_copy_footer_code = [ ADDI (i_reg, i_reg, 1)
-                                  ; ADDI (ind_addr_reg, ind_addr_reg, (elemSizeToInt ESWord))
+      let loop_copy_footer_code = incrementAddressesByElemSize src_addr_reg_list sizes
+                                @ [ ADDI (i_reg, i_reg, 1)
+                                  ; ADDI (bool_addr_reg, bool_addr_reg, (elemSizeToInt ESByte))
                                   ; J loop_copy_beg
                                   ; LABEL loop_copy_end
                                   ]
 
       arr_code
        @ get_size_code
-       @ dynalloc (size_reg, ind_arr_reg, Int)
+       @ dynalloc (size_reg, bool_arr_reg, Bool)
        @ src_start_addr_code
        @ init_regs_code
-       @ loop_filter_index_header_code
-       @ loop_filter_index_body_code
-       @ loop_filter_index_footer_code
+       @ loop_filter_mask_header_code
+       @ loop_filter_mask_body_code
+       @ loop_filter_mask_footer_code
        @ dynalloc (j_reg, place, elem_type)
        @ src_start_addr_code
        @ dst_start_addr_code
