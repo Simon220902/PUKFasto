@@ -240,14 +240,15 @@ and copyConstPropFoldFunArg (vtable : VarTable)
         | FunName fname -> FunName fname
         | Lambda (rettype, paramls, body, pos) ->
             (* Remove any bindings with the same names as the parameters. *)
-            let paramNames = (List.map (fun (Param (name, _)) -> name) paramls)
-            let vtable'    = SymTab.removeMany paramNames vtable
+            let param_names = List.collect (fun (Param (pat, _)) -> extractNamesFromPattern pat) paramls
+            let vtable'    = SymTab.removeMany param_names vtable
             Lambda (rettype, paramls, copyConstPropFoldExp vtable' body, pos)
 
 let copyConstPropFoldFunDec = function
     | FunDec (fname, rettype, paramls, body, loc) ->
-        let parameterRenameTab : AlphaRenaming.RenameTab = SymTab.fromList (List.map (fun (Param (name, _)) -> (name, name)) paramls)
-        let renamed_body = AlphaRenaming.rename parameterRenameTab body
+        let param_names = List.collect (fun (Param (pat, _)) -> extractNamesFromPattern pat) paramls
+        let parameter_renametab : AlphaRenaming.RenameTab = SymTab.fromList (List.zip param_names param_names)
+        let renamed_body = AlphaRenaming.rename parameter_renametab body
         let body' = copyConstPropFoldExp (SymTab.empty ()) renamed_body
         FunDec (fname, rettype, paramls, body', loc)
 

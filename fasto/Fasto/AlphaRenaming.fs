@@ -83,16 +83,32 @@ let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
 and renameFunArg (renametab : RenameTab) (fun_arg : FunArg<Type>) : FunArg<Type> =
   match fun_arg with
     | FunName s -> FunName s
-    | Lambda (t, p_list, e, p) ->
-      let (new_p_list, renametab', e') = List.fold ( fun (new_p_list, renametab', e') param ->
-                                                      let name = match param with Param (name, t) -> name
-                                                      match SymTab.lookup name renametab' with
-                                                        | Some _ ->
-                                                          let new_name = newName name renametab'
-                                                          let renametab'' = SymTab.bind name new_name renametab'
-                                                          let e'' = rename renametab'' e'
-                                                          (new_p_list@[Param (new_name, t)], renametab'', e'')
-                                                        | None -> (new_p_list@[param], renametab', e'))
-                                                   ([], renametab, e) p_list
-      let e'' = rename renametab e'
-      Lambda (t, new_p_list, e'', p)
+    | Lambda (t, parms, e, p) ->
+      let renameParameters parms renametab =
+        let rec renamePattern renametab pat =
+          match pat with
+            | Wildcard -> (pat, renametab)
+            | Variable name -> 
+              match SymTab.lookup name renametab with
+                | Some _ ->
+                  let new_name = newName name renametab
+                  let renametab' = SymTab.bind name new_name renametab
+                  (Variable new_name, renametab')
+                | None -> (Variable name, renametab)
+            | TuplePat pats ->
+              let renamePats (new_pats, renametab) pat =
+                let (pat', renametab') = renamePattern renametab pat
+                (new_pats@[pat'], renametab')
+
+              let (pats', renametab') = List.fold renamePats ([], renametab) pats
+              (TuplePat pats', renametab')
+        
+        List.fold (fun (new_params, renametab) (Param (pat, ty)) ->
+                    let (pat', renametab') = renamePattern renametab pat
+                    (new_params@[Param (pat', ty)], renametab')
+                  ) ([], renametab) parms
+      
+      let (new_p_list, renametab') = renameParameters parms renametab
+      
+      let e' = rename renametab' e
+      Lambda (t, new_p_list, e', p)

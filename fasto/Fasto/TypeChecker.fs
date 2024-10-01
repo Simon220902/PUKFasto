@@ -220,6 +220,14 @@ and checkExp  (ftab : FunTable)
         (result_type, Apply (f, (List.zip args_dec tps_args), pos))
 
     | Let (pat, exp, _, exp_body, pos) ->
+      // Check that none of the variables in the pattern have the same name
+      let names_num = extractNamesFromPattern pat |> List.countBy id
+      List.iter (fun (name, n) ->
+              if n > 1 then
+                raise (MyError( "Variable name " + name + " is used multiple times in same let binding.", pos ))
+              else ()
+            ) names_num
+      
       let (t1, exp_dec) = checkExp ftab vtab exp
 
       let rec bindPatToType pat' tp vtab =
@@ -421,12 +429,20 @@ and checkFunWithVtable  (ftab : FunTable)
                       : TypedFunDec =
     let (FunDec (fname, rettype, parms, body, funpos)) = fdec
     (* Expand vtable by adding the parameters to vtab. *)
-    let addParam ptable (Param (pname, ty)) =
-            match SymTab.lookup pname ptable with
+    let rec addParam ptable pat ty =
+      match (pat, ty) with
+        | (Wildcard, _) -> ptable
+        | (Variable pname, ty) ->
+          match SymTab.lookup pname ptable with
               | Some _ -> reportOther ("Multiple parameters named " + pname)
                                       funpos
               | None   -> SymTab.bind pname ty ptable
-    let paramtable = List.fold addParam (SymTab.empty()) parms
+        | (TuplePat pats, Tuple tys) when (List.length pats) = (List.length tys) ->
+          List.fold2 addParam ptable pats tys
+        | (TuplePat pats, _) ->
+          reportTypePatternWrong "parameter-pattern" ty pat pos
+    let (pats, tys) = List.map (fun (Param (pat, ty)) -> (pat, ty)) parms |> List.unzip 
+    let paramtable = List.fold2 addParam (SymTab.empty()) pats tys
     let vtab' = SymTab.combine paramtable vtab
     let (body_type, body') = checkExp ftab vtab' body
     if body_type = rettype

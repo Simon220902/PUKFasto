@@ -242,9 +242,15 @@ and removeDeadBindingsInFunArg (farg : TypedFunArg) =
         | FunName fname -> (false, SymTab.empty(), FunName fname)
         | Lambda (rettype, paramls, body, pos) ->
             let (io, uses, body') = removeDeadBindingsInExp body
-            let uses' = List.fold (fun acc (Param (pname,_)) ->
-                                     SymTab.remove pname acc
-                                  ) uses paramls
+            let rec symTabRemover acc pat =
+                match pat with
+                | Wildcard -> acc
+                | Variable (name) -> 
+                    SymTab.remove name acc
+                | TuplePat pats ->
+                    List.fold symTabRemover acc pats
+            let pats = List.map (fun (Param (pat, _)) -> pat) paramls
+            let uses' = List.fold symTabRemover uses pats
             (io,
              uses',
              Lambda (rettype, paramls, body', pos))
