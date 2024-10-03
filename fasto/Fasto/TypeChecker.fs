@@ -75,15 +75,6 @@ let reportUnknownId kind name pos =
 
 let reportOther msg pos = reportError msg pos
 
-(* Determine if a value of some type can be printed with write() *)
-let printable (tp : Type) : bool =
-  match tp with
-    | Int  -> true
-    | Bool -> true
-    | Char -> true
-    | Array Char -> true
-    | _    -> false  (* For all other array types *)
-
 (* Type-check the two operands to a binary operator - they must both be
    of type 't'. Returns the decorated operands on success. *)
 let rec checkBinOp  (ftab : FunTable)
@@ -262,9 +253,7 @@ and checkExp  (ftab : FunTable)
 
     | Write (e, _, pos) ->
         let (t, e') = checkExp ftab vtab e
-        if printable t
-        then (t, Write (e', t, pos))
-        else reportTypeWrongKind "argument of write" "printable" t pos
+        (t, Write (e', t, pos))
 
     | Index (a_exp, i_exp, _, pos) ->
         let (a_type, a_exp_dec) = checkExp ftab vtab a_exp

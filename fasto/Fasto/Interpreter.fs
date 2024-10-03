@@ -424,19 +424,36 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
 
   | Write(exp,t,p) ->
         let v  = evalExp(exp, vtab, ftab)
-        match v with
-          | IntVal  n -> printfn "%i " n
-          | BoolVal b -> let res = if(b) then "true " else "false "
-                         printfn "%s" res
-          | CharVal c -> printfn "%c " c
-          | ArrayVal (a, Char) ->
-             let mapfun = function
-                   | CharVal c -> c
-                   | otherwise -> raise (MyError("Write argument " +
-                                                   ppVal 0 v +
-                                                   " should have been evaluated to string", p))
-             printfn "%s" ( System.String.Concat (List.map mapfun a) )
-          | otherwise -> raise (MyError("Write can be called only on basic and array(char) types ", p))
+
+        let rec writeVal v : unit =
+            match v with
+            | IntVal  n -> printf "%i " n
+            | BoolVal b -> let res = if (b) then "true " else "false "
+                           printf "%s" res
+            | CharVal c -> printf "%c " c
+            | ArrayVal (a, Char) ->
+              let mapfun = function
+                    | CharVal c -> c
+                    | otherwise -> raise (MyError("Write argument " +
+                                                    ppVal 0 v +
+                                                    " should have been evaluated to string", p))
+              printf "%s" ( System.String.Concat (List.map mapfun a) )
+            | ArrayVal (a, tp) ->
+              printf "{"
+              List.iteri (fun i v ->
+                          do writeVal v
+                          if i < (List.length a)-1 then
+                            printf ", ") a
+              printf "}"
+            | TupleVal (ts) ->
+              printf "("
+              List.iteri (fun i v ->
+                          do writeVal v
+                          if i < (List.length ts)-1 then
+                            printf ", ") ts
+              printf ")"
+        writeVal v |> ignore
+        printf "\n"
         v
 
 

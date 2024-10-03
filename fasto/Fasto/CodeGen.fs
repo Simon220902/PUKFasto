@@ -512,26 +512,83 @@ let rec compileExp  (ftab      : FunTable)
         | _ -> raise (MyError("Read of an unsupported type: " + ppType tp, pos))
 
   | Write(e, tp, pos) ->
-    let tmp = newRegTree "tmp" tp
-    let tmp_reg = unpackRegTreeSingle tmp
-    let codeexp = compileExp ftab e vtable tmp @ [ MV ((unpackRegTreeSingle reg_tree), tmp_reg) ]
-    match tp with
-      | Int  -> codeexp @ [ MV(Ra0,(unpackRegTreeSingle reg_tree)); JAL("p.putint", [Ra0]) ]
-      | Char -> codeexp @ [ MV(Ra0,(unpackRegTreeSingle reg_tree)); JAL("p.putchar",[Ra0]) ]
-      | Bool ->
-          let tlab = newLab "wBoolF"
-          codeexp @
-           [ LA (Ra0, "s.true")
-           ; BNE ((unpackRegTreeSingle reg_tree), Rzero, tlab)
-           ; LA (Ra0, "s.false")
-           ; LABEL tlab
-           ; JAL ("p.putstring", [Ra0])
-           ]
+    let codeexp = compileExp ftab e vtable reg_tree
+    
+    let rec genWriteCode rt tp =
+      match tp with
+        | Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
+        | Char -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putchar",[Ra0]) ]
+        | Bool ->
+            let tlab = newLab "wBoolF"
+            [ LA (Ra0, "s.true")
+            ; BNE ((unpackRegTreeSingle rt), Rzero, tlab)
+            ; LA (Ra0, "s.false")
+            ; LABEL tlab
+            ; JAL ("p.putstring", [Ra0])
+            ]
+        | Array Char ->
+            [ MV (Ra0, (unpackRegTreeSingle rt))
+            ; JAL("p.putstring", [Ra0]) ]
+        | Tuple tps ->
+            [ LA (Ra0, "s.lparen")
+            ; JAL ("p.putstring", [Ra0]) ]
+          @ List.collect (fun (i, (rt, tp)) ->
+                            (genWriteCode rt tp)
+                            @ if i < (List.length tps)-1 then [ LA (Ra0, "s.commaspace") ; JAL ("p.putstring", [Ra0])]
+                              else []
+            ) (List.indexed (List.zip (unpackRegTreeTuple rt) tps))
+          @ [ LA (Ra0, "s.rparen")
+            ; JAL ("p.putstring", [Ra0])
+            ]
+        | Array elem_tp ->
+          let src_sizes = getElemSizes elem_tp
+          let size_reg = newReg "size" (* size of input/output array *)
 
-      | Array Char ->
-           codeexp @ [ MV (Ra0, tmp_reg)
-                     ; JAL("p.putstring", [Ra0]) ]
-      | _ -> raise (MyError("Write of an unsupported type: " + ppType tp, pos))
+          let src_arr_reg  = unpackRegTreeSingle rt //newReg "arr1"  (* address of array 1 *)
+          let src_addr_reg_list = newRegTree "src_arr_addr" elem_tp |> regTreeTraversal
+          let arg_reg_tree = newRegTree "arg" elem_tp
+          let get_size_code = [ LW (size_reg, src_arr_reg, 0) ]
+        
+          let src_start_addr_code = compileStartArrayAddresses src_addr_reg_list size_reg src_sizes src_arr_reg
+
+          let i_reg = newReg "i"
+          let write_closing_bracket = newLab "write_closing_bracket"
+          let init_regs_code = [ MV (i_reg, Rzero)
+                               ; BEQ (size_reg, Rzero, write_closing_bracket)
+                               ; ADDI (size_reg, size_reg, -1) ]
+          let loop_beg = newLab "loop_beg"
+          let loop_end = newLab "loop_end"
+          let loop_header_code = [ LABEL (loop_beg)
+                                  ; BGE (i_reg, size_reg, loop_end) // checks if i_reg is 
+                                  ]
+          let loop_write_code = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list src_sizes
+                              @ incrementAddressesByElemSize src_addr_reg_list src_sizes
+                              @ genWriteCode arg_reg_tree elem_tp
+                              @ [ LA (Ra0, "s.commaspace")
+                                ; JAL ("p.putstring", [Ra0]) ]
+
+          let loop_footer_code =
+                  [ ADDI (i_reg, i_reg, 1)
+                  ; J loop_beg
+                  ; LABEL loop_end ]
+                  @ loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list src_sizes
+                  @ genWriteCode arg_reg_tree elem_tp
+
+          get_size_code
+          @ src_start_addr_code
+          @ [ LA (Ra0, "s.lcurly")
+            ; JAL ("p.putstring", [Ra0]) ]
+          @ init_regs_code
+          @ loop_header_code
+          @ loop_write_code
+          @ loop_footer_code
+          @ [ LABEL write_closing_bracket ]
+          @ [ LA (Ra0, "s.rcurly")
+            ; JAL ("p.putstring", [Ra0]) ]
+
+    codeexp
+    @ genWriteCode reg_tree tp    
+
 
   (* Comparison checking, later similar code for And and Or. *)
   | Equal (e1, e2, tp, pos) ->
@@ -570,8 +627,6 @@ let rec compileExp  (ftab      : FunTable)
             let loop_header_code = [ LABEL (loop_beg)
                                    ; BGE (i_reg, size1_reg, loop_end)
                                    ]
-            (* map is 'arr[i] = f(old_arr[i])'. *)
-
             let loop_equal_code = loadRegsFromAddresses (regTreeTraversal arg1_reg_tree) src1_addr_reg_list src_sizes
                                 @ loadRegsFromAddresses (regTreeTraversal arg2_reg_tree) src2_addr_reg_list src_sizes
                                 @ incrementAddressesByElemSize src1_addr_reg_list src_sizes
@@ -1159,7 +1214,7 @@ and compileFun (ftab : FunTable) (fundec : TypedFunDec) : Prog =
 (* compile program *)
 let compile (funs : TypedProg) : Instruction list =
   let ftab = SymTab.fromList (List.map (fun fundec -> (getFunName fundec, fundec)) funs)
-  stringTable := [("s.true","true"); ("s.false","false")]
+  stringTable := [("s.true","true"); ("s.false","false"); ("s.lparen","("); ("s.rparen",")"); ("s.lcurly","{"); ("s.rcurly","}"); ("s.commaspace",", ");]
   let funsCode = List.concat (List.map (compileFun ftab) funs)
   let stringdata = List.map buildString (!stringTable)
   let main_prog =
