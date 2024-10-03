@@ -257,15 +257,22 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
       match res with
         | IntVal a -> IntVal (-a)
         | _ -> reportWrongType "operand of ~" Int res (expPos e)
-  | Equal(e1, e2, pos) ->
+  | Equal(e1, e2, _, pos) ->
         let r1 = evalExp(e1, vtab, ftab)
         let r2 = evalExp(e2, vtab, ftab)
         match (r1, r2) with
-          | (IntVal  n1, IntVal  n2) -> BoolVal (n1 = n2)
-          | (BoolVal b1, BoolVal b2) -> BoolVal (b1 = b2)
-          | (CharVal c1, CharVal c2) -> BoolVal (c1 = c2)
-          | (ArrayVal _, _) -> reportBadType "left operand of =" "a base type" r1 pos
-          | (_, _) -> reportWrongType "right operand of =" (valueType r1) r2 pos
+          | (IntVal  n1, IntVal  n2)   -> BoolVal (n1 = n2)
+          | (BoolVal b1, BoolVal b2)   -> BoolVal (b1 = b2)
+          | (CharVal c1, CharVal c2)   -> BoolVal (c1 = c2)
+          | (ArrayVal (a1, t1) , ArrayVal (a2, t2)) when t1 = t2 ->
+            BoolVal (a1 = a2)
+          | (TupleVal t1, TupleVal t2) ->
+            let tps_t1 = List.map valueType t1
+            let tps_t2 = List.map valueType t2
+            if tps_t1 = tps_t2 then
+              BoolVal (t1 = t2)
+            else reportWrongType "operands of = do not match" (Tuple tps_t1) r2 pos
+          | (_, _) -> reportWrongType "operands of = do not match" (valueType r1) r2 pos
   | Less(e1, e2, pos) ->
         let r1 = evalExp(e1, vtab, ftab)
         let r2 = evalExp(e2, vtab, ftab)

@@ -33,7 +33,7 @@ let rec expCalls = function
     | Var _ -> []
     | Plus (e1, e2, _) -> expCalls e1 @ expCalls e2
     | Minus (e1, e2, _) -> expCalls e1 @ expCalls e2
-    | Equal (e1, e2, _) -> expCalls e1 @ expCalls e2
+    | Equal (e1, e2, _, _) -> expCalls e1 @ expCalls e2
     | Less (e1, e2, _) -> expCalls e1 @ expCalls e2
     | If (e1, e2, e3, _) -> expCalls e1 @ expCalls e2 @ expCalls e3
     | Apply (fname, (es_tps), _) ->

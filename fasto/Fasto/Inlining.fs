@@ -26,9 +26,9 @@ let rec inlineInExp (graph : CallGraph)
         | Minus (e1, e2, pos) ->
             Minus (inlineInExp graph prog e1,
                    inlineInExp graph prog e2, pos)
-        | Equal (e1, e2, pos) ->
+        | Equal (e1, e2, t, pos) ->
             Equal (inlineInExp graph prog e1,
-                   inlineInExp graph prog e2, pos)
+                   inlineInExp graph prog e2, t, pos)
         | Less (e1, e2, pos) ->
             Less (inlineInExp graph prog e1,
                   inlineInExp graph prog e2, pos)

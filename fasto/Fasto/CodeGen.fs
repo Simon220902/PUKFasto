@@ -534,19 +534,74 @@ let rec compileExp  (ftab      : FunTable)
       | _ -> raise (MyError("Write of an unsupported type: " + ppType tp, pos))
 
   (* Comparison checking, later similar code for And and Or. *)
-  | Equal (e1, e2, pos) ->
-      let t1 = newReg "eq_L"
-      let t2 = newReg "eq_R"
-      let code1 = compileExp ftab e1 vtable (Place t1)
-      let code2 = compileExp ftab e2 vtable (Place t2)
+  | Equal (e1, e2, tp, pos) ->
+      let t1 = newRegTree "eq_L" tp
+      let t2 = newRegTree "eq_R" tp
+      let code1 = compileExp ftab e1 vtable t1
+      let code2 = compileExp ftab e2 vtable t2
       let falseLabel = newLab "false"
+
+      let rec checkEquality rt1 rt2 tp =
+        match tp with
+          | Bool | Int | Char ->
+            [ BNE (unpackRegTreeSingle rt1, unpackRegTreeSingle rt2, falseLabel) ]
+          | Tuple tps ->
+            List.collect (fun (rt1, rt2, tp) -> checkEquality rt1 rt2 tp) (List.zip3 (unpackRegTreeTuple rt1) (unpackRegTreeTuple rt2) tps)
+          | Array elem_tp ->
+            let src_sizes = getElemSizes elem_tp
+            let size1_reg = newReg "size1" (* size of input/output array *)
+            let size2_reg = newReg "size2" (* size of input/output array *)
+            let src1_arr_reg  = unpackRegTreeSingle rt1 //newReg "arr1"  (* address of array 1 *)
+            let src2_arr_reg  = unpackRegTreeSingle rt2 //newReg "arr2"  (* address of array 2 *)
+            let src1_addr_reg_list = newRegTree "src_arr_addr1" elem_tp |> regTreeTraversal
+            let src2_addr_reg_list = newRegTree "src_arr_addr2" elem_tp |> regTreeTraversal
+            let arg1_reg_tree = newRegTree "arg1" elem_tp
+            let arg2_reg_tree = newRegTree "arg2" elem_tp
+
+            let get_sizes_code = [ LW (size1_reg, src1_arr_reg, 0) ; LW (size2_reg, src2_arr_reg, 0) ]
+          
+            let src1_start_addr_code = compileStartArrayAddresses src1_addr_reg_list size1_reg src_sizes src1_arr_reg
+            let src2_start_addr_code = compileStartArrayAddresses src2_addr_reg_list size2_reg src_sizes src2_arr_reg
+
+            let i_reg = newReg "i"
+            let init_regs_code = [ MV (i_reg, Rzero) ]
+            let loop_beg = newLab "loop_beg"
+            let loop_end = newLab "loop_end"
+            let loop_header_code = [ LABEL (loop_beg)
+                                   ; BGE (i_reg, size1_reg, loop_end)
+                                   ]
+            (* map is 'arr[i] = f(old_arr[i])'. *)
+
+            let loop_equal_code = loadRegsFromAddresses (regTreeTraversal arg1_reg_tree) src1_addr_reg_list src_sizes
+                                @ loadRegsFromAddresses (regTreeTraversal arg2_reg_tree) src2_addr_reg_list src_sizes
+                                @ incrementAddressesByElemSize src1_addr_reg_list src_sizes
+                                @ incrementAddressesByElemSize src2_addr_reg_list src_sizes
+                                @ checkEquality arg1_reg_tree arg2_reg_tree elem_tp
+
+            let loop_footer_code =
+                    [ ADDI (i_reg, i_reg, 1)
+                    ; J loop_beg
+                    ; LABEL loop_end
+                    ]
+            get_sizes_code
+            @ [ BEQ (src1_arr_reg, src2_arr_reg, loop_end) // If the arrays are stored at the same address we do not want to check all their elements.
+              ; BNE (size1_reg, size2_reg, falseLabel) ]
+            @ src1_start_addr_code
+            @ src2_start_addr_code
+            @ init_regs_code
+            @ loop_header_code
+            @ loop_equal_code
+            @ loop_footer_code
+
+
       let place = unpackRegTreeSingle reg_tree
-      code1 @ code2 @
-       [ LI (place, 0)
-       ; BNE (t1,t2,falseLabel)
-       ; LI (place, 1)
-       ; LABEL falseLabel
-       ]
+      code1
+      @ code2
+      @ [ LI (place, 0) ]
+      @ checkEquality t1 t2 tp
+      @ [ LI (place, 1)
+        ; LABEL falseLabel
+        ]
 
   | Less (e1, e2, pos) ->
       let t1 = newReg "lt_L"

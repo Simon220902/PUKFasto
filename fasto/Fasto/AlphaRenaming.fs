@@ -37,7 +37,7 @@ let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
     | Write  (e, t, p) -> Write ((rename_simple e), t, p)
     | Plus   (e1, e2, p) -> Plus ((rename_simple e1), (rename_simple e2), p)
     | Minus  (e1, e2, p) -> Minus ((rename_simple e1), (rename_simple e2), p)
-    | Equal  (e1, e2, p) -> Equal ((rename_simple e1), (rename_simple e2), p)
+    | Equal  (e1, e2, t, p) -> Equal ((rename_simple e1), (rename_simple e2), t, p)
     | Less   (e1, e2, p) -> Less ((rename_simple e1), (rename_simple e2), p)
     | Times  (e1, e2, p) -> Times ((rename_simple e1), (rename_simple e2), p)
     | Divide (e1, e2, p) -> Divide ((rename_simple e1), (rename_simple e2), p)

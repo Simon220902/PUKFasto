@@ -82,12 +82,12 @@ let rec removeDeadBindingsInExp (e : TypedExp) : (bool * DBRtab * TypedExp) =
             (xios || yios,
              SymTab.combine xuses yuses,
              Minus (x', y', pos))
-        | Equal (x, y, pos) ->
+        | Equal (x, y, t, pos) ->
             let (xios, xuses, x') = removeDeadBindingsInExp x
             let (yios, yuses, y') = removeDeadBindingsInExp y
             (xios || yios,
              SymTab.combine xuses yuses,
-             Equal (x', y', pos))
+             Equal (x', y', t, pos))
         | Less (x, y, pos) ->
             let (xios, xuses, x') = removeDeadBindingsInExp x
             let (yios, yuses, y') = removeDeadBindingsInExp y

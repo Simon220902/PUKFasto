@@ -1,0 +1,28 @@
+fun bool main () =
+  let tint1 = (1,2) in
+  let tint2 = (3,4) in
+  let tchar1 = ('a','b') in
+  let tchar2 = ('c','d') in
+  let tboolchar1 = (true, 'a') in
+  let tboolchar2 = (false, 'a') in
+  let tint1_ = (1,2) in
+  let tint2_ = (3,4) in
+  let tchar1_ = ('a','b') in
+  let tchar2_ = ('c','d') in
+  let tboolchar1_ = (true, 'a') in
+  let tboolchar2_ = (false, 'a') in
+  write((tint1 == tint1_)               &&
+        (tint2 == tint2_)               &&
+        (tchar1 == tchar1_)             &&
+        (tchar2 == tchar2_)             &&
+        (tboolchar1 == tboolchar1_)     &&
+        (tboolchar2 == tboolchar2_)     &&
+        not (
+            (tint1 == tint2_)           ||
+            (tint2 == tint1_)           ||
+            (tchar1 == tchar2_)         ||
+            (tchar2 == tchar1_)         ||
+            (tboolchar1 == tboolchar2_) ||
+            (tboolchar2 == tboolchar1_) 
+        )
+        )

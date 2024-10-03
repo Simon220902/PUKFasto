@@ -1,0 +1,4 @@
+fun bool main () =
+  let arr1 = iota(10) in
+  let char_arr1 = map(fn char (int i) => chr(i+65), arr1) in
+  write(arr1 == char_arr1)

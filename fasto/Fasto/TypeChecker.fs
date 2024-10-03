@@ -172,14 +172,13 @@ and checkExp  (ftab : FunTable)
         else reportTypeWrong "argument to negate" Int t pos
 
     (* The types for e1, e2 must be the same. The result is always a Bool. *)
-    | Equal (e1, e2, pos) ->
+    | Equal (e1, e2, _, pos) ->
         let  (t1, e1') = checkExp ftab vtab e1
         let  (t2, e2') = checkExp ftab vtab e2
-        match (t1 = t2, t1) with
-          | (false, _) -> reportTypesDifferent "arguments of == " t1 t2 pos
-          | (true, Array _) -> reportTypeWrongKind "arguments of == " "base" t1 pos
-          | (true, Tuple _) -> reportTypeWrongKind "arguments of == " "TUPLES NOT IMPLEMENTED YET" t1 pos
-          | _ -> (Bool, Equal (e1', e2', pos))
+        if t1 = t2 then
+          (Bool, Equal (e1', e2', t1, pos))
+        else
+          reportTypesDifferent "arguments of == " t1 t2 pos
 
     | Less (e1, e2, pos) ->
         let  (t1, e1') = checkExp ftab vtab e1

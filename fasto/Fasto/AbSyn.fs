@@ -134,7 +134,7 @@ type Exp<'T> =
   | Var   of string * Position
   | Plus  of Exp<'T> * Exp<'T> * Position
   | Minus of Exp<'T> * Exp<'T> * Position
-  | Equal of Exp<'T> * Exp<'T> * Position
+  | Equal of Exp<'T> * Exp<'T> * 'T * Position
   | Less  of Exp<'T> * Exp<'T> * Position
   | If    of Exp<'T> * Exp<'T> * Exp<'T> * Position
   | Apply of string * (Exp<'T> * 'T) list * Position // 'T list is the types of the arguments.
@@ -261,7 +261,7 @@ let rec ppExp d = function
   | Or (e1, e2, _)              -> "(" + ppExp d e1 + " || " + ppExp d e2 + ")"
   | Not (e, _)                  -> "not("+ppExp d e + ")"
   | Negate (e, _)               -> "~(" + ppExp d e + ")"
-  | Equal (e1, e2, _)           -> "(" + ppExp d e1 + " == " + ppExp d e2 + ")"
+  | Equal (e1, e2, _, _)           -> "(" + ppExp d e1 + " == " + ppExp d e2 + ")"
   | Less (e1, e2, _)            -> "(" + ppExp d e1 + " < " + ppExp d e2 + ")"
   | If (e1, e2, e3, _)          -> ("if (" + ppExp d e1 + ")\n" +
                                     indent (d+2) + "then " + ppExp (d+2) e2 + "\n" +
@@ -311,7 +311,7 @@ let expPos = function
   | Var (_, p) -> p
   | Plus (_, _, p) -> p
   | Minus (_, _, p) -> p
-  | Equal (_, _, p) -> p
+  | Equal (_, _, _, p) -> p
   | Less (_, _, p) -> p
   | If (_, _, _, p) -> p
   | Apply (_, _, p) -> p

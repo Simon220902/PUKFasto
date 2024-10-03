@@ -892,7 +892,7 @@ let _fsyacc_reductions = lazy [|
                 (
                    (
 # 199 "Parser.fsp"
-                                            Equal(_1, _3, _2) 
+                                            Equal(_1, _3, (), _2) 
                    )
 # 199 "Parser.fsp"
                  : AbSyn.UntypedExp));

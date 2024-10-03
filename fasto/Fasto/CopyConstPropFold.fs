@@ -149,7 +149,7 @@ let rec copyConstPropFoldExp (vtable : VarTable)
                     Constant (IntVal (x - y), pos)
                 | (_, Constant (IntVal 0, _)) -> e1'
                 | _ -> Minus (e1', e2', pos)
-        | Equal (e1, e2, pos) ->
+        | Equal (e1, e2, tp, pos) ->
             let e1' = copyConstPropFoldExp vtable e1
             let e2' = copyConstPropFoldExp vtable e2
             match (e1', e2') with
@@ -158,7 +158,7 @@ let rec copyConstPropFoldExp (vtable : VarTable)
                 | _ ->
                     if false (* e1' = e2' *)  (* <- this would be unsafe! (why?) *)
                     then Constant (BoolVal true, pos)
-                    else Equal (e1', e2', pos)
+                    else Equal (e1', e2', tp, pos)
         | Less (e1, e2, pos) ->
             let e1' = copyConstPropFoldExp vtable e1
             let e2' = copyConstPropFoldExp vtable e2

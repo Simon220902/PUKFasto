@@ -1,0 +1,4 @@
+fun bool main () =
+  let t1 = (1, 'a') in
+  let t2 = ('a', (1, true)) in
+  write(t1 == t2)
