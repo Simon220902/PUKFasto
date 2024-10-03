@@ -49,21 +49,21 @@ let rec generate_cph_res_lets index_var cph_res_exp cph_inps =
       // let id = arr[(index_var / (product cph_inps')) % length(arr)]
       let index_div_prod = Divide (index_var, (product_of_cph_inps cph_inps'), (snd arr)) // (index_var / (product cph_inps'))
       let index_div_prod_mod_length = modulo (snd arr) index_div_prod (Length ((Var ((fst arr), (snd arr))), (), (snd arr))) // (index_var / (product cph_inps')) % length(arr)
-      let arr_with_index = Index ((fst arr), index_div_prod_mod_length, (), (snd arr)) // arr[(index_var / (product cph_inps')) % length(arr)]
+      let arr_with_index = Index ( Var arr, index_div_prod_mod_length, (), (snd arr)) // arr[(index_var / (product cph_inps')) % length(arr)]
       Let (Variable (fst id), arr_with_index, (), (generate_cph_res_lets index_var cph_res_exp cph_inps'), (snd id)) // let id = arr[(index_var / (product cph_inps')) % length(arr)]
 
 let make_final_map fist_pos cph_inps cph_res_id cph_res_exp result_type final_exp final_type =
   let index_name = find_unused_name cph_res_id cph_inps
   let index_var = Var (index_name, fist_pos)
   let iota = Iota ((product_of_cph_inps cph_inps), fist_pos)
-  let lambda_res = Lambda (result_type, [Param (index_name, Int)], (generate_cph_res_lets index_var cph_res_exp cph_inps), fist_pos)
+  let lambda_res = Lambda (result_type, [Param (Variable index_name, Int)], (generate_cph_res_lets index_var cph_res_exp cph_inps), fist_pos)
   let res = Map (lambda_res, iota, (), (), fist_pos)
-  let lambda_final = Lambda (final_type, [Param ((fst cph_res_id), result_type)], final_exp, fist_pos)
+  let lambda_final = Lambda (final_type, [Param (Variable (fst cph_res_id), result_type)], final_exp, fist_pos)
   let final_map = Map (lambda_final, res, (), (), fist_pos)
   final_map
 
 let make_filter last_pos cph_res_id cph_res_type cond_exp final_map =
-  let lambda_cond = Lambda (Bool, [Param ((fst cph_res_id), cph_res_type)], cond_exp, last_pos)
+  let lambda_cond = Lambda (Bool, [Param (Variable (fst cph_res_id), cph_res_type)], cond_exp, last_pos)
   Filter (lambda_cond, final_map, (), last_pos)
 
 let make_tuple_lit exps pos =
@@ -114,7 +114,7 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 %token <Position> IOTA LENGTH MAP READ REDUCE FILTER SCAN REPLICATE WRITE
 //symbols
 %token <Position> MINUS PLUS DEQ LTH TIMES DIV NEG AND OR NOT
-%token <Position> COMMA SEMICOLON EQ ARROW LPAR RPAR LBRACKET RBRACKET BAR BACKARROW
+%token <Position> DOT COMMA SEMICOLON EQ ARROW LPAR RPAR LBRACKET RBRACKET BAR BACKARROW
 %token <Position> LCURLY RCURLY EOF
 %token <Position> TYPE CASE OF UNDERSCORE
 
@@ -175,10 +175,13 @@ TupleType :   Type COMMA TupleType  { ($1 :: $3) }
           |              { [] }
 ;
 
-Params : Type ID COMMA Params
-                       { Param (fst $2, $1) :: $4 }
-       | Type ID       { Param (fst $2, $1) :: [] }
+Params : Type Pat COMMA Params { Param ($2, $1) :: $4 }
+       | Type Pat              { Param ($2, $1) :: [] }
 ;
+//         Type ID COMMA Params
+//                       { Param (fst $2, $1) :: $4 }
+//       | Type ID       { Param (fst $2, $1) :: [] }
+//;
 
 Exp :
     | ConstantVal    { Constant ((first $1), (second $1)) }
@@ -223,8 +226,9 @@ Exp :
                      { Scan ($3, $5, $7, (), $1) }
     | LPAR Exp RPAR  { $2 }
     | LET Decs       { $2 }
-    | ID LBRACKET Exp RBRACKET
-                     { Index (fst $1, $3, (), $2) }
+    | Exp LBRACKET Exp RBRACKET
+                     { Index ($1, $3, (), $2) }
+    | Exp DOT NUM    { TupleEntry ($1, (), (fst $3), $2) }
     | Compreh        { $1 }
 ;
 

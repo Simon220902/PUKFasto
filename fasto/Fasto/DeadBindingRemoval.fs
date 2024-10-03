@@ -114,14 +114,18 @@ let rec removeDeadBindingsInExp (e : TypedExp) : (bool * DBRtab * TypedExp) =
             (anytrue ios || not (List.contains fname ["ord"; "chr"]),
              List.fold SymTab.combine (SymTab.empty()) uses,
              Apply (fname, (List.zip args' tps), pos))
-        | Index (name, e, t, pos) ->
-            (* Task 3, `Index` case: is similar to the `Var` case, except that,
-                        additionally, you also need to recursively optimize the index
-                        expression `e` and to propagate its results (in addition
-                        to recording the use of `name`).
-            *)
-            let (e_has_io, e_uses, e') = removeDeadBindingsInExp e
-            (e_has_io, (recordUse name e_uses), Index(name, e', t, pos))
+        
+        | Index (a_e, i_e, t, pos) ->
+          let (a_e_has_io, a_e_uses, a_e') = removeDeadBindingsInExp a_e
+          let (i_e_has_io, i_e_uses, i_e') = removeDeadBindingsInExp i_e
+
+          (a_e_has_io || i_e_has_io,
+           SymTab.combine a_e_uses i_e_uses,
+           Index (a_e', i_e', t, pos))
+        
+        | TupleEntry (e, t, i, pos) ->
+           let (e_has_io, e_uses, e') = removeDeadBindingsInExp e
+           (e_has_io, e_uses, TupleEntry(e', t, i, pos))
 
         | Let (Variable name, e, tp, body, pos) ->
             (* Task 3, Hints for the `Let` case:
@@ -242,9 +246,15 @@ and removeDeadBindingsInFunArg (farg : TypedFunArg) =
         | FunName fname -> (false, SymTab.empty(), FunName fname)
         | Lambda (rettype, paramls, body, pos) ->
             let (io, uses, body') = removeDeadBindingsInExp body
-            let uses' = List.fold (fun acc (Param (pname,_)) ->
-                                     SymTab.remove pname acc
-                                  ) uses paramls
+            let rec symTabRemover acc pat =
+                match pat with
+                | Wildcard -> acc
+                | Variable (name) -> 
+                    SymTab.remove name acc
+                | TuplePat pats ->
+                    List.fold symTabRemover acc pats
+            let pats = List.map (fun (Param (pat, _)) -> pat) paramls
+            let uses' = List.fold symTabRemover uses pats
             (io,
              uses',
              Lambda (rettype, paramls, body', pos))

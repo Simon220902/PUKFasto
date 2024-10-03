@@ -95,6 +95,13 @@ type Pat =
   | TuplePat of Pat list
   // | SUMTYPE SOMETHING
 
+let extractNamesFromPattern (pat : Pat) : string list =
+  let rec extractNamesFromPatternHelper lst pat =
+    match pat with
+      Wildcard -> lst
+    | Variable id -> id::lst
+    | TuplePat pats -> List.fold extractNamesFromPatternHelper lst pats
+  extractNamesFromPatternHelper [] pat
 
 (* Indentifies value types (for type checking) *)
 let rec valueType = function
@@ -116,7 +123,8 @@ let rec ppType = function
 
 (* Parameter declaration *)
 type Param =
-  Param of string * Type
+  // Param of string * Type
+  Param of Pat * Type
 
 type Exp<'T> =
     Constant  of Value * Position
@@ -131,7 +139,9 @@ type Exp<'T> =
   | If    of Exp<'T> * Exp<'T> * Exp<'T> * Position
   | Apply of string * (Exp<'T> * 'T) list * Position // 'T list is the types of the arguments.
   | Let of Pat * Exp<'T> * 'T * Exp<'T> * Position // First 'T is the type of the expression being bound.
-  | Index of string * Exp<'T> * 'T * Position
+  // | Index of string * Exp<'T> * 'T * Position
+  | Index of Exp<'T> * Exp<'T> * 'T * Position
+  | TupleEntry of Exp<'T> * 'T * int * Position // 'T is the type of the tuple 
 
   (* dirty I/O *)
   | Read  of Type * Position
@@ -212,8 +222,14 @@ let rec indent = function
   | 0 -> ""
   | n -> "  " + indent (n-1)
 
+let rec ppPat d = function
+  | Wildcard      -> "_"
+  // | ConstantPat v -> ppVal d v
+  | Variable id   -> id
+  | TuplePat pats -> "(" + (String.concat ", " (List.map (ppPat d) pats )) + ")"
+
 let ppParam = function
-  | Param(id, tp) -> ppType tp + " " + id
+  | Param(pat, tp) -> ppType tp + " " + (ppPat 0 pat)
 
 let rec ppParams = function
   | [] -> ""
@@ -226,12 +242,6 @@ let rec ppVal d = function
   | CharVal c          -> "'" + toCString (string c) + "'"
   | ArrayVal (vals, t) -> "{ " + (String.concat ", " (List.map (ppVal d) vals)) + " }"
   | TupleVal vals -> "(" + (String.concat ", " (List.map (ppVal d) vals)) + ")"
-
-let rec ppPat d = function
-  | Wildcard      -> "_"
-  // | ConstantPat v -> ppVal d v
-  | Variable id   -> id
-  | TuplePat pats -> "(" + (String.concat ", " (List.map (ppPat d) pats )) + ")"
 
 let newLine exp = match exp with
                      | Let _ -> ""
@@ -265,7 +275,8 @@ let rec ppExp d = function
   // | Let (Dec(id, e1, _), e2, _) -> ("\n" + indent (d+1) + "let " + id + " = " +
   //                                   ppExp (d+2) e1 + " in" + newLine e2 +
   //                                   indent (d+1) + ppExp d e2)
-  | Index (id, e, t, _)         -> id + "[" + ppExp d e + "]"
+  | Index (a_e, i_e, t, _)         -> ppExp d a_e + "[" + ppExp d i_e + "]"
+  | TupleEntry (e, _, i, _)        -> (ppExp d e) + "." + (sprintf "%i" i)
   | Iota (e, _)                 -> "iota(" + ppExp d e + ")"
   | Length (e, _, _)            -> "length(" + ppExp d e + ")"
   | Replicate (e, el, t, pos)   -> "replicate(" + ppExp d e + ", " + ppExp d el + ")"
@@ -306,6 +317,7 @@ let expPos = function
   | Apply (_, _, p) -> p
   | Let (_, _, _, _, p) -> p
   | Index (_, _, _, p) -> p
+  | TupleEntry (_, _, _, p) -> p
   | Iota (_, p) -> p
   | Length (_, _, p) -> p
   | Replicate (_, _, _, p) -> p

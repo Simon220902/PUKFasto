@@ -8,6 +8,7 @@ type token =
   | LCURLY of (Position)
   | RCURLY of (Position)
   | EOF of (Position)
+  | DOT of (Position)
   | COMMA of (Position)
   | SEMICOLON of (Position)
   | EQ of (Position)
@@ -62,6 +63,7 @@ type tokenId =
     | TOKEN_LCURLY
     | TOKEN_RCURLY
     | TOKEN_EOF
+    | TOKEN_DOT
     | TOKEN_COMMA
     | TOKEN_SEMICOLON
     | TOKEN_EQ

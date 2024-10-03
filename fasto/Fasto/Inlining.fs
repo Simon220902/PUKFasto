@@ -54,6 +54,8 @@ let rec inlineInExp (graph : CallGraph)
         | Let (_, _, _, _, _) -> failwith "Non-variable patterns not yet implemented."
         | Index (name, e, t, pos) ->
             Index (name, inlineInExp graph prog e, t, pos)
+        | TupleEntry (e, t, i, pos) ->
+            TupleEntry (inlineInExp graph prog e, t, i, pos)
         | Iota (e, pos) ->
             Iota (inlineInExp graph prog e, pos)
         | Length (e, t, pos) ->
@@ -124,7 +126,7 @@ and inlineFuncall (fname : string)
     match List.tryFind (fun (FunDec(x, _, _, _, _)) -> x = fname) prog with
         | None -> Apply (fname, (List.zip (List.map ( inlineInExp graph prog) args) tps), pos)
         | Some (FunDec (_, _, paramls, body, _)) ->
-            let parNames = List.map (fun (Param (v,t)) ->  v) paramls
+            let parNames = List.map (fun (Param (pat,t)) ->  pat) paramls |> List.collect extractNamesFromPattern
             // let paramBindings = List.zip parNames args (* too simplistic *)
             let uniq = newSuffix () (* can use same suffix for all pars *)
             let parNames1 = List.map (fun v -> v + uniq) parNames

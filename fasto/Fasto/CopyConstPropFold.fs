@@ -33,16 +33,19 @@ let rec copyConstPropFoldExp (vtable : VarTable)
               | None -> Var (name, pos)
               | Some (ConstProp value) -> Constant (value, pos)
               | Some (VarProp name') -> Var (name', pos)
-        | Index (name, ei, t, pos) ->
-            (* TODO project task 3:
-                Should probably do the same as the `Var` case, for
-                the array name, and optimize the index expression `ei` as well.
-            *)
-            match SymTab.lookup name vtable with
-              | Some (VarProp name') -> copyConstPropFoldExp vtable (Index (name', ei, t, pos))
-              | Some (ConstProp _) // ArrayLit are not supposed to be evaluated at this step?
-              | None -> Index (name, (copyConstPropFoldExp vtable ei), t, pos)
+        
+        | Index (a_e, i_e, t, pos) ->
+            let a_e' = copyConstPropFoldExp vtable a_e
+            let i_e' = copyConstPropFoldExp vtable i_e
+            match (a_e',i_e') with
+              | (Constant (ArrayVal (vals, tp), ap), Constant (IntVal i, ip)) -> Constant (vals.[i], pos)
+              | _ -> Index (a_e', i_e', t, pos)
 
+        | TupleEntry (e, e_tp, i, pos) ->
+            let e' = copyConstPropFoldExp vtable e
+            match e' with
+              | Constant (TupleVal vals, p) -> Constant (vals.[i], p)
+              | _ -> TupleEntry (e', e_tp, i, pos)
         | Let (Variable name, ed, tp, body, pos) ->
             let ed' = copyConstPropFoldExp vtable ed
             match ed' with
@@ -240,14 +243,15 @@ and copyConstPropFoldFunArg (vtable : VarTable)
         | FunName fname -> FunName fname
         | Lambda (rettype, paramls, body, pos) ->
             (* Remove any bindings with the same names as the parameters. *)
-            let paramNames = (List.map (fun (Param (name, _)) -> name) paramls)
-            let vtable'    = SymTab.removeMany paramNames vtable
+            let param_names = List.collect (fun (Param (pat, _)) -> extractNamesFromPattern pat) paramls
+            let vtable'    = SymTab.removeMany param_names vtable
             Lambda (rettype, paramls, copyConstPropFoldExp vtable' body, pos)
 
 let copyConstPropFoldFunDec = function
     | FunDec (fname, rettype, paramls, body, loc) ->
-        let parameterRenameTab : AlphaRenaming.RenameTab = SymTab.fromList (List.map (fun (Param (name, _)) -> (name, name)) paramls)
-        let renamed_body = AlphaRenaming.rename parameterRenameTab body
+        let param_names = List.collect (fun (Param (pat, _)) -> extractNamesFromPattern pat) paramls
+        let parameter_renametab : AlphaRenaming.RenameTab = SymTab.fromList (List.zip param_names param_names)
+        let renamed_body = AlphaRenaming.rename parameter_renametab body
         let body' = copyConstPropFoldExp (SymTab.empty ()) renamed_body
         FunDec (fname, rettype, paramls, body', loc)
 

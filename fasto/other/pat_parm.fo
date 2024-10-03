@@ -1,0 +1,14 @@
+fun (int) pat_parm (((int, int), int) (x, _)) =
+  let (x1,x2) = x in
+  let _ = write(x1) in
+  let _ = write(x2) in
+  x1+x2
+
+
+fun (int) pat_parm2 (((int, int), int) (_, y)) =
+  y
+
+fun (int) main () =
+  let _ = write(pat_parm (((4,5), 20))) in
+  let y = write(pat_parm2(((1,2),3))) in
+  y

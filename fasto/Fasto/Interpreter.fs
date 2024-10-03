@@ -37,8 +37,8 @@ let rec buildFtab (fdecs : UntypedFunDec list) : FunTable =
   match fdecs with
   | [] -> let p  = (0, 0)
           let ch = 'a'
-          let fdec_chr = FunDec ("chr", Char, [Param ("n", Int) ], Constant (CharVal ch, p), p)
-          let fdec_ord = FunDec ("ord", Int,  [Param ("c", Char)], Constant (IntVal   1, p), p)
+          let fdec_chr = FunDec ("chr", Char, [Param (Variable "n", Int) ], Constant (CharVal ch, p), p)
+          let fdec_ord = FunDec ("ord", Int,  [Param (Variable "c", Char)], Constant (IntVal   1, p), p)
           SymTab.fromList [("chr", fdec_chr); ("ord", fdec_ord)]
   | ( fdcl::fs ) ->
     (* Bind the user-defined functions, in reverse order. *)
@@ -86,16 +86,18 @@ let reportBadValue (str  : string)
     let msg = "Bad value for " + str + ": expected " + (ppVal 0 want) + ", but got " + (ppVal 0 v)
     raise (MyError(msg, pos))
 
-let reportWrongValueLetPat (str : string)
-                           (want : Pat)
-                           (v : Value)
-                           (pos : Position) =
+let reportWrongValuePat (str : string)
+                        (want : Pat)
+                        (v : Value)
+                        (pos : Position) =
     let msg = "Bad " + str + " for pattern: " + (ppPat 0 want) + " got value: " + (ppVal 0 v)
     raise (MyError(msg, pos))
 
 let reportWrongType str tp v pos = reportBadType str (ppType tp) v pos
 
 let reportNonArray str v pos = reportBadType str "an array" v pos
+
+let reportNonTuple str v pos = reportBadType str "a tuple" v pos
 
 let rec containsTypeVar t =
   match t with 
@@ -104,53 +106,7 @@ let rec containsTypeVar t =
     | Tuple (t_::ts) -> (containsTypeVar t_) || (containsTypeVar (Tuple ts))
     | _ -> false
 
-// let rec mapTypeVarsToTypes m t vt =
-//   match (t, vt) with
-//     | (Array t_, Array vt_) ->
-//       mapTypeVarsToTypes m t_ vt_
-//     | (TypeVar c, _) ->
-//       match (Map.tryFind c m) with
-//         | Some t_ ->
-//           if t_ = vt then
-//             m
-//           else failwith $"TypeVariable already bounded to type {t_} but also type {vt}"
-//         | None ->
-//           (Map.add c vt m)
-//     | (Tuple t_s, Tuple vt_s) ->
-//       List.fold2 (fun m t vt -> mapTypeVarsToTypes m t vt) m t_s vt_s
-//     | _ ->
-//       if t = vt then m
-//       else failwith "No type vars present but types do not match"
-// FunDecs Argumenter har typer (der måske er type variabler)
-// Vi tager reelle argumenter og binder type variabler med typerne af værdierne.
-// Ved return tjekker vi at type variablerne i det stemmer overens med hvad vi forventede ud fra argumenterne.
-// let assignTypesToTypeVars (fargs : list<Param>) (args : list<Value>) : Map<char, Type> =
-//   List.fold2 (fun m (Param (_, t)) v -> mapTypeVarsToTypes m t (valueType v)) Map.empty fargs args
-
-(* Bind the formal parameters of a function declaration to actual parameters in
-   a new vtab. *)
-
-let rec bindParams (fargs : Param list)
-                   (aargs : Value list)
-                   (fid   : String)
-                   (pdec  : Position)
-                   (pcall : Position) : VarTable =
-  match (fargs, aargs) with
-  | ([], []) -> SymTab.empty ()
-  | (Param (faid, fatp) :: fargs, v :: aargs) ->
-      let vtab = bindParams fargs aargs fid pdec pcall
-      if typeMatch(fatp, v)
-        then match SymTab.lookup faid vtab with
-               None   -> SymTab.bind faid v vtab
-             | Some m -> raise (MyError( "Formal argument is already in symbol table!"+
-                                         " In function: "+fid+" formal argument: "+faid
-                                       , pdec ))
-        else reportWrongType ("argument " + faid + " of function " + fid)
-                            fatp v pcall
-  | (_, _) -> raise (MyError("Number of formal and actual params do not match in call to "+fid,
-                             pcall))
-
-let rec evalLetPat (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) : VarTable = // We evaluate the pattern as F# does.
+let rec bindPattern (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) : VarTable =
   match pat with
       Wildcard -> vtab
     // | ConstantPat want -> raise (MyError ("Constant patterns are not allowed in let destructurings.", pos)) // SHOULD NOT BE PARSEABLE.
@@ -158,14 +114,54 @@ let rec evalLetPat (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) : 
       SymTab.bind id v vtab
     | TuplePat pats ->
       // We want to check that the pattern has appropriate dimensions with regards to the value
-      // We can do this by checking the length and the evalLetPat recursively on the values in the tuples
+      // We can do this by checking the length and then recursively bind the values in the tuples
       match v with
         | TupleVal vals ->
           if (List.length vals) = (List.length pats) then
-            List.fold2 (evalLetPat pos) vtab pats vals // This will catch if any of the dimensions do not fit futher down.
+            List.fold2 (bindPattern pos) vtab pats vals // This will catch if any of the dimensions do not fit futher down.
           else
-            reportWrongValueLetPat "dimensions" pat v pos // IF we have a let (a,b,(c,d,e)) = (1,2,(3,4)) in ... this will result in the error "Bad dimensions for tuple value, pattern was: (c, d, e) but got tuple value: (3, 4)" and some position information.
-        | _ -> reportWrongValueLetPat "value" pat v pos
+            reportWrongValuePat "dimensions" pat v pos // IF we have a let (a,b,(c,d,e)) = (1,2,(3,4)) in ... this will result in the error "Bad dimensions for tuple value, pattern was: (c, d, e) but got tuple value: (3, 4)" and some position information.
+        | _ -> reportWrongValuePat "value" pat v pos
+
+(* Bind the formal parameters of a function declaration to actual parameters in
+   a new vtab. *)
+let rec bindParams (fargs : Param list)
+                   (aargs : Value list)
+                   (fid   : String)
+                   (pdec  : Position)
+                   (pcall : Position) : VarTable =
+  if (List.length fargs) <> (List.length aargs) then
+    raise (MyError("Number of formal and actual params do not match in call to "+fid,
+                              pcall))
+  else
+    let pats = List.map (fun (Param (pat, _)) -> pat) fargs
+    // Check the same argument name is not used multiple times
+    let names_num =  List.collect extractNamesFromPattern pats
+                  |> List.countBy id
+    List.iter (fun (name, n) ->
+                if n > 1 then
+                  raise (MyError( "Formal argument is already in symbol table!"+
+                                          " In function: "+fid+" formal argument: "+name
+                                        , pdec ))                
+              ) names_num
+    // Check types of arguments and types of values match
+    List.iter (fun (Param (pat, fatp), v) ->
+                if not (typeMatch(fatp, v)) then
+                  reportWrongType ("argument " + (ppPat 0 pat) + " of function " + fid)
+                                  fatp v pcall
+              ) (List.zip fargs aargs)
+    List.fold2 (bindPattern pcall) (SymTab.empty ()) pats aargs
+
+let rec bindLet (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) : VarTable = // We evaluate the pattern as F# does.
+  // Check none of the variable names in the pattern are not the same
+  let names_num = extractNamesFromPattern pat |> List.countBy id
+  List.iter (fun (name, n) ->
+              if n > 1 then
+                raise (MyError( "Variable name " + name + " is used multiple times in same let binding.", pos ))
+              else ()
+            ) names_num
+  bindPattern pos vtab pat v
+
 (* Interpreter for Fasto expressions:
     1. vtab holds bindings between variable names and
        their interpreted value (Fasto.Value).
@@ -299,22 +295,33 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
   | Let (pat, e1, _, e2, pos) ->
         let res = evalExp(e1, vtab, ftab)
         // Now we need to handle the pattern match on the result
-        let nvtab = evalLetPat pos vtab pat res
+        let nvtab = bindLet pos vtab pat res
         evalExp(e2, nvtab, ftab)
-        
-  | Index(id, e, tp, pos) ->
-        let indv = evalExp(e, vtab, ftab)
-        let arr = SymTab.lookup id vtab
-        match (arr, indv) with
-          | (None, _) -> raise (MyError("Unknown array variable "+id, pos))
-          | (Some (ArrayVal(lst, tp)), IntVal ind) ->
+  | Index(a_e, i_e, tp, pos) ->
+        let arrv = evalExp(a_e, vtab, ftab)
+        let indv = evalExp(i_e, vtab, ftab)
+        match (arrv, indv) with
+          | (ArrayVal(lst, tp), IntVal ind) ->
                let len = List.length lst
                if 0 <= ind && ind < len
                then lst.Item ind
                else let msg = sprintf "Array index out of bounds! Array length: %i, index: %i" len ind
                     raise (MyError( msg, pos ))
-          | (Some m, IntVal _) -> reportNonArray ("indexing into " + id) m pos
+          | (m, IntVal _) -> reportNonArray ("indexing into " + (ppExp 0 a_e)) m pos
           | (_, _) -> reportWrongType "indexing expression" Int indv pos
+
+  | TupleEntry (e, e_tp, i, pos) ->
+        let tup = evalExp(e, vtab, ftab)
+        match tup with
+          | TupleVal tp-> 
+            let len = List.length tp
+            if 0 <= i && i < len then
+              tp[i]
+            else
+              let msg = sprintf "Tuple index out of bounds! Tuple of length: %i, index: %i" len i
+              raise (MyError( msg, pos ))
+          | m -> reportNonTuple ("indexing into "+ (ppExp 0 e)) m pos
+
   | Iota (e, pos) ->
         let sz = evalExp(e, vtab, ftab)
         match sz with
@@ -488,20 +495,6 @@ and callFunWithVtable (fundec : UntypedFunDec
         if typeMatch (rtp, res)
         then res
         else reportWrongType ("result of function \"" + fid + "\"") rtp res pcall
-
-        // let typeVarTable = assignTypesToTypeVars fargs aargs
-        // let vtab' = SymTab.combine (bindParams fargs aargs fid pdcl pcall) vtab
-        // let res  = evalExp (body, vtab', ftab)
-        // if containsTypeVar rtp then
-        //   let newTypeVarTable = mapTypeVarsToTypes typeVarTable rtp (valueType res) // This will fail if the type variable in the return type had already been used and bound to another type than what is being returned.
-        //   res
-        // else
-        //   if typeMatch (rtp, res)
-        //   then res
-        //   else
-        //     printfn "WRONG TYPE: EXPECTED %A  GOT %A" rtp res
-        //     reportWrongType ("result of function \"" + fid + "\"") rtp res pcall
-  
 
 (* Interpreter for Fasto programs:
     1. builds the function symbol table,

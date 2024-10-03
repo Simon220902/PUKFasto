@@ -42,6 +42,7 @@ let rec expCalls = function
     | Let ( Variable _, e, _, body, _) -> expCalls e @ expCalls body
     | Let (_, _, _, _, _) -> failwith "Non-variable patterns not yet implemented."
     | Index (_, e, _, _) -> expCalls e
+    | TupleEntry (e, _, _, _) -> expCalls e
     | Iota (e, _) -> expCalls e
     | Length (e, _, _) -> expCalls e
     | Map (farg, e, _, _, _) -> fargCalls farg @ expCalls e

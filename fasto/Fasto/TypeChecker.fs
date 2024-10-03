@@ -48,6 +48,14 @@ let reportTypeWrong place tExp tFound pos =
   reportError ("Type mismatch in " + place + ": expected " +
                ppType tExp + ", but got " + ppType tFound) pos
 
+let reportNotTupleType place tFound pos =
+  reportError ("Type mismatch in " + place + ": expected a tuple, but got " + ppType tFound) pos
+
+let reportWrongTupleSize place sizeExp sizeFound pos =
+  reportError ("Type mismatch in " + place + ": expected a tuple of at least size " + (sprintf "%i" sizeExp)
+               + ", but got a tuple of size " + (sprintf "%i" sizeFound)) pos
+
+
 let reportTypesDifferent place tFound1 tFound2 pos =
   reportError ("Type mismatch in " + place + ": expected " +
                "equal types, but got " + ppType tFound1 +
@@ -220,6 +228,14 @@ and checkExp  (ftab : FunTable)
         (result_type, Apply (f, (List.zip args_dec tps_args), pos))
 
     | Let (pat, exp, _, exp_body, pos) ->
+      // Check that none of the variables in the pattern have the same name
+      let names_num = extractNamesFromPattern pat |> List.countBy id
+      List.iter (fun (name, n) ->
+              if n > 1 then
+                raise (MyError( "Variable name " + name + " is used multiple times in same let binding.", pos ))
+              else ()
+            ) names_num
+      
       let (t1, exp_dec) = checkExp ftab vtab exp
 
       let rec bindPatToType pat' tp vtab =
@@ -251,16 +267,27 @@ and checkExp  (ftab : FunTable)
         then (t, Write (e', t, pos))
         else reportTypeWrongKind "argument of write" "printable" t pos
 
-    | Index (s, i_exp, t, pos) ->
-        let (e_type, i_exp_dec) = checkExp ftab vtab i_exp
-        if e_type <> Int then
-          reportTypeWrong "indexing expression" Int e_type pos
-        let arr_type =
-            match SymTab.lookup s vtab with
-              | Some (Array t) -> t
-              | None       -> reportUnknownId "indexed-variable" s pos
-              | Some other -> reportTypeWrongKind ("indexed variable " + s) "array" other pos
-        (arr_type, Index (s, i_exp_dec, arr_type, pos))
+    | Index (a_exp, i_exp, _, pos) ->
+        let (a_type, a_exp_dec) = checkExp ftab vtab a_exp
+        let (i_type, i_exp_dec) = checkExp ftab vtab i_exp
+        if i_type <> Int then
+          reportTypeWrong "indexing expression" Int i_type pos
+        let elem_type =
+          match a_type with
+            | Array t -> t
+            | other -> reportTypeWrongKind ("indexed array expression (" + (ppExp 0 a_exp) + ")") "array" other pos
+        (elem_type, Index (a_exp_dec, i_exp_dec, elem_type, pos))
+    
+    | TupleEntry (t_exp, _, i, pos) ->
+      let (t_type, t_exp_dec) = checkExp ftab vtab t_exp
+      // Chech that the expression has an i'th entry
+      match t_type with
+        | Tuple tps when (List.length tps) > i ->
+          (tps.[i], TupleEntry (t_exp_dec, t_type, i, pos))
+        | Tuple tps ->
+          reportWrongTupleSize "tuple entry" (i+1) (List.length tps) pos
+        | _ ->
+          reportNotTupleType "tuple entry" t_type pos
 
     | Iota (n_exp, pos) ->
         let  (e_type, n_exp_dec) = checkExp ftab vtab n_exp
@@ -421,12 +448,20 @@ and checkFunWithVtable  (ftab : FunTable)
                       : TypedFunDec =
     let (FunDec (fname, rettype, parms, body, funpos)) = fdec
     (* Expand vtable by adding the parameters to vtab. *)
-    let addParam ptable (Param (pname, ty)) =
-            match SymTab.lookup pname ptable with
+    let rec addParam ptable pat ty =
+      match (pat, ty) with
+        | (Wildcard, _) -> ptable
+        | (Variable pname, ty) ->
+          match SymTab.lookup pname ptable with
               | Some _ -> reportOther ("Multiple parameters named " + pname)
                                       funpos
               | None   -> SymTab.bind pname ty ptable
-    let paramtable = List.fold addParam (SymTab.empty()) parms
+        | (TuplePat pats, Tuple tys) when (List.length pats) = (List.length tys) ->
+          List.fold2 addParam ptable pats tys
+        | (TuplePat pats, _) ->
+          reportTypePatternWrong "parameter-pattern" ty pat pos
+    let (pats, tys) = List.map (fun (Param (pat, ty)) -> (pat, ty)) parms |> List.unzip 
+    let paramtable = List.fold2 addParam (SymTab.empty()) pats tys
     let vtab' = SymTab.combine paramtable vtab
     let (body_type, body') = checkExp ftab vtab' body
     if body_type = rettype
