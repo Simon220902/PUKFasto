@@ -308,7 +308,7 @@ let applyRegs  ( ftab : FunTable
           | (TuplePat pats, TupleReg reg_trees) ->
             let reg_trees' = List.map2 removeWildcardsFromPat pats reg_trees
                               |> List.collect (fun opt -> match opt with Some rt -> [rt] | None -> [])
-            Some (TupleReg reg_trees)
+            Some (TupleReg reg_trees')
           | _ -> raise (MyError ("Pattern does not match expected type of parameter." , pos))
       
 
@@ -318,8 +318,6 @@ let applyRegs  ( ftab : FunTable
 
     let args_reg_tree = if List.contains fid predefinedFunctions then args_reg_tree
                         else removeWildcards ftab fid args_reg_tree
-
-
 
     (* Generate code for moving arguments into registers and onto stack *)
     let (args_code, arg_stack_offset, real_regs) = storeMoveCode maxNumArgRetReg (TupleReg args_reg_tree) Rsp
@@ -1036,12 +1034,7 @@ and getArgs  (parms   : Param list)
                                               bindParamRegTree vtable parm
                                               |> accumRegTreesPropVtab reg_trees
                                             ) ([], vtable) parms
-  
-  (* Makes a list of register trees from the param list*)
-  // let reg_tree_list = List.map (fun (Param (v,tp)) -> newRegTree ("param_" + v) tp) parms
-  // (* Make a vtable from bound formal parameters  *)
-  // let vtable' = List.fold2 (fun vtable (Param (v,tp)) reg_tree -> (SymTab.bind v reg_tree vtable)) vtable parms reg_tree_list
-  (* Generate the code for getting args from registers and stack. *)
+
   let (args_code, _, _) = loadMoveCode maxNumArgRetReg (TupleReg reg_tree_list) argsp
   (args_code, vtable')
   
