@@ -139,7 +139,9 @@ type Exp<'T> =
   | If    of Exp<'T> * Exp<'T> * Exp<'T> * Position
   | Apply of string * (Exp<'T> * 'T) list * Position // 'T list is the types of the arguments.
   | Let of Pat * Exp<'T> * 'T * Exp<'T> * Position // First 'T is the type of the expression being bound.
-  | Index of string * Exp<'T> * 'T * Position
+  // | Index of string * Exp<'T> * 'T * Position
+  | Index of Exp<'T> * Exp<'T> * 'T * Position
+  | TupleEntry of Exp<'T> * 'T * int * Position // 'T is the type of the tuple 
 
   (* dirty I/O *)
   | Read  of Type * Position
@@ -273,7 +275,8 @@ let rec ppExp d = function
   // | Let (Dec(id, e1, _), e2, _) -> ("\n" + indent (d+1) + "let " + id + " = " +
   //                                   ppExp (d+2) e1 + " in" + newLine e2 +
   //                                   indent (d+1) + ppExp d e2)
-  | Index (id, e, t, _)         -> id + "[" + ppExp d e + "]"
+  | Index (a_e, i_e, t, _)         -> ppExp d a_e + "[" + ppExp d i_e + "]"
+  | TupleEntry (e, _, i, _)        -> (ppExp d e) + "." + (sprintf "%i" i)
   | Iota (e, _)                 -> "iota(" + ppExp d e + ")"
   | Length (e, _, _)            -> "length(" + ppExp d e + ")"
   | Replicate (e, el, t, pos)   -> "replicate(" + ppExp d e + ", " + ppExp d el + ")"
@@ -314,6 +317,7 @@ let expPos = function
   | Apply (_, _, p) -> p
   | Let (_, _, _, _, p) -> p
   | Index (_, _, _, p) -> p
+  | TupleEntry (_, _, _, p) -> p
   | Iota (_, p) -> p
   | Length (_, _, p) -> p
   | Replicate (_, _, _, p) -> p

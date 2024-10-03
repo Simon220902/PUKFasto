@@ -33,16 +33,19 @@ let rec copyConstPropFoldExp (vtable : VarTable)
               | None -> Var (name, pos)
               | Some (ConstProp value) -> Constant (value, pos)
               | Some (VarProp name') -> Var (name', pos)
-        | Index (name, ei, t, pos) ->
-            (* TODO project task 3:
-                Should probably do the same as the `Var` case, for
-                the array name, and optimize the index expression `ei` as well.
-            *)
-            match SymTab.lookup name vtable with
-              | Some (VarProp name') -> copyConstPropFoldExp vtable (Index (name', ei, t, pos))
-              | Some (ConstProp _) // ArrayLit are not supposed to be evaluated at this step?
-              | None -> Index (name, (copyConstPropFoldExp vtable ei), t, pos)
+        
+        | Index (a_e, i_e, t, pos) ->
+            let a_e' = copyConstPropFoldExp vtable a_e
+            let i_e' = copyConstPropFoldExp vtable i_e
+            match (a_e',i_e') with
+              | (Constant (ArrayVal (vals, tp), ap), Constant (IntVal i, ip)) -> Constant (vals.[i], pos)
+              | _ -> Index (a_e', i_e', t, pos)
 
+        | TupleEntry (e, e_tp, i, pos) ->
+            let e' = copyConstPropFoldExp vtable e
+            match e' with
+              | Constant (TupleVal vals, p) -> Constant (vals.[i], p)
+              | _ -> TupleEntry (e', e_tp, i, pos)
         | Let (Variable name, ed, tp, body, pos) ->
             let ed' = copyConstPropFoldExp vtable ed
             match ed' with

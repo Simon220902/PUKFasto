@@ -54,6 +54,8 @@ let rec inlineInExp (graph : CallGraph)
         | Let (_, _, _, _, _) -> failwith "Non-variable patterns not yet implemented."
         | Index (name, e, t, pos) ->
             Index (name, inlineInExp graph prog e, t, pos)
+        | TupleEntry (e, t, i, pos) ->
+            TupleEntry (inlineInExp graph prog e, t, i, pos)
         | Iota (e, pos) ->
             Iota (inlineInExp graph prog e, pos)
         | Length (e, t, pos) ->

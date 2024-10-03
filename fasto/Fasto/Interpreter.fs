@@ -97,6 +97,8 @@ let reportWrongType str tp v pos = reportBadType str (ppType tp) v pos
 
 let reportNonArray str v pos = reportBadType str "an array" v pos
 
+let reportNonTuple str v pos = reportBadType str "a tuple" v pos
+
 let rec containsTypeVar t =
   match t with 
     // | TypeVar c -> true
@@ -295,20 +297,31 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
         // Now we need to handle the pattern match on the result
         let nvtab = bindLet pos vtab pat res
         evalExp(e2, nvtab, ftab)
-        
-  | Index(id, e, tp, pos) ->
-        let indv = evalExp(e, vtab, ftab)
-        let arr = SymTab.lookup id vtab
-        match (arr, indv) with
-          | (None, _) -> raise (MyError("Unknown array variable "+id, pos))
-          | (Some (ArrayVal(lst, tp)), IntVal ind) ->
+  | Index(a_e, i_e, tp, pos) ->
+        let arrv = evalExp(a_e, vtab, ftab)
+        let indv = evalExp(i_e, vtab, ftab)
+        match (arrv, indv) with
+          | (ArrayVal(lst, tp), IntVal ind) ->
                let len = List.length lst
                if 0 <= ind && ind < len
                then lst.Item ind
                else let msg = sprintf "Array index out of bounds! Array length: %i, index: %i" len ind
                     raise (MyError( msg, pos ))
-          | (Some m, IntVal _) -> reportNonArray ("indexing into " + id) m pos
+          | (m, IntVal _) -> reportNonArray ("indexing into " + (ppExp 0 a_e)) m pos
           | (_, _) -> reportWrongType "indexing expression" Int indv pos
+
+  | TupleEntry (e, e_tp, i, pos) ->
+        let tup = evalExp(e, vtab, ftab)
+        match tup with
+          | TupleVal tp-> 
+            let len = List.length tp
+            if 0 <= i && i < len then
+              tp[i]
+            else
+              let msg = sprintf "Tuple index out of bounds! Tuple of length: %i, index: %i" len i
+              raise (MyError( msg, pos ))
+          | m -> reportNonTuple ("indexing into "+ (ppExp 0 e)) m pos
+
   | Iota (e, pos) ->
         let sz = evalExp(e, vtab, ftab)
         match sz with

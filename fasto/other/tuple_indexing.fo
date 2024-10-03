@@ -1,0 +1,3 @@
+fun int main () =
+  let t = (1, (2, 3)) in
+  write(t.1.1)

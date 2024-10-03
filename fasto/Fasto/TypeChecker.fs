@@ -48,6 +48,14 @@ let reportTypeWrong place tExp tFound pos =
   reportError ("Type mismatch in " + place + ": expected " +
                ppType tExp + ", but got " + ppType tFound) pos
 
+let reportNotTupleType place tFound pos =
+  reportError ("Type mismatch in " + place + ": expected a tuple, but got " + ppType tFound) pos
+
+let reportWrongTupleSize place sizeExp sizeFound pos =
+  reportError ("Type mismatch in " + place + ": expected a tuple of at least size " + (sprintf "%i" sizeExp)
+               + ", but got a tuple of size " + (sprintf "%i" sizeFound)) pos
+
+
 let reportTypesDifferent place tFound1 tFound2 pos =
   reportError ("Type mismatch in " + place + ": expected " +
                "equal types, but got " + ppType tFound1 +
@@ -259,16 +267,27 @@ and checkExp  (ftab : FunTable)
         then (t, Write (e', t, pos))
         else reportTypeWrongKind "argument of write" "printable" t pos
 
-    | Index (s, i_exp, t, pos) ->
-        let (e_type, i_exp_dec) = checkExp ftab vtab i_exp
-        if e_type <> Int then
-          reportTypeWrong "indexing expression" Int e_type pos
-        let arr_type =
-            match SymTab.lookup s vtab with
-              | Some (Array t) -> t
-              | None       -> reportUnknownId "indexed-variable" s pos
-              | Some other -> reportTypeWrongKind ("indexed variable " + s) "array" other pos
-        (arr_type, Index (s, i_exp_dec, arr_type, pos))
+    | Index (a_exp, i_exp, _, pos) ->
+        let (a_type, a_exp_dec) = checkExp ftab vtab a_exp
+        let (i_type, i_exp_dec) = checkExp ftab vtab i_exp
+        if i_type <> Int then
+          reportTypeWrong "indexing expression" Int i_type pos
+        let elem_type =
+          match a_type with
+            | Array t -> t
+            | other -> reportTypeWrongKind ("indexed array expression (" + (ppExp 0 a_exp) + ")") "array" other pos
+        (elem_type, Index (a_exp_dec, i_exp_dec, elem_type, pos))
+    
+    | TupleEntry (t_exp, _, i, pos) ->
+      let (t_type, t_exp_dec) = checkExp ftab vtab t_exp
+      // Chech that the expression has an i'th entry
+      match t_type with
+        | Tuple tps when (List.length tps) > i ->
+          (tps.[i], TupleEntry (t_exp_dec, t_type, i, pos))
+        | Tuple tps ->
+          reportWrongTupleSize "tuple entry" (i+1) (List.length tps) pos
+        | _ ->
+          reportNotTupleType "tuple entry" t_type pos
 
     | Iota (n_exp, pos) ->
         let  (e_type, n_exp_dec) = checkExp ftab vtab n_exp

@@ -582,25 +582,51 @@ let rec compileExp  (ftab      : FunTable)
      3. add the start address with the index
      4. get the element at that address
    *)
-  | Index (arr_name, i_exp, ty, pos) ->
+  | Index (a_exp, i_exp, ty, pos) ->
+      let arr_reg = newReg "arr"
+      let arr_code = compileExp ftab a_exp vtable (Place arr_reg)
+
       let ind_reg  = newReg "arr_ind"
       let ind_code = compileExp ftab i_exp vtable (Place ind_reg)
 
-     (* Let arr_reg be the start of the data segment *)
-      let arr_beg =
-            match SymTab.lookup arr_name vtable with
-              | Some (Place reg_name) -> reg_name
-              | None | _ -> raise (MyError ("Name " + arr_name + " not found", pos))
-      let (check_code, size_reg) = checkBounds(arr_beg, ind_reg, pos)
+      let (check_code, size_reg) = checkBounds(arr_reg, ind_reg, pos)
       let addr_reg_tree  = newRegTree "addr" ty
 
       let elem_sizes = getElemSizes ty
       let addr_regs = regTreeTraversal addr_reg_tree
       let reg_list = regTreeTraversal reg_tree
 
-      let indexed_addresses_code = compileIndexedArrayAddresses addr_regs size_reg elem_sizes arr_beg ind_reg
+      let indexed_addresses_code = compileIndexedArrayAddresses addr_regs size_reg elem_sizes arr_reg ind_reg
       let load_code = List.collect (fun (tmp, addr, elem_size) -> [ Load elem_size (tmp, addr, 0) ]) (List.zip3 reg_list addr_regs elem_sizes) 
-      ind_code @ check_code @ indexed_addresses_code @ load_code
+      arr_code @ ind_code @ check_code @ indexed_addresses_code @ load_code
+
+
+  // | Index (arr_name, i_exp, ty, pos) ->
+  //     let ind_reg  = newReg "arr_ind"
+  //     let ind_code = compileExp ftab i_exp vtable (Place ind_reg)
+
+  //    (* Let arr_reg be the start of the data segment *)
+  //     let arr_beg =
+  //           match SymTab.lookup arr_name vtable with
+  //             | Some (Place reg_name) -> reg_name
+  //             | None | _ -> raise (MyError ("Name " + arr_name + " not found", pos))
+  //     let (check_code, size_reg) = checkBounds(arr_beg, ind_reg, pos)
+  //     let addr_reg_tree  = newRegTree "addr" ty
+
+  //     let elem_sizes = getElemSizes ty
+  //     let addr_regs = regTreeTraversal addr_reg_tree
+  //     let reg_list = regTreeTraversal reg_tree
+
+  //     let indexed_addresses_code = compileIndexedArrayAddresses addr_regs size_reg elem_sizes arr_beg ind_reg
+  //     let load_code = List.collect (fun (tmp, addr, elem_size) -> [ Load elem_size (tmp, addr, 0) ]) (List.zip3 reg_list addr_regs elem_sizes) 
+  //     ind_code @ check_code @ indexed_addresses_code @ load_code
+
+  | TupleEntry (t_exp, t_tp, i, pos) ->
+      let tuple_reg_tree = TupleReg (match newRegTree "tuple_default" t_tp with
+                                      | TupleReg lst ->
+                                        List.mapi (fun idx elem -> if idx <> i then elem else reg_tree) lst
+                                      | _ -> failwith "Type checker should have ensured that a tuple entry only could be made on tuple expression.")
+      compileExp ftab t_exp vtable tuple_reg_tree
 
   (* Second-Order Array Combinators (SOACs):
      iota, map, reduce
