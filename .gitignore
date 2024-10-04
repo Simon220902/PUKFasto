@@ -8,3 +8,7 @@
 *.Up2Date
 fasto/Fasto/bin
 fasto/Fasto/obj
+fasto/Fasto/Parser.fs
+fasto/Fasto/Parser.fsi
+fasto/Fasto/Lexer.fs
+fasto/Fasto/Lexer.fsi
