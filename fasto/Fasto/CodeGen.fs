@@ -60,6 +60,15 @@ let regTreeTraversal regTree =
         | Place r -> r::lst
       regTreeTraversalHelper [] regTree |> List.rev    
 
+let paramToRegTree parm =
+  let (pat, tp) = match parm with Param (pat, tp) -> (pat, tp)
+  let rec patToRegTree pat tp =
+    match (pat, tp) with
+      | (Variable v, tp) -> newRegTree ("param_" + v) tp
+      | (TuplePat pats, Tuple tps) -> TupleReg (List.map2 patToRegTree pats tps)
+      | (_, tp) -> newRegTree "param_wildcard" tp
+  patToRegTree pat tp
+
 (* Must generate a lexically valid assembler label *)
 let newLab lab_name = newName ("l." + lab_name)
 
@@ -160,6 +169,7 @@ let dynalloc (size_reg : reg,
     let word_size_offset_reg = newReg "word_size_offset"
 
     let elem_size_counts = List.countBy id (getElemSizes ty) |> Map.ofList
+    
     (* Use current Rhp as allocation address. *)
     let code1 = [ MV (place, Rhp) 
                 ; LI (offset_reg, 0) ]
@@ -220,6 +230,21 @@ let moveCodeGen (sw_or_lw : bool) (cutoff : int) (reg_tree : RegTree) (address_r
     (move_args_code@load_args_code, stack_offset, real_reg_list)
 let storeMoveCode = (moveCodeGen true)
 let loadMoveCode = (moveCodeGen false)
+
+// let storeMoveCode (cutoff : int) (reg_tree : RegTree) (address_reg : reg) : (Instruction list) * int * reg list = 
+//   let reg_tree_list = regTreeTraversal reg_tree
+//   let len = List.length reg_tree_list
+//   let stack_offset = max (4 * (len - cutoff)) 0
+//   if offset <= len then
+//     let real_reg_list = List.mapi (fun i _ -> RN (i + minReg)) reg_tree_list
+//     (List.map MV (List.zip real_reg_list symb_reg_list), stack_offset, real_reg_list)
+//   else 
+//     if stack_offset > 2047 then
+//       raise (MyError(("Number of arguments/return values in function exceeds the largest number available to be saved on stack"), (0,0)))
+//     let (symb_reg_list, reg_stack_list) = List.splitAt cutoff reg_tree_list
+//     let ret_code = (List.map MV (List.zip real_reg_list symb_reg_list) @
+//                    List.mapi (fun i ret -> SW (ret, address_reg, (4*i))) reg_stack_list)
+//     (ret_code, stack_offset, real_reg_list)
 
 let moveStackCode (stack_space : int) (fid : addr) (pos : Position) : Instruction list * Instruction list =
     if stack_space > 0 then ([ADDI (Rsp, Rsp, -stack_space)],[ADDI (Rsp, Rsp, stack_space)]) else ([],[])
@@ -284,41 +309,12 @@ let incrementAddressesByElemSize (addresses : reg list) (sizes : ElemSize list) 
   List.collect (fun (addr, elem_size) ->
                      [ADDI (addr, addr, elemSizeToInt elem_size)]
                    ) (List.zip addresses sizes)
-(* Passing arguments to called function *)
-(* For each register 'r' in 'args', copy them to registers from
-   'minReg' and counting up. Assumes that all args will fit into
-   caller-saves registers for simplicity *)
-let applyRegs  ( ftab : FunTable
-               , fid  : addr
+
+let applyRegs  ( fid  : addr
                , args_reg_tree : RegTree list
                , reg_tree: RegTree
                , pos  : Position )
              : Instruction list =
-    // For all wild cards we throw out the corresponding register tree.
-    let removeWildcards ftab fid args_reg_tree : RegTree list =
-      let (fid, ret_tp, parms, body, pos) =
-        match SymTab.lookup fid ftab with
-          | Some (FunDec (fid, ret_tp, parms, body, pos)) -> (fid, ret_tp, parms, body, pos)
-          | None -> raise (MyError("Function " + fid + " is not in the function table", pos))
-
-      let rec removeWildcardsFromPat pat reg_tree : RegTree option =
-        match (pat, reg_tree) with
-          | (Wildcard, _) -> None
-          | (Variable _, rt) -> Some rt
-          | (TuplePat pats, TupleReg reg_trees) ->
-            let reg_trees' = List.map2 removeWildcardsFromPat pats reg_trees
-                              |> List.collect (fun opt -> match opt with Some rt -> [rt] | None -> [])
-            Some (TupleReg reg_trees')
-          | _ -> raise (MyError ("Pattern does not match expected type of parameter." , pos))
-      
-
-      let pats = List.map (fun (Param (pat, _)) -> pat) parms
-      List.map2 removeWildcardsFromPat pats args_reg_tree
-      |> List.collect (fun opt -> match opt with Some rt -> [rt] | None -> [])
-
-    let args_reg_tree = if List.contains fid predefinedFunctions then args_reg_tree
-                        else removeWildcards ftab fid args_reg_tree
-
     (* Generate code for moving arguments into registers and onto stack *)
     let (args_code, arg_stack_offset, real_regs) = storeMoveCode maxNumArgRetReg (TupleReg args_reg_tree) Rsp
 
@@ -336,8 +332,7 @@ let applyRegs  ( ftab : FunTable
     @ stack_move_back_code
 
 (* Compile 'e' under bindings 'vtable', putting the result in register tree 'reg_tree'. *)
-let rec compileExp  (ftab      : FunTable)
-                    (e          : TypedExp)
+let rec compileExp  (e          : TypedExp)
                     (vtable    : VarTable)
                     (reg_tree  : RegTree)
                   : Instruction list =
@@ -370,7 +365,7 @@ let rec compileExp  (ftab      : FunTable)
   | Constant (ArrayVal (vs, tp), pos) ->
     (* Create corresponding ArrayLit expression to re-use code. *)
     let arraylit = ArrayLit (List.map (fun v -> Constant (v, pos)) vs, tp, pos)
-    compileExp ftab arraylit vtable reg_tree
+    compileExp  arraylit vtable reg_tree
 
   | ArrayLit (elems, tp, pos) ->
     let elem_sizes = getElemSizes tp
@@ -389,7 +384,7 @@ let rec compileExp  (ftab      : FunTable)
     let start_addresses_code = compileStartArrayAddresses addr_regs size_reg elem_sizes place
 
     let compileElem elem_exp =
-      let elem_code = compileExp ftab elem_exp vtable tmp_reg_tree
+      let elem_code = compileExp  elem_exp vtable tmp_reg_tree
       let tmp_regs  = regTreeTraversal tmp_reg_tree 
       elem_code 
       @ storeRegsAtAddresses tmp_regs addr_regs elem_sizes
@@ -400,7 +395,7 @@ let rec compileExp  (ftab      : FunTable)
   
   | TupleLit (exps, tp, pos) ->
     let reg_tree = unpackRegTreeTuple reg_tree
-    List.map2 (fun e p -> compileExp ftab e vtable p) exps reg_tree
+    List.map2 (fun e p -> compileExp  e vtable p) exps reg_tree
     |> List.concat
   
   | Var (vname, pos) ->
@@ -419,15 +414,15 @@ let rec compileExp  (ftab      : FunTable)
   | Plus (e1, e2, pos) ->
       let t1 = newReg "plus_L"
       let t2 = newReg "plus_R"
-      let code1 = compileExp ftab e1 vtable (Place t1)
-      let code2 = compileExp ftab e2 vtable (Place t2)
+      let code1 = compileExp  e1 vtable (Place t1)
+      let code2 = compileExp  e2 vtable (Place t2)
       code1 @ code2 @ [ADD ((unpackRegTreeSingle reg_tree),t1,t2)]
 
   | Minus (e1, e2, pos) ->
       let t1 = newReg "minus_L"
       let t2 = newReg "minus_R"
-      let code1 = compileExp ftab e1 vtable (Place t1)
-      let code2 = compileExp ftab e2 vtable (Place t2)
+      let code1 = compileExp  e1 vtable (Place t1)
+      let code2 = compileExp e2 vtable (Place t2)
       code1 @ code2 @ [SUB ((unpackRegTreeSingle reg_tree),t1,t2)]
 
   (* TODO project task 1:
@@ -440,15 +435,15 @@ let rec compileExp  (ftab      : FunTable)
   | Times (e1, e2, pos) ->
       let t1 = newReg "times_L"
       let t2 = newReg "times_R"
-      let code1 = compileExp ftab e1 vtable (Place t1)
-      let code2 = compileExp ftab e2 vtable (Place t2)
+      let code1 = compileExp e1 vtable (Place t1)
+      let code2 = compileExp e2 vtable (Place t2)
       code1 @ code2 @ [MUL ((unpackRegTreeSingle reg_tree),t1,t2)]
 
   | Divide (e1, e2, (line, _)) ->
       let t1 = newReg "divide_L"
       let t2 = newReg "divide_R"
-      let code1 = compileExp ftab e1 vtable (Place t1)
-      let code2 = compileExp ftab e2 vtable (Place t2)
+      let code1 = compileExp e1 vtable (Place t1)
+      let code2 = compileExp e2 vtable (Place t2)
 
       let safe_lab = newLab "safe"
       let check_not_zero = [ BNE (t2, Rzero, safe_lab)
@@ -461,26 +456,26 @@ let rec compileExp  (ftab      : FunTable)
 
   | Not (e, pos) ->
       let t = newReg "not_R"
-      let code = compileExp ftab e vtable (Place t)
+      let code = compileExp e vtable (Place t)
       code @ [XORI ((unpackRegTreeSingle reg_tree),t,1)]
 
   | Negate (e, pos) ->
       let t = newReg "negate_R"
-      let code = compileExp ftab e vtable (Place t)
+      let code = compileExp e vtable (Place t)
       code @ [SUB ((unpackRegTreeSingle reg_tree),Rzero, t)]
 
   | Let (pat, e1, tp, e2, pos) ->
-      let (code1, vtable1) = compilePat ftab pat e1 tp vtable
-      let code2 = compileExp ftab e2 vtable1 reg_tree
+      let (code1, vtable1) = compilePat pat e1 tp vtable
+      let code2 = compileExp e2 vtable1 reg_tree
       code1 @ code2
 
   | If (e1, e2, e3, pos) ->
       let thenLabel = newLab "then"
       let elseLabel = newLab "else"
       let endLabel = newLab "endif"
-      let code1 = compileCond ftab e1 vtable thenLabel elseLabel
-      let code2 = compileExp ftab e2 vtable reg_tree
-      let code3 = compileExp ftab e3 vtable reg_tree
+      let code1 = compileCond e1 vtable thenLabel elseLabel
+      let code2 = compileExp e2 vtable reg_tree
+      let code3 = compileExp e3 vtable reg_tree
       code1 @ [LABEL thenLabel] @ code2  @
         [ J endLabel; LABEL elseLabel ] @
         code3 @ [LABEL endLabel]
@@ -490,9 +485,9 @@ let rec compileExp  (ftab      : FunTable)
       let (args, tps) = List.unzip args_tps
       let compileArg arg tp =
             let arg_reg_tree = newRegTree "arg" tp
-            (arg_reg_tree, compileExp ftab arg vtable arg_reg_tree)
+            (arg_reg_tree, compileExp arg vtable arg_reg_tree)
       let (arg_reg_trees, argcode) = List.unzip (List.map2 compileArg args tps)
-      let applyCode = applyRegs(ftab, f, arg_reg_trees, reg_tree, pos)
+      let applyCode = applyRegs(f, arg_reg_trees, reg_tree, pos)
       List.concat argcode @  (* Evaluate args *)
                   applyCode  (* Jump to function and store result in reg_tree *)
 
@@ -512,12 +507,17 @@ let rec compileExp  (ftab      : FunTable)
         | _ -> raise (MyError("Read of an unsupported type: " + ppType tp, pos))
 
   | Write(e, tp, pos) ->
-    let codeexp = compileExp ftab e vtable reg_tree
-    
-    let rec genWriteCode rt tp =
+    let codeexp = compileExp e vtable reg_tree
+    let rec genWriteCodeCompositeTypes rt tp =
       match tp with
-        | Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
-        | Char -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putchar",[Ra0]) ]
+        | Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putintcomp", [Ra0]) ]
+        | Char ->
+            [ LA (Ra0, "s.quote")
+            ; JAL ("p.putstring", [Ra0])
+            ; MV(Ra0,(unpackRegTreeSingle rt))
+            ; JAL("p.putcharcomp",[Ra0])
+            ; LA (Ra0, "s.quote")
+            ; JAL ("p.putstring", [Ra0])]
         | Bool ->
             let tlab = newLab "wBoolF"
             [ LA (Ra0, "s.true")
@@ -527,13 +527,17 @@ let rec compileExp  (ftab      : FunTable)
             ; JAL ("p.putstring", [Ra0])
             ]
         | Array Char ->
-            [ MV (Ra0, (unpackRegTreeSingle rt))
-            ; JAL("p.putstring", [Ra0]) ]
+            [ LA (Ra0, "s.citationmark")
+            ; JAL ("p.putstring", [Ra0])
+            ; MV (Ra0, (unpackRegTreeSingle rt))
+            ; JAL("p.putstring", [Ra0])
+            ; LA (Ra0, "s.citationmark")
+            ; JAL ("p.putstring", [Ra0])]
         | Tuple tps ->
             [ LA (Ra0, "s.lparen")
             ; JAL ("p.putstring", [Ra0]) ]
           @ List.collect (fun (i, (rt, tp)) ->
-                            (genWriteCode rt tp)
+                            (genWriteCodeCompositeTypes rt tp)
                             @ if i < (List.length tps)-1 then [ LA (Ra0, "s.commaspace") ; JAL ("p.putstring", [Ra0])]
                               else []
             ) (List.indexed (List.zip (unpackRegTreeTuple rt) tps))
@@ -563,7 +567,7 @@ let rec compileExp  (ftab      : FunTable)
                                   ]
           let loop_write_code = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list src_sizes
                               @ incrementAddressesByElemSize src_addr_reg_list src_sizes
-                              @ genWriteCode arg_reg_tree elem_tp
+                              @ genWriteCodeCompositeTypes arg_reg_tree elem_tp
                               @ [ LA (Ra0, "s.commaspace")
                                 ; JAL ("p.putstring", [Ra0]) ]
 
@@ -572,7 +576,7 @@ let rec compileExp  (ftab      : FunTable)
                   ; J loop_beg
                   ; LABEL loop_end ]
                   @ loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list src_sizes
-                  @ genWriteCode arg_reg_tree elem_tp
+                  @ genWriteCodeCompositeTypes arg_reg_tree elem_tp
 
           get_size_code
           @ src_start_addr_code
@@ -586,6 +590,22 @@ let rec compileExp  (ftab      : FunTable)
           @ [ LA (Ra0, "s.rcurly")
             ; JAL ("p.putstring", [Ra0]) ]
 
+    let genWriteCode rt tp =
+       match tp with
+        | Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
+        | Char -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putchar",[Ra0]) ]
+        | Bool ->
+            let tlab = newLab "wBoolF"
+            [ LA (Ra0, "s.true")
+            ; BNE ((unpackRegTreeSingle rt), Rzero, tlab)
+            ; LA (Ra0, "s.false")
+            ; LABEL tlab
+            ; JAL ("p.putstring", [Ra0])
+            ]
+        | Array Char ->
+            [ MV (Ra0, (unpackRegTreeSingle rt))
+            ; JAL("p.putstring", [Ra0]) ]
+        | _ -> genWriteCodeCompositeTypes rt tp
     codeexp
     @ genWriteCode reg_tree tp    
 
@@ -594,8 +614,8 @@ let rec compileExp  (ftab      : FunTable)
   | Equal (e1, e2, tp, pos) ->
       let t1 = newRegTree "eq_L" tp
       let t2 = newRegTree "eq_R" tp
-      let code1 = compileExp ftab e1 vtable t1
-      let code2 = compileExp ftab e2 vtable t2
+      let code1 = compileExp e1 vtable t1
+      let code2 = compileExp e2 vtable t2
       let falseLabel = newLab "false"
 
       let rec checkEquality rt1 rt2 tp =
@@ -661,8 +681,8 @@ let rec compileExp  (ftab      : FunTable)
   | Less (e1, e2, pos) ->
       let t1 = newReg "lt_L"
       let t2 = newReg "lt_R"
-      let code1 = compileExp ftab e1 vtable (Place t1)
-      let code2 = compileExp ftab e2 vtable (Place t2)
+      let code1 = compileExp e1 vtable (Place t1)
+      let code2 = compileExp e2 vtable (Place t2)
       code1 @ code2 @ [SLT ((unpackRegTreeSingle reg_tree),t1,t2)]
 
   (* TODO project task 1:
@@ -675,15 +695,15 @@ let rec compileExp  (ftab      : FunTable)
   | And (e1, e2, pos) ->
       let end_and = newLab "end_and"
       let t1 = newReg "and_L"
-      let code1 = compileExp ftab e1 vtable (Place t1)
-      let code2 = compileExp ftab e2 vtable reg_tree
+      let code1 = compileExp e1 vtable (Place t1)
+      let code2 = compileExp e2 vtable reg_tree
       [LI ((unpackRegTreeSingle reg_tree), 0)]@code1@[BEQ (t1, Rzero, end_and)]@code2@[LABEL end_and]
 
   | Or (e1, e2, pos) ->
       let end_or = newLab "end_or"
       let t1 = newReg "or_L"
-      let code1 = compileExp ftab e1 vtable (Place t1)
-      let code2 = compileExp ftab e2 vtable reg_tree
+      let code1 = compileExp e1 vtable (Place t1)
+      let code2 = compileExp e2 vtable reg_tree
       [LI ((unpackRegTreeSingle reg_tree), 1)]@code1@[BNE (t1, Rzero, end_or)]@code2@[LABEL end_or]
 
   (* Indexing:
@@ -694,10 +714,10 @@ let rec compileExp  (ftab      : FunTable)
    *)
   | Index (a_exp, i_exp, ty, pos) ->
       let arr_reg = newReg "arr"
-      let arr_code = compileExp ftab a_exp vtable (Place arr_reg)
+      let arr_code = compileExp a_exp vtable (Place arr_reg)
 
       let ind_reg  = newReg "arr_ind"
-      let ind_code = compileExp ftab i_exp vtable (Place ind_reg)
+      let ind_code = compileExp i_exp vtable (Place ind_reg)
 
       let (check_code, size_reg) = checkBounds(arr_reg, ind_reg, pos)
       let addr_reg_tree  = newRegTree "addr" ty
@@ -710,40 +730,19 @@ let rec compileExp  (ftab      : FunTable)
       let load_code = List.collect (fun (tmp, addr, elem_size) -> [ Load elem_size (tmp, addr, 0) ]) (List.zip3 reg_list addr_regs elem_sizes) 
       arr_code @ ind_code @ check_code @ indexed_addresses_code @ load_code
 
-
-  // | Index (arr_name, i_exp, ty, pos) ->
-  //     let ind_reg  = newReg "arr_ind"
-  //     let ind_code = compileExp ftab i_exp vtable (Place ind_reg)
-
-  //    (* Let arr_reg be the start of the data segment *)
-  //     let arr_beg =
-  //           match SymTab.lookup arr_name vtable with
-  //             | Some (Place reg_name) -> reg_name
-  //             | None | _ -> raise (MyError ("Name " + arr_name + " not found", pos))
-  //     let (check_code, size_reg) = checkBounds(arr_beg, ind_reg, pos)
-  //     let addr_reg_tree  = newRegTree "addr" ty
-
-  //     let elem_sizes = getElemSizes ty
-  //     let addr_regs = regTreeTraversal addr_reg_tree
-  //     let reg_list = regTreeTraversal reg_tree
-
-  //     let indexed_addresses_code = compileIndexedArrayAddresses addr_regs size_reg elem_sizes arr_beg ind_reg
-  //     let load_code = List.collect (fun (tmp, addr, elem_size) -> [ Load elem_size (tmp, addr, 0) ]) (List.zip3 reg_list addr_regs elem_sizes) 
-  //     ind_code @ check_code @ indexed_addresses_code @ load_code
-
   | TupleEntry (t_exp, t_tp, i, pos) ->
       let tuple_reg_tree = TupleReg (match newRegTree "tuple_default" t_tp with
                                       | TupleReg lst ->
                                         List.mapi (fun idx elem -> if idx <> i then elem else reg_tree) lst
                                       | _ -> failwith "Type checker should have ensured that a tuple entry only could be made on tuple expression.")
-      compileExp ftab t_exp vtable tuple_reg_tree
+      compileExp t_exp vtable tuple_reg_tree
 
   (* Second-Order Array Combinators (SOACs):
      iota, map, reduce
   *)
   | Iota (n_exp, (line, _)) ->
       let size_reg = newReg "size"
-      let n_code = compileExp ftab n_exp vtable (Place size_reg)
+      let n_code = compileExp n_exp vtable (Place size_reg)
       (* size_reg is now the integer n. *)
 
       (* Check that array size N >= 0:
@@ -789,7 +788,7 @@ let rec compileExp  (ftab      : FunTable)
 
   | Length(arr, _, pos) ->
       let arr_addr = newReg "len_arr"
-      let code1    = compileExp ftab arr vtable (Place arr_addr)
+      let code1    = compileExp arr vtable (Place arr_addr)
       code1 @ [ LW((unpackRegTreeSingle reg_tree), arr_addr, 0) ]
 
   | Map (farg, arr_exp, elem_type, ret_type, pos) ->
@@ -801,7 +800,7 @@ let rec compileExp  (ftab      : FunTable)
       let dst_addr_reg_list = newRegTree "dst_arr_addr" ret_type |> regTreeTraversal 
       let arg_reg_tree = newRegTree "arg" elem_type
       let res_reg_tree = newRegTree "res" ret_type
-      let arr_code = compileExp ftab arr_exp vtable (Place src_arr_reg)
+      let arr_code = compileExp arr_exp vtable (Place src_arr_reg)
       let place = unpackRegTreeSingle reg_tree
 
       let get_size_code = [ LW (size_reg, src_arr_reg, 0) ]
@@ -820,7 +819,7 @@ let rec compileExp  (ftab      : FunTable)
 
       let loop_map_code = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list src_sizes
                         @ incrementAddressesByElemSize src_addr_reg_list src_sizes
-                        @ applyFunArg(ftab, farg, [arg_reg_tree], vtable, res_reg_tree, pos)
+                        @ applyFunArg(farg, [arg_reg_tree], vtable, res_reg_tree, pos)
                         @ storeRegsAtAddresses (regTreeTraversal res_reg_tree) dst_addr_reg_list dst_sizes
                         @ incrementAddressesByElemSize dst_addr_reg_list dst_sizes
 
@@ -848,10 +847,10 @@ let rec compileExp  (ftab      : FunTable)
       let src_addr_reg_list = newRegTree "src_arr_addr" tp |> regTreeTraversal
       let arg_reg_tree = newRegTree "arg" tp
       
-      let arr_code = compileExp ftab arr_exp vtable (Place src_arr_reg)
+      let arr_code = compileExp arr_exp vtable (Place src_arr_reg)
       let get_size_code = [ LW(size_reg, src_arr_reg, 0) ]
 
-      let acc_code = compileExp ftab acc_exp vtable reg_tree
+      let acc_code = compileExp acc_exp vtable reg_tree
 
       let src_start_addr_code = compileStartArrayAddresses src_addr_reg_list size_reg src_sizes src_arr_reg
       
@@ -863,7 +862,7 @@ let rec compileExp  (ftab      : FunTable)
                              ]
       let loop_reduce_code   = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list src_sizes
                              @ incrementAddressesByElemSize src_addr_reg_list src_sizes
-                             @ applyFunArg(ftab, binop, [reg_tree; arg_reg_tree], vtable, reg_tree, pos)
+                             @ applyFunArg(binop, [reg_tree; arg_reg_tree], vtable, reg_tree, pos)
       let loop_footer_code = [ ADDI (i_reg, i_reg, 1)
                              ; J loop_beg
                              ; LABEL loop_end
@@ -879,7 +878,7 @@ let rec compileExp  (ftab      : FunTable)
   | Replicate (n_exp, a_exp, a_type, (line, _)) ->
       let a_sizes = getElemSizes a_type
       let size_reg = newReg "size"
-      let n_code = compileExp ftab n_exp vtable (Place size_reg)
+      let n_code = compileExp n_exp vtable (Place size_reg)
       let safe_lab = newLab "safe"
       let checksize_code = [ BGE (size_reg, Rzero, safe_lab)
                       ; LI (Ra0, line)
@@ -890,7 +889,7 @@ let rec compileExp  (ftab      : FunTable)
       let place = unpackRegTreeSingle reg_tree
 
       let a_reg_tree = newRegTree "elem" a_type
-      let a_code = compileExp ftab a_exp vtable a_reg_tree
+      let a_code = compileExp a_exp vtable a_reg_tree
 
       let dst_addr_reg_list = newRegTree "dst_arr_addr" a_type |> regTreeTraversal 
       let res_reg_tree = newReg "addr"
@@ -939,7 +938,7 @@ let rec compileExp  (ftab      : FunTable)
       let bool_tmp_reg = newReg "bool_tmp"
       let place = unpackRegTreeSingle reg_tree
 
-      let arr_code = compileExp ftab arr_exp vtable (Place src_arr_reg)
+      let arr_code = compileExp arr_exp vtable (Place src_arr_reg)
       let get_size_code = [ LW (size_reg, src_arr_reg, 0) ]
 
       let i_reg = newReg "i"
@@ -965,14 +964,9 @@ let rec compileExp  (ftab      : FunTable)
 
       let loop_filter_mask_body_code  = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list sizes
                                       @ incrementAddressesByElemSize src_addr_reg_list sizes
-                                      @ applyFunArg(ftab, farg, [arg_reg_tree], vtable, (Place cond_reg), pos)
-                                      @ [ BEQ (cond_reg, Rzero, cond_false) 
-                                        ; SB (one_const_reg, bool_addr_reg, 0)
-                                        ; ADDI (j_reg, j_reg, 1)
-                                        ; J cond_true
-                                        ; LABEL cond_false
-                                        ; SB (Rzero, bool_addr_reg, 0)
-                                        ; LABEL cond_true
+                                      @ applyFunArg(farg, [arg_reg_tree], vtable, (Place cond_reg), pos)
+                                      @ [ SB (cond_reg, bool_addr_reg, 0)
+                                        ; ADD (j_reg, j_reg, cond_reg)
                                         ; ADDI (bool_addr_reg, bool_addr_reg, (elemSizeToInt ESByte))]
 
       let loop_filter_mask_footer_code = [ ADDI (i_reg, i_reg, 1)
@@ -1035,9 +1029,9 @@ let rec compileExp  (ftab      : FunTable)
       let src_start_addr_code = compileStartArrayAddresses src_addr_reg_list size_reg sizes src_arr_reg
       let dst_start_addr_code = compileStartArrayAddresses dst_addr_reg_list size_reg sizes place
 
-      let arr_code = compileExp ftab arr_exp vtable (Place src_arr_reg)
+      let arr_code = compileExp arr_exp vtable (Place src_arr_reg)
       let get_size_code = [ LW (size_reg, src_arr_reg, 0) ]
-      let e_code = compileExp ftab e_exp vtable res_reg_tree
+      let e_code = compileExp e_exp vtable res_reg_tree
       let init_reg = [ MV (i_reg, Rzero) ]
 
       let loop_header = [ LABEL (loop_beg)
@@ -1046,7 +1040,7 @@ let rec compileExp  (ftab      : FunTable)
 
       let loop_scan = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list sizes
                      @ incrementAddressesByElemSize src_addr_reg_list sizes
-                     @ applyFunArg (ftab, binop, [res_reg_tree; arg_reg_tree], vtable, res_reg_tree, pos)
+                     @ applyFunArg (binop, [res_reg_tree; arg_reg_tree], vtable, res_reg_tree, pos)
                      @ storeRegsAtAddresses (regTreeTraversal res_reg_tree) dst_addr_reg_list sizes
                      @ incrementAddressesByElemSize dst_addr_reg_list sizes
 
@@ -1066,8 +1060,7 @@ let rec compileExp  (ftab      : FunTable)
       @ loop_scan
       @ loop_footer
 
-and applyFunArg ( ftab   : FunTable
-                , ff     : TypedFunArg
+and applyFunArg ( ff     : TypedFunArg
                 , args   : RegTree list
                 , vtable : VarTable
                 , reg_tree  : RegTree
@@ -1078,7 +1071,7 @@ and applyFunArg ( ftab   : FunTable
           // let tmp_reg = newReg "tmp" 
           // applyRegs(s, args, (Place tmp_reg), pos) @ [MV((unpackRegTreeSingle place), tmp_reg)]
           
-      applyRegs(ftab, s, args, reg_tree, pos) //@ [MV((unpackRegTreeSingle place), tmp_reg)]
+      applyRegs(s, args, reg_tree, pos) //@ [MV((unpackRegTreeSingle place), tmp_reg)]
     // (int, int, (char, int)) (x, y, z)
     | Lambda (_, parms, body, lampos) ->
       let rec bindParamPat vtable pat arg =
@@ -1091,28 +1084,26 @@ and applyFunArg ( ftab   : FunTable
       let pats = List.map (fun (Param (pat, ty)) -> pat) parms
       let vtable' = List.fold2 bindParamPat vtable pats args
       let t = newReg "fun_arg_res"
-      compileExp ftab body vtable' reg_tree //(Place t) @ [ MV((unpackRegTreeSingle place), t) ]
+      compileExp body vtable' reg_tree //(Place t) @ [ MV((unpackRegTreeSingle place), t) ]
 
 (* compile condition *)
-and compileCond  (ftab   : FunTable)
-                 (c      : TypedExp)
+and compileCond  (c      : TypedExp)
                  (vtable : VarTable)
                  (tlab   : addr)
                  (flab   : addr)
                : Instruction list =
   let t1 = newReg "cond"
-  let code1 = compileExp ftab c vtable (Place t1)
+  let code1 = compileExp c vtable (Place t1)
   code1 @ [BNE (t1, Rzero, tlab); J flab]
 
 (* compile let declaration *)
-and compilePat  (ftab : FunTable)
-                (pat : Pat)
+and compilePat  (pat : Pat)
                 (e : TypedExp)
                 (tp : Type)
                 (vtable : VarTable)
               : (Instruction list * VarTable) =
   let reg_tree = newRegTree "let_tmp" tp
-  let code = compileExp ftab e vtable reg_tree
+  let code = compileExp e vtable reg_tree
 
   let rec bindRegTree vtable pat reg_tree =
     match (pat, reg_tree) with
@@ -1146,37 +1137,26 @@ and getArgs  (parms   : Param list)
              (vtable  : VarTable)
              (argsp   : reg)
            : (Instruction list * VarTable) =
-  let accumRegTreesPropVtab reg_trees = function
-    | (None, vtable) -> (reg_trees, vtable)
-    | (Some reg_tree, vtable') -> (reg_trees@[reg_tree], vtable')
-    
-  let bindParamRegTree vtable (Param (pat, tp)) : (RegTree option)*VarTable =
-    let rec bindPatRegTree vtable pat tp =
-      match (pat, tp) with
-        | (Wildcard, _) -> (None, vtable)
-        | (Variable v, _) ->
-          let reg_tree = newRegTree ("param_"+v) tp
-          let vtable' = SymTab.bind v reg_tree vtable
-          (Some reg_tree, vtable')
-        | (TuplePat pats, Tuple tps) ->
-          let (reg_tree_list, vtable') = List.fold2 (fun (reg_trees, vtable) pat tp ->
-                                                      bindPatRegTree vtable pat tp
-                                                      |> accumRegTreesPropVtab reg_trees
-                                                    ) ([], vtable) pats tps
-          (Some (TupleReg reg_tree_list), vtable')
-        | _ -> failwith "Pattern and type of arguments did not match." 
-    bindPatRegTree vtable pat tp
-  let (reg_tree_list, vtable') = List.fold (fun (reg_trees, vtable) parm ->
-                                              bindParamRegTree vtable parm
-                                              |> accumRegTreesPropVtab reg_trees
-                                            ) ([], vtable) parms
+  (* Makes a list of register trees from the param list*)
+  let reg_tree_list = List.map paramToRegTree parms
 
+  let bindParams vtable parm reg_tree =
+    let pat = match parm with Param (pat, _) -> pat
+    let rec bindPatToRegTree vtable pat reg_tree =
+      match (pat, reg_tree) with
+        | (Variable v, rt) -> SymTab.bind v rt vtable
+        | (TuplePat pats, TupleReg rts) -> List.fold2 bindPatToRegTree vtable pats rts
+        | (_, _) -> vtable
+    bindPatToRegTree vtable pat reg_tree
+  (* Make a vtable from bound formal parameters  *)
+  // let vtable' = List.fold2 (fun vtable (Param (v,tp)) reg_tree -> (SymTab.bind v reg_tree vtable)) vtable parms reg_tree_list
+  let vtable' = List.fold2 bindParams vtable parms reg_tree_list
+  (* Generate the code for getting args from registers and stack. *)
   let (args_code, _, _) = loadMoveCode maxNumArgRetReg (TupleReg reg_tree_list) argsp
   (args_code, vtable')
   
-
 (* compile function declaration *)
-and compileFun (ftab : FunTable) (fundec : TypedFunDec) : Prog =
+and compileFun (fundec : TypedFunDec) : Prog =
     let (FunDec (fname, resty, args, exp, (line,col))) = fundec
     (* make a vtable from bound formal parameters,
          then evaluate expression in this context, return it *)
@@ -1187,14 +1167,19 @@ and compileFun (ftab : FunTable) (fundec : TypedFunDec) : Prog =
     
     (* function return value *)
     let rtmps = newRegTree (fname + "_res") resty
-    let body = compileExp ftab exp vtable_local rtmps (* target expr *)
+    let body = compileExp exp vtable_local rtmps (* target expr *)
 
     (* Generator code for moving return value into registers and possibly onto stack.  *)
     let (return_code, _, real_reg_return_list) = storeMoveCode maxNumArgRetReg rtmps stack_return_location
+    
+    let num_return_vars = List.length (regTreeTraversal rtmps)
+    let num_arg_vars = List.map paramToRegTree args |> List.collect regTreeTraversal |> List.length
+    let set_Rt1_code = if maxNumArgRetReg < (max num_return_vars num_arg_vars) then [MV (Rt1, Rsp)] else []
+    let set_stack_return_code = if maxNumArgRetReg < num_return_vars then [MV (stack_return_location, Rt1)] else []
 
     let (body, _, maxr, spilled) =
             RegAlloc.registerAlloc   (* call register allocator *)
-                       ([MV (stack_return_location, Rt1)] @ argcode @ body @ return_code)
+                       (set_stack_return_code @ argcode @ body @ return_code)
                        (Set.ofList real_reg_return_list) minReg maxCaller maxReg 0
     let (savecode, restorecode, offset) = (* save/restore callee-saves *)
             stackSave (maxCaller+1) maxr [] [] (-4(*Rra*) )
@@ -1202,7 +1187,7 @@ and compileFun (ftab : FunTable) (fundec : TypedFunDec) : Prog =
     [COMMENT ("Function " + fname);
      LABEL ("f."+fname);  (* function label, prevent clashes with internals *)
      SW (Rra, Rsp, -4)]   (* save return address *)
-  @ [MV (Rt1, Rsp)]
+  @ set_Rt1_code
   @ savecode              (* save callee-saves registers *)
   @ [ADDI (Rsp,Rsp,offset-4*spilled)]   (* Rsp adjustment *)
   @ body                 (* code for function body *)
@@ -1213,9 +1198,8 @@ and compileFun (ftab : FunTable) (fundec : TypedFunDec) : Prog =
 
 (* compile program *)
 let compile (funs : TypedProg) : Instruction list =
-  let ftab = SymTab.fromList (List.map (fun fundec -> (getFunName fundec, fundec)) funs)
-  stringTable := [("s.true","true"); ("s.false","false"); ("s.lparen","("); ("s.rparen",")"); ("s.lcurly","{"); ("s.rcurly","}"); ("s.commaspace",", ");]
-  let funsCode = List.concat (List.map (compileFun ftab) funs)
+  stringTable := [("s.true","true"); ("s.false","false"); ("s.lparen","("); ("s.rparen",")"); ("s.lcurly","{"); ("s.rcurly","}"); ("s.commaspace",", "); ("s.citationmark", "\""); ("s.quote", "'")]
+  let funsCode = List.concat (List.map compileFun funs)
   let stringdata = List.map buildString (!stringTable)
   let main_prog =
       [TEXT "0x00400000"]
@@ -1245,6 +1229,10 @@ let compile (funs : TypedProg) : Instruction list =
        LA (Ra0,"m.space");
        ECALL;              (* follow with a space *)
        JR (Rra,[])]
+    @ [LABEL "p.putintcomp";
+       LI (Rsn, sysPrintInt);
+       ECALL;              (* int to print is already in a0 *)
+       JR (Rra,[])]
     @ [LABEL "p.getint";
        LI (Rsn,sysReadInt);
        ECALL;
@@ -1255,6 +1243,11 @@ let compile (funs : TypedProg) : Instruction list =
        LI (Rsn, sysPrintString);
        LA (Ra0, "m.space"); (* follow with a space *)
        ECALL;
+       JR (Rra,[])
+      ]
+    @ [LABEL "p.putcharcomp";
+       LI (Rsn, sysPrintChar);
+       ECALL;              (* char to print is already in a0 *)
        JR (Rra,[])
       ]
     @ [LABEL "p.getchar";
