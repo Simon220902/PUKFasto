@@ -4,4 +4,4 @@ fun ([char],int,char) main () =
   let msg = "hello _" in
   let num = 2 in
   let c   = 'c' in
-  id((msg,num,c))
+  write(id((msg,num,c)))

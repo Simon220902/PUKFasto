@@ -1,0 +1,1 @@
+Type error: Type mismatch in arguments of == : expected equal types, but got [int] and [char] at line 4, column 14

@@ -230,7 +230,7 @@ and checkExp  (ftab : FunTable)
 
       let rec bindPatToType pat' tp vtab =
         match (pat', tp) with
-          | (TuplePat pats, Tuple tps) ->
+          | (TuplePat pats, Tuple tps) when pats.Length = tps.Length ->
             List.fold2 (fun vtab' pat' tp -> bindPatToType pat' tp vtab') vtab pats tps
           | (Wildcard, _) -> vtab
           | (Variable name, tp) -> SymTab.bind name tp vtab

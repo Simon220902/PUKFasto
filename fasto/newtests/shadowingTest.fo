@@ -4,4 +4,4 @@ fun int f(int a) =
     b
 
 fun int main() =
-    f(10)
+    write(f(10))

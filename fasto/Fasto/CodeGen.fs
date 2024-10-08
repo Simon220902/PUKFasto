@@ -159,10 +159,13 @@ let checkBounds  ( arr_beg : reg
      place: will contain the address of new allocation (old Rhp)
      ty: char/bool elements take 1 byte, int/array elements take 4 bytes
  *)
+
 let dynalloc (size_reg : reg,
               place    : reg,
               ty       : Type     )
-            : Instruction list =
+            : Instruction list * reg List =
+    let addr_reg_list = newRegTree "addr_reg_list" ty |> regTreeTraversal
+    let elem_sizes = getElemSizes ty
     let offset_reg = newReg "offset" (* Register storing number of bytes to be allocated *)
     let tmp_reg = newReg "tmp"
     let byte_size_offset_reg = newReg "byte_size_offset"
@@ -198,8 +201,23 @@ let dynalloc (size_reg : reg,
         ; ADD (Rhp, Rhp, offset_reg)
         ; SW (size_reg, place, 0) ]
 
-    code1 @ code2
+    let addr_offset_code = 
+      match addr_reg_list with
+        | r::_ -> [ ADDI (r, place, 4) ]
+        | [] -> [] //failwith "Arrays of the empty tuple not yet implemented."
+    let choose_offset_reg = function
+        | ESByte -> byte_size_offset_reg
+        | ESWord -> word_size_offset_reg
+        
+    let rec compileStartAddressesHelper elem_sizes addr_reg_list code =
+      match (elem_sizes, addr_reg_list) with
+        | (esz1::eszs, a1::a2::ass) ->
+          compileStartAddressesHelper (eszs) (a2::ass) (code @ [ADD (a2, a1, (choose_offset_reg esz1))])
+        | _ -> code
 
+    (code1 @ code2 @ addr_offset_code @ compileStartAddressesHelper elem_sizes addr_reg_list [], addr_reg_list)
+          
+  
 let splitRegList (cutoff : int) (reg_tree_list : reg list) : reg list * reg list = 
     List.splitAt (min cutoff (List.length reg_tree_list)) reg_tree_list
 
@@ -370,18 +388,13 @@ let rec compileExp  (e          : TypedExp)
   | ArrayLit (elems, tp, pos) ->
     let elem_sizes = getElemSizes tp
     let size_reg  = newReg "size"
-    let addr_reg_tree  = newRegTree "addr" tp
-    let addr_regs = regTreeTraversal addr_reg_tree
     let tmp_reg_tree   = newRegTree "tmp" tp
     let place = unpackRegTreeSingle reg_tree
-
+    let (dynalloc_code, addr_regs) = dynalloc (size_reg, place, tp)
     (* Store size of literal in size_reg, dynamically allocate that. *)
     (* Let addr_reg contain the address for the first array element. *)
     let header  = [ LI (size_reg, List.length elems) ]  @
-                  dynalloc (size_reg, place, tp)
-    
-    (* Start addresses of each of the "sub"-arrays are stored in addr_reg *)
-    let start_addresses_code = compileStartArrayAddresses addr_regs size_reg elem_sizes place
+                  dynalloc_code
 
     let compileElem elem_exp =
       let elem_code = compileExp  elem_exp vtable tmp_reg_tree
@@ -391,7 +404,7 @@ let rec compileExp  (e          : TypedExp)
       @ incrementAddressesByElemSize addr_regs elem_sizes
     
     let elems_code = List.collect compileElem elems
-    header @ start_addresses_code @ elems_code
+    header @ elems_code
   
   | TupleLit (exps, tp, pos) ->
     let reg_tree = unpackRegTreeTuple reg_tree
@@ -758,11 +771,13 @@ let rec compileExp  (e          : TypedExp)
                       ; LABEL (safe_lab)
                       ]
 
-      let addr_reg = newReg "addr"
+      let place = (unpackRegTreeSingle reg_tree)
+      let (dynalloc_code, addr_regs) = dynalloc (size_reg, place, Int)
+      if List.length addr_regs <> 1 then
+        failwith (sprintf "reg list from dynalloc in iota has length %i but length 1 was expected." (List.length addr_regs))
+      let addr_reg = addr_regs[0]
       let i_reg = newReg "i"
-      let init_regs = [ ADDI (addr_reg, (unpackRegTreeSingle reg_tree), 4)
-                      ; MV (i_reg, Rzero) ]
-      (* addr_reg is now the position of the first array element. *)
+      let init_regs = [ MV (i_reg, Rzero) ]
 
       (* Run a loop.  Keep jumping back to loop_beg until it is not the
          case that i_reg < size_reg, and then jump to loop_end. *)
@@ -780,7 +795,7 @@ let rec compileExp  (e          : TypedExp)
                         ]
       n_code
        @ checksize
-       @ dynalloc (size_reg, (unpackRegTreeSingle reg_tree), Int)
+       @ dynalloc_code
        @ init_regs
        @ loop_header
        @ loop_iota
@@ -797,16 +812,15 @@ let rec compileExp  (e          : TypedExp)
       let size_reg = newReg "size" (* size of input/output array *)
       let src_arr_reg  = newReg "arr"  (* address of array *)
       let src_addr_reg_list = newRegTree "src_arr_addr" elem_type |> regTreeTraversal
-      let dst_addr_reg_list = newRegTree "dst_arr_addr" ret_type |> regTreeTraversal 
       let arg_reg_tree = newRegTree "arg" elem_type
       let res_reg_tree = newRegTree "res" ret_type
       let arr_code = compileExp arr_exp vtable (Place src_arr_reg)
       let place = unpackRegTreeSingle reg_tree
 
       let get_size_code = [ LW (size_reg, src_arr_reg, 0) ]
-    
+      let (dynalloc_code, dst_addr_reg_list) = dynalloc (size_reg, place, ret_type)
       let src_start_addr_code = compileStartArrayAddresses src_addr_reg_list size_reg src_sizes src_arr_reg
-      let dst_start_addr_code = compileStartArrayAddresses dst_addr_reg_list size_reg dst_sizes place
+      //let dst_start_addr_code = compileStartArrayAddresses dst_addr_reg_list size_reg dst_sizes place
 
       let i_reg = newReg "i"
       let init_regs_code = [ MV (i_reg, Rzero) ]
@@ -830,9 +844,8 @@ let rec compileExp  (e          : TypedExp)
               ]
       arr_code
        @ get_size_code
-       @ dynalloc (size_reg, place, ret_type)
+       @ dynalloc_code
        @ src_start_addr_code
-       @ dst_start_addr_code
        @ init_regs_code
        @ loop_header_code
        @ loop_map_code
@@ -891,10 +904,7 @@ let rec compileExp  (e          : TypedExp)
       let a_reg_tree = newRegTree "elem" a_type
       let a_code = compileExp a_exp vtable a_reg_tree
 
-      let dst_addr_reg_list = newRegTree "dst_arr_addr" a_type |> regTreeTraversal 
-      let res_reg_tree = newReg "addr"
-      let dst_start_addr_code = compileStartArrayAddresses dst_addr_reg_list size_reg a_sizes place
-   
+      let (dynalloc_code, dst_addr_reg_list) = dynalloc (size_reg, place, a_type)
       let i_reg = newReg "i"
       let init_regs_code = [ MV (i_reg, Rzero) ] (* addr_reg is now the position of the first array element. *)
 
@@ -916,8 +926,7 @@ let rec compileExp  (e          : TypedExp)
                         ]
       n_code
        @ checksize_code
-       @ dynalloc (size_reg, place, a_type)
-       @ dst_start_addr_code
+       @ dynalloc_code
        @ a_code
        @ init_regs_code
        @ loop_header_code
@@ -929,9 +938,7 @@ let rec compileExp  (e          : TypedExp)
       let size_reg = newReg "size" (* size of input/output array *)
       let src_arr_reg  = newReg "arr"  (* address of array *)
       let bool_arr_reg = newReg "bool_arr" (* boolean array mask *)
-      let bool_addr_reg = newReg "bool_addr"
       let src_addr_reg_list = newRegTree "src_arr_addr" elem_type |> regTreeTraversal
-      let dst_addr_reg_list = newRegTree "dst_arr_addr" elem_type |> regTreeTraversal
       let arg_reg_tree = newRegTree "arg" elem_type
       let cond_reg = newReg "cond"
       let one_const_reg = newReg "one_const"
@@ -945,22 +952,21 @@ let rec compileExp  (e          : TypedExp)
       let j_reg = newReg "j"
 
       let src_start_addr_code = compileStartArrayAddresses src_addr_reg_list size_reg sizes src_arr_reg
-      let dst_start_addr_code = compileStartArrayAddresses dst_addr_reg_list j_reg sizes place
-
+      let (dynalloc_bool_code, bool_addr_reg_list) = dynalloc (size_reg, bool_arr_reg, Bool)
+      if List.length bool_addr_reg_list <> 1 then
+        failwith (sprintf "reg list from dynalloc in filter for bool array has length %i but length 1 was expected." (List.length bool_addr_reg_list))
+      let bool_addr_reg = bool_addr_reg_list[0]
+      let (dynalloc_filter_code, dst_addr_reg_list) = dynalloc (j_reg, place, elem_type)
       
       let init_regs_code = [ MV (i_reg, Rzero)
                            ; MV (j_reg, Rzero)
                            ; LI (one_const_reg, 1)
-                           ; ADDI (bool_addr_reg, bool_arr_reg, (elemSizeToInt ESWord))
                            ]
       let loop_filter_mask_beg = newLab "loop_filter_mask__beg"
       let loop_filter_mask_end = newLab "loop_filter_mask__end"
       let loop_filter_mask_header_code = [ LABEL (loop_filter_mask_beg)
                                           ; BGE (i_reg, size_reg, loop_filter_mask_end)
                                           ]
-      
-      let cond_false = newLab "cond_false"
-      let cond_true = newLab "cond_true"
 
       let loop_filter_mask_body_code  = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list sizes
                                       @ incrementAddressesByElemSize src_addr_reg_list sizes
@@ -1000,15 +1006,14 @@ let rec compileExp  (e          : TypedExp)
 
       arr_code
        @ get_size_code
-       @ dynalloc (size_reg, bool_arr_reg, Bool)
+       @ dynalloc_bool_code
        @ src_start_addr_code
        @ init_regs_code
        @ loop_filter_mask_header_code
        @ loop_filter_mask_body_code
        @ loop_filter_mask_footer_code
-       @ dynalloc (j_reg, place, elem_type)
+       @ dynalloc_filter_code
        @ src_start_addr_code
-       @ dst_start_addr_code
        @ loop_copy_header_code
        @ loop_copy_body_code
        @ loop_copy_footer_code
@@ -1017,7 +1022,6 @@ let rec compileExp  (e          : TypedExp)
       let sizes = getElemSizes tp
       let size_reg = newReg "size" (* size of input (and output) array *)
       let src_arr_reg  = newReg "arr"  (* address of input array *)
-      let dst_addr_reg_list = newRegTree "dst_arr_addr" tp |> regTreeTraversal (* address of input subarrays *)
       let src_addr_reg_list = newRegTree "src_arr_addr" tp |> regTreeTraversal (* address of output subarrays *)
       let arg_reg_tree = newRegTree "arg" tp
       let res_reg_tree = newRegTree "res" tp
@@ -1026,8 +1030,8 @@ let rec compileExp  (e          : TypedExp)
       let loop_end = newLab "loop_end"
       let place = unpackRegTreeSingle reg_tree
       
+      let (dynalloc_code, dst_addr_reg_list) = dynalloc (size_reg, place, tp)
       let src_start_addr_code = compileStartArrayAddresses src_addr_reg_list size_reg sizes src_arr_reg
-      let dst_start_addr_code = compileStartArrayAddresses dst_addr_reg_list size_reg sizes place
 
       let arr_code = compileExp arr_exp vtable (Place src_arr_reg)
       let get_size_code = [ LW (size_reg, src_arr_reg, 0) ]
@@ -1052,9 +1056,8 @@ let rec compileExp  (e          : TypedExp)
       arr_code
       @ get_size_code
       @ e_code
-      @ dynalloc (size_reg, place, tp)
+      @ dynalloc_code
       @ src_start_addr_code
-      @ dst_start_addr_code
       @ init_reg
       @ loop_header
       @ loop_scan
@@ -1176,7 +1179,6 @@ and compileFun (fundec : TypedFunDec) : Prog =
     let num_arg_vars = List.map paramToRegTree args |> List.collect regTreeTraversal |> List.length
     let set_Rt1_code = if maxNumArgRetReg < (max num_return_vars num_arg_vars) then [MV (Rt1, Rsp)] else []
     let set_stack_return_code = if maxNumArgRetReg < num_return_vars then [MV (stack_return_location, Rt1)] else []
-
     let (body, _, maxr, spilled) =
             RegAlloc.registerAlloc   (* call register allocator *)
                        (set_stack_return_code @ argcode @ body @ return_code)

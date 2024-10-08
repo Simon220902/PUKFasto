@@ -118,13 +118,13 @@ for FO in $tests_dir/*fo; do
                     echo -n "Testing"
                     printf "%*s" $file_len " $FO:  "
                     echo -e "\033[91mExecution error.\033[0m"
-                    ALLTESTSPASS = "false"
+                    ALLTESTSPASS="false"
                 fi
             else
                 echo -n "Testing"
                 printf "%*s" $file_len " $FO:  "
                 echo -e "\033[91mCompilation error.\033[0m"
-                ALLTESTSPASS = "false"
+                ALLTESTSPASS="false"
             fi
         else
             # Interpret.
@@ -133,7 +133,7 @@ for FO in $tests_dir/*fo; do
                 echo -n "Testing"
                 printf "%*s" $file_len " $FO:  "
                 echo -e "\033[91mInterpretation error.\033[0m"
-                ALLTESTSPASS = "false"
+                ALLTESTSPASS="false"
             fi
         fi
 
@@ -143,7 +143,7 @@ for FO in $tests_dir/*fo; do
             echo -n "Testing"
             printf "%*s" $file_len "$FO:  "
             echo -e "\033[91mCompiled but should result in compile error.\033[0m"
-            ALLTESTSPASS = "false"
+            ALLTESTSPASS="false"
         elif [ -f $tests_dir/$ERROUT ]; then
             EXPECTED=$(fix_whitespace $tests_dir/$ERROUT)
             ACTUAL=$(fix_whitespace $TESTOUT)
@@ -151,7 +151,9 @@ for FO in $tests_dir/*fo; do
                 echo -n "Testing"
                 printf "%*s" $file_len " $FO:  "
                 echo -e "\033[91mThe error for $PROG does not match the expected error. Compare $TESTOUT and $tests_dir/$ERROUT.\033[0m"
-                ALLTESTSPASS = "false"
+                ALLTESTSPASS="false"
+            else 
+                rm -f $TESTOUT
             fi
         fi
     fi
