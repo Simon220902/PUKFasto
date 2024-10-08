@@ -250,10 +250,13 @@ and checkExp  (ftab : FunTable)
         match t with
           | Int | Char ->  (t, Read (t, pos))
           | _ -> reportTypeWrongKind "argument of read" "int or char" t pos
-
-    | Write (e, _, pos) ->
-        let (t, e') = checkExp ftab vtab e
-        (t, Write (e', t, pos))
+    
+    | Write (ets, pos) ->
+        let tes = List.map (fun (e, _ ) -> checkExp ftab vtab e) (ets)
+        let ets' = List.map (fun (a, b) -> (b, a)) tes
+        match List.unzip ets' with
+          | (_, [t]) -> (t, Write (ets', pos))
+          | (_, ts) -> (Tuple ts, Write (ets', pos))
 
     | Index (a_exp, i_exp, _, pos) ->
         let (a_type, a_exp_dec) = checkExp ftab vtab a_exp

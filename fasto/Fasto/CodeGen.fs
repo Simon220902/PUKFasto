@@ -518,9 +518,16 @@ let rec compileExp  (e          : TypedExp)
                   ; MV (place, Rrv)
                   ]
         | _ -> raise (MyError("Read of an unsupported type: " + ppType tp, pos))
+  
+  | Write(es_tps, pos) ->
+    let (exps, tps) = List.unzip es_tps
+    let exps_code =
+      match exps with
+        | [e] -> compileExp e vtable reg_tree
+        | _ ->
+          let reg_trees = unpackRegTreeTuple reg_tree
+          List.collect (fun (e, rt) -> compileExp e vtable rt) (List.zip exps reg_trees)
 
-  | Write(e, tp, pos) ->
-    let codeexp = compileExp e vtable reg_tree
     let rec genWriteCodeCompositeTypes rt tp =
       match tp with
         | Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putintcomp", [Ra0]) ]
@@ -619,9 +626,25 @@ let rec compileExp  (e          : TypedExp)
             [ MV (Ra0, (unpackRegTreeSingle rt))
             ; JAL("p.putstring", [Ra0]) ]
         | _ -> genWriteCodeCompositeTypes rt tp
-    codeexp
-    @ genWriteCode reg_tree tp    
-
+    
+    let write_code =
+      match tps with
+        | [tp] -> genWriteCode reg_tree tp
+        | _ ->
+          List.mapi (fun i (rt, tp) ->
+                          match tp with
+                            | Bool | Char | Int -> genWriteCode rt tp
+                            | _ ->
+                              genWriteCode rt tp
+                              @  (if i < (List.length tps)-1 then
+                                    [ LA (Ra0, "s.space")
+                                    ; JAL ("p.putstring", [Ra0])]
+                                  else [])
+                       ) (List.zip (unpackRegTreeTuple reg_tree) tps)
+          |> List.concat
+    
+    exps_code
+    @ write_code
 
   (* Comparison checking, later similar code for And and Or. *)
   | Equal (e1, e2, tp, pos) ->
@@ -1200,7 +1223,7 @@ and compileFun (fundec : TypedFunDec) : Prog =
 
 (* compile program *)
 let compile (funs : TypedProg) : Instruction list =
-  stringTable := [("s.true","true"); ("s.false","false"); ("s.lparen","("); ("s.rparen",")"); ("s.lcurly","{"); ("s.rcurly","}"); ("s.commaspace",", "); ("s.citationmark", "\""); ("s.quote", "'")]
+  stringTable := [("s.true","true "); ("s.false","false "); ("s.lparen","("); ("s.rparen",")"); ("s.lcurly","{"); ("s.rcurly","}"); ("s.commaspace",", "); ("s.citationmark", "\""); ("s.quote", "'"); ("s.space", " ")]
   let funsCode = List.concat (List.map compileFun funs)
   let stringdata = List.map buildString (!stringTable)
   let main_prog =

@@ -104,8 +104,8 @@ let rec inlineInExp (graph : CallGraph)
             Negate (inlineInExp graph prog e, pos)
         | Read (t, pos) ->
             Read (t, pos)
-        | Write (e, t, pos) ->
-            Write (inlineInExp graph prog e, t, pos)
+        | Write (es_tps, pos) ->
+            Write (List.map (fun (e, t) -> ((inlineInExp graph prog e), t)) es_tps, pos)
 
 and inlineInFunArg (graph : CallGraph)
                    (prog  : TypedProg) = function

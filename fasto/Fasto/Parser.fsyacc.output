@@ -733,25 +733,25 @@ state 10:  items:    Fun -> Type 'ID' 'LPAR' Params . 'RPAR' 'EQ' Exp
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -798,15 +798,15 @@ state 13:  items:    Fun -> Type 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp .
     action 'RBRACKET' (noprec):   reduce Fun --> Type 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp
     action 'BAR' (noprec):   reduce Fun --> Type 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp
     action 'BACKARROW' (noprec):   reduce Fun --> Type 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   reduce Fun --> Type 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   reduce Fun --> Type 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp
     action 'IOTA' (noprec):   reduce Fun --> Type 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp
     action 'LENGTH' (noprec):   reduce Fun --> Type 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp
@@ -920,25 +920,25 @@ state 13:  items:    Fun -> Type 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp .
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -985,15 +985,15 @@ state 16:  items:    Fun -> Type 'ID' 'LPAR' 'RPAR' 'EQ' Exp .
     action 'RBRACKET' (noprec):   reduce Fun --> Type 'ID' 'LPAR' 'RPAR' 'EQ' Exp
     action 'BAR' (noprec):   reduce Fun --> Type 'ID' 'LPAR' 'RPAR' 'EQ' Exp
     action 'BACKARROW' (noprec):   reduce Fun --> Type 'ID' 'LPAR' 'RPAR' 'EQ' Exp
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   reduce Fun --> Type 'ID' 'LPAR' 'RPAR' 'EQ' Exp
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   reduce Fun --> Type 'ID' 'LPAR' 'RPAR' 'EQ' Exp
     action 'IOTA' (noprec):   reduce Fun --> Type 'ID' 'LPAR' 'RPAR' 'EQ' Exp
     action 'LENGTH' (noprec):   reduce Fun --> Type 'ID' 'LPAR' 'RPAR' 'EQ' Exp
@@ -2107,25 +2107,25 @@ state 32:  items:    Params -> Type Pat 'COMMA' Params .
     action 'LTH' (noprec):   reduce ConstantVals --> 
     action 'TIMES' (noprec):   reduce ConstantVals --> 
     action 'DIV' (noprec):   reduce ConstantVals --> 
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   reduce ConstantVals --> 
     action 'OR' (noprec):   reduce ConstantVals --> 
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   reduce ConstantVals --> 
     action 'CHAR' (noprec):   reduce ConstantVals --> 
     action 'ELSE' (noprec):   reduce ConstantVals --> 
     action 'FN' (noprec):   reduce ConstantVals --> 
     action 'FUN' (noprec):   reduce ConstantVals --> 
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   reduce ConstantVals --> 
     action 'INT' (noprec):   reduce ConstantVals --> 
     action 'LET' (noprec):   shift 134
@@ -2140,7 +2140,7 @@ state 32:  items:    Params -> Type Pat 'COMMA' Params .
     action 'error' (noprec):   reduce ConstantVals --> 
     action '#' (noprec):   reduce ConstantVals --> 
     action '$$' (noprec):   reduce ConstantVals --> 
-  immediate action: <none>  gotos:    goto Exp: 74
+  immediate action: <none>  gotos:    goto Exp: 73
     goto ConstantVal: 34
     goto ConstantVals: 149
     goto Compreh: 140
@@ -2287,25 +2287,25 @@ state 36:  items:    Exp -> 'LCURLY' Exps . 'RCURLY'
     action 'LTH' (noprec):   reduce TupleLitExps --> 
     action 'TIMES' (noprec):   reduce TupleLitExps --> 
     action 'DIV' (noprec):   reduce TupleLitExps --> 
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   reduce TupleLitExps --> 
     action 'OR' (noprec):   reduce TupleLitExps --> 
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   reduce TupleLitExps --> 
     action 'CHAR' (noprec):   reduce TupleLitExps --> 
     action 'ELSE' (noprec):   reduce TupleLitExps --> 
     action 'FN' (noprec):   reduce TupleLitExps --> 
     action 'FUN' (noprec):   reduce TupleLitExps --> 
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   reduce TupleLitExps --> 
     action 'INT' (noprec):   reduce TupleLitExps --> 
     action 'LET' (noprec):   shift 134
@@ -2320,7 +2320,7 @@ state 36:  items:    Exp -> 'LCURLY' Exps . 'RCURLY'
     action 'error' (noprec):   reduce TupleLitExps --> 
     action '#' (noprec):   reduce TupleLitExps --> 
     action '$$' (noprec):   reduce TupleLitExps --> 
-  immediate action: <none>  gotos:    goto Exp: 66
+  immediate action: <none>  gotos:    goto Exp: 65
     goto TupleLitExps: 39
     goto ConstantVal: 33
     goto Compreh: 140
@@ -2455,7 +2455,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'SEMICOLON' (noprec):   reduce Exp --> 'ID'
     action 'EQ' (noprec):   reduce Exp --> 'ID'
     action 'ARROW' (noprec):   reduce Exp --> 'ID'
-    action 'LPAR' (noprec):   shift 90
+    action 'LPAR' (noprec):   shift 89
     action 'RPAR' (noprec):   reduce Exp --> 'ID'
     action 'LBRACKET' (noprec):   reduce Exp --> 'ID'
     action 'RBRACKET' (noprec):   reduce Exp --> 'ID'
@@ -2533,8 +2533,8 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'PLUS' (explicit left 9996):   reduce Exp --> Exp 'PLUS' Exp
     action 'DEQ' (explicit left 9996):   reduce Exp --> Exp 'PLUS' Exp
     action 'LTH' (explicit left 9996):   reduce Exp --> Exp 'PLUS' Exp
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (explicit left 9996):   reduce Exp --> Exp 'PLUS' Exp
     action 'AND' (explicit left 9996):   reduce Exp --> Exp 'PLUS' Exp
     action 'OR' (explicit left 9996):   reduce Exp --> Exp 'PLUS' Exp
@@ -2601,8 +2601,8 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'PLUS' (explicit left 9996):   reduce Exp --> Exp 'MINUS' Exp
     action 'DEQ' (explicit left 9996):   reduce Exp --> Exp 'MINUS' Exp
     action 'LTH' (explicit left 9996):   reduce Exp --> Exp 'MINUS' Exp
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (explicit left 9996):   reduce Exp --> Exp 'MINUS' Exp
     action 'AND' (explicit left 9996):   reduce Exp --> Exp 'MINUS' Exp
     action 'OR' (explicit left 9996):   reduce Exp --> Exp 'MINUS' Exp
@@ -2869,12 +2869,12 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (explicit left 9995):   reduce Exp --> Exp 'DEQ' Exp
     action 'BAR' (explicit left 9995):   reduce Exp --> Exp 'DEQ' Exp
     action 'BACKARROW' (explicit left 9995):   reduce Exp --> Exp 'DEQ' Exp
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
     action 'DEQ' (explicit left 9995):   reduce Exp --> Exp 'DEQ' Exp
     action 'LTH' (explicit left 9995):   reduce Exp --> Exp 'DEQ' Exp
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (explicit left 9995):   reduce Exp --> Exp 'DEQ' Exp
     action 'AND' (explicit left 9995):   reduce Exp --> Exp 'DEQ' Exp
     action 'OR' (explicit left 9995):   reduce Exp --> Exp 'DEQ' Exp
@@ -2937,12 +2937,12 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (explicit left 9995):   reduce Exp --> Exp 'LTH' Exp
     action 'BAR' (explicit left 9995):   reduce Exp --> Exp 'LTH' Exp
     action 'BACKARROW' (explicit left 9995):   reduce Exp --> Exp 'LTH' Exp
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
     action 'DEQ' (explicit left 9995):   reduce Exp --> Exp 'LTH' Exp
     action 'LTH' (explicit left 9995):   reduce Exp --> Exp 'LTH' Exp
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (explicit left 9995):   reduce Exp --> Exp 'LTH' Exp
     action 'AND' (explicit left 9995):   reduce Exp --> Exp 'LTH' Exp
     action 'OR' (explicit left 9995):   reduce Exp --> Exp 'LTH' Exp
@@ -3005,12 +3005,12 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (explicit left 9993):   reduce Exp --> Exp 'AND' Exp
     action 'BAR' (explicit left 9993):   reduce Exp --> Exp 'AND' Exp
     action 'BACKARROW' (explicit left 9993):   reduce Exp --> Exp 'AND' Exp
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (explicit left 9993):   reduce Exp --> Exp 'AND' Exp
     action 'AND' (explicit left 9993):   reduce Exp --> Exp 'AND' Exp
     action 'OR' (explicit left 9993):   reduce Exp --> Exp 'AND' Exp
@@ -3073,14 +3073,14 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (explicit left 9992):   reduce Exp --> Exp 'OR' Exp
     action 'BAR' (explicit left 9992):   reduce Exp --> Exp 'OR' Exp
     action 'BACKARROW' (explicit left 9992):   reduce Exp --> Exp 'OR' Exp
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (explicit left 9992):   reduce Exp --> Exp 'OR' Exp
-    action 'AND' (explicit left 9993):   shift 84
+    action 'AND' (explicit left 9993):   shift 83
     action 'OR' (explicit left 9992):   reduce Exp --> Exp 'OR' Exp
     action 'NOT' (explicit left 9992):   reduce Exp --> Exp 'OR' Exp
     action 'IOTA' (explicit left 9992):   reduce Exp --> Exp 'OR' Exp
@@ -3141,12 +3141,12 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (explicit nonassoc 9994):   reduce Exp --> 'NOT' Exp
     action 'BAR' (explicit nonassoc 9994):   reduce Exp --> 'NOT' Exp
     action 'BACKARROW' (explicit nonassoc 9994):   reduce Exp --> 'NOT' Exp
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (explicit nonassoc 9994):   reduce Exp --> 'NOT' Exp
     action 'AND' (explicit nonassoc 9994):   reduce Exp --> 'NOT' Exp
     action 'OR' (explicit nonassoc 9994):   reduce Exp --> 'NOT' Exp
@@ -3209,15 +3209,15 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   error
     action 'IOTA' (noprec):   error
     action 'LENGTH' (noprec):   error
@@ -3237,7 +3237,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   error
-    action 'THEN' (noprec):   shift 88
+    action 'THEN' (noprec):   shift 87
     action 'TRUE' (noprec):   error
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
@@ -3277,15 +3277,15 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   error
     action 'IOTA' (noprec):   error
     action 'LENGTH' (noprec):   error
@@ -3298,7 +3298,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'WRITE' (noprec):   error
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
-    action 'ELSE' (explicit nonassoc 9991):   shift 89
+    action 'ELSE' (explicit nonassoc 9991):   shift 88
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
     action 'IF' (noprec):   error
@@ -3345,15 +3345,15 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (explicit nonassoc 9991):   reduce Exp --> 'IF' Exp 'THEN' Exp 'ELSE' Exp
     action 'BAR' (explicit nonassoc 9991):   reduce Exp --> 'IF' Exp 'THEN' Exp 'ELSE' Exp
     action 'BACKARROW' (explicit nonassoc 9991):   reduce Exp --> 'IF' Exp 'THEN' Exp 'ELSE' Exp
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (explicit nonassoc 9991):   reduce Exp --> 'IF' Exp 'THEN' Exp 'ELSE' Exp
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (explicit nonassoc 9991):   reduce Exp --> 'IF' Exp 'THEN' Exp 'ELSE' Exp
     action 'IOTA' (explicit nonassoc 9991):   reduce Exp --> 'IF' Exp 'THEN' Exp 'ELSE' Exp
     action 'LENGTH' (explicit nonassoc 9991):   reduce Exp --> 'IF' Exp 'THEN' Exp 'ELSE' Exp
@@ -3392,7 +3392,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     Exp -> Exp . 'LTH' Exp
     Exp -> Exp . 'AND' Exp
     Exp -> Exp . 'OR' Exp
-    Exp -> 'WRITE' 'LPAR' Exp . 'RPAR'
+    Exp -> 'IOTA' 'LPAR' Exp . 'RPAR'
     Exp -> Exp . 'LBRACKET' Exp 'RBRACKET'
     Exp -> Exp . 'DOT' 'NUM'
   actions:    action 'TYPE' (noprec):   error
@@ -3408,20 +3408,20 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   shift 100
+    action 'RPAR' (noprec):   shift 103
     action 'LBRACKET' (noprec):   shift 136
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   error
     action 'IOTA' (noprec):   error
     action 'LENGTH' (noprec):   error
@@ -3460,7 +3460,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     Exp -> Exp . 'LTH' Exp
     Exp -> Exp . 'AND' Exp
     Exp -> Exp . 'OR' Exp
-    Exp -> 'IOTA' 'LPAR' Exp . 'RPAR'
+    Exp -> 'LENGTH' 'LPAR' Exp . 'RPAR'
     Exp -> Exp . 'LBRACKET' Exp 'RBRACKET'
     Exp -> Exp . 'DOT' 'NUM'
   actions:    action 'TYPE' (noprec):   error
@@ -3476,20 +3476,20 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   shift 103
+    action 'RPAR' (noprec):   shift 106
     action 'LBRACKET' (noprec):   shift 136
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   error
     action 'IOTA' (noprec):   error
     action 'LENGTH' (noprec):   error
@@ -3528,7 +3528,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     Exp -> Exp . 'LTH' Exp
     Exp -> Exp . 'AND' Exp
     Exp -> Exp . 'OR' Exp
-    Exp -> 'LENGTH' 'LPAR' Exp . 'RPAR'
+    Exp -> 'MAP' 'LPAR' FunArg 'COMMA' Exp . 'RPAR'
     Exp -> Exp . 'LBRACKET' Exp 'RBRACKET'
     Exp -> Exp . 'DOT' 'NUM'
   actions:    action 'TYPE' (noprec):   error
@@ -3544,20 +3544,20 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   shift 106
+    action 'RPAR' (noprec):   shift 111
     action 'LBRACKET' (noprec):   shift 136
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   error
     action 'IOTA' (noprec):   error
     action 'LENGTH' (noprec):   error
@@ -3596,7 +3596,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     Exp -> Exp . 'LTH' Exp
     Exp -> Exp . 'AND' Exp
     Exp -> Exp . 'OR' Exp
-    Exp -> 'MAP' 'LPAR' FunArg 'COMMA' Exp . 'RPAR'
+    Exp -> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp . 'COMMA' Exp 'RPAR'
     Exp -> Exp . 'LBRACKET' Exp 'RBRACKET'
     Exp -> Exp . 'DOT' 'NUM'
   actions:    action 'TYPE' (noprec):   error
@@ -3607,25 +3607,25 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RCURLY' (noprec):   error
     action 'EOF' (noprec):   error
     action 'DOT' (noprec):   shift 138
-    action 'COMMA' (noprec):   error
+    action 'COMMA' (noprec):   shift 116
     action 'SEMICOLON' (noprec):   error
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   shift 111
+    action 'RPAR' (noprec):   error
     action 'LBRACKET' (noprec):   shift 136
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   error
     action 'IOTA' (noprec):   error
     action 'LENGTH' (noprec):   error
@@ -3664,7 +3664,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     Exp -> Exp . 'LTH' Exp
     Exp -> Exp . 'AND' Exp
     Exp -> Exp . 'OR' Exp
-    Exp -> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp . 'COMMA' Exp 'RPAR'
+    Exp -> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp . 'RPAR'
     Exp -> Exp . 'LBRACKET' Exp 'RBRACKET'
     Exp -> Exp . 'DOT' 'NUM'
   actions:    action 'TYPE' (noprec):   error
@@ -3675,25 +3675,25 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RCURLY' (noprec):   error
     action 'EOF' (noprec):   error
     action 'DOT' (noprec):   shift 138
-    action 'COMMA' (noprec):   shift 116
+    action 'COMMA' (noprec):   error
     action 'SEMICOLON' (noprec):   error
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   error
+    action 'RPAR' (noprec):   shift 117
     action 'LBRACKET' (noprec):   shift 136
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   error
     action 'IOTA' (noprec):   error
     action 'LENGTH' (noprec):   error
@@ -3732,7 +3732,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     Exp -> Exp . 'LTH' Exp
     Exp -> Exp . 'AND' Exp
     Exp -> Exp . 'OR' Exp
-    Exp -> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp . 'RPAR'
+    Exp -> 'REPLICATE' 'LPAR' Exp . 'COMMA' Exp 'RPAR'
     Exp -> Exp . 'LBRACKET' Exp 'RBRACKET'
     Exp -> Exp . 'DOT' 'NUM'
   actions:    action 'TYPE' (noprec):   error
@@ -3743,25 +3743,25 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RCURLY' (noprec):   error
     action 'EOF' (noprec):   error
     action 'DOT' (noprec):   shift 138
-    action 'COMMA' (noprec):   error
+    action 'COMMA' (noprec):   shift 120
     action 'SEMICOLON' (noprec):   error
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   shift 117
+    action 'RPAR' (noprec):   error
     action 'LBRACKET' (noprec):   shift 136
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   error
     action 'IOTA' (noprec):   error
     action 'LENGTH' (noprec):   error
@@ -3800,7 +3800,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     Exp -> Exp . 'LTH' Exp
     Exp -> Exp . 'AND' Exp
     Exp -> Exp . 'OR' Exp
-    Exp -> 'REPLICATE' 'LPAR' Exp . 'COMMA' Exp 'RPAR'
+    Exp -> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp . 'RPAR'
     Exp -> Exp . 'LBRACKET' Exp 'RBRACKET'
     Exp -> Exp . 'DOT' 'NUM'
   actions:    action 'TYPE' (noprec):   error
@@ -3811,25 +3811,25 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RCURLY' (noprec):   error
     action 'EOF' (noprec):   error
     action 'DOT' (noprec):   shift 138
-    action 'COMMA' (noprec):   shift 120
+    action 'COMMA' (noprec):   error
     action 'SEMICOLON' (noprec):   error
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   error
+    action 'RPAR' (noprec):   shift 121
     action 'LBRACKET' (noprec):   shift 136
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   error
     action 'IOTA' (noprec):   error
     action 'LENGTH' (noprec):   error
@@ -3868,7 +3868,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     Exp -> Exp . 'LTH' Exp
     Exp -> Exp . 'AND' Exp
     Exp -> Exp . 'OR' Exp
-    Exp -> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp . 'RPAR'
+    Exp -> 'FILTER' 'LPAR' FunArg 'COMMA' Exp . 'RPAR'
     Exp -> Exp . 'LBRACKET' Exp 'RBRACKET'
     Exp -> Exp . 'DOT' 'NUM'
   actions:    action 'TYPE' (noprec):   error
@@ -3884,20 +3884,20 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   shift 121
+    action 'RPAR' (noprec):   shift 126
     action 'LBRACKET' (noprec):   shift 136
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   error
     action 'IOTA' (noprec):   error
     action 'LENGTH' (noprec):   error
@@ -3936,7 +3936,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     Exp -> Exp . 'LTH' Exp
     Exp -> Exp . 'AND' Exp
     Exp -> Exp . 'OR' Exp
-    Exp -> 'FILTER' 'LPAR' FunArg 'COMMA' Exp . 'RPAR'
+    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp . 'COMMA' Exp 'RPAR'
     Exp -> Exp . 'LBRACKET' Exp 'RBRACKET'
     Exp -> Exp . 'DOT' 'NUM'
   actions:    action 'TYPE' (noprec):   error
@@ -3947,25 +3947,25 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RCURLY' (noprec):   error
     action 'EOF' (noprec):   error
     action 'DOT' (noprec):   shift 138
-    action 'COMMA' (noprec):   error
+    action 'COMMA' (noprec):   shift 131
     action 'SEMICOLON' (noprec):   error
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   shift 126
+    action 'RPAR' (noprec):   error
     action 'LBRACKET' (noprec):   shift 136
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   error
     action 'IOTA' (noprec):   error
     action 'LENGTH' (noprec):   error
@@ -4004,7 +4004,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     Exp -> Exp . 'LTH' Exp
     Exp -> Exp . 'AND' Exp
     Exp -> Exp . 'OR' Exp
-    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp . 'COMMA' Exp 'RPAR'
+    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp . 'RPAR'
     Exp -> Exp . 'LBRACKET' Exp 'RBRACKET'
     Exp -> Exp . 'DOT' 'NUM'
   actions:    action 'TYPE' (noprec):   error
@@ -4015,25 +4015,25 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RCURLY' (noprec):   error
     action 'EOF' (noprec):   error
     action 'DOT' (noprec):   shift 138
-    action 'COMMA' (noprec):   shift 131
+    action 'COMMA' (noprec):   error
     action 'SEMICOLON' (noprec):   error
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   error
+    action 'RPAR' (noprec):   shift 132
     action 'LBRACKET' (noprec):   shift 136
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   error
     action 'IOTA' (noprec):   error
     action 'LENGTH' (noprec):   error
@@ -4072,74 +4072,6 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     Exp -> Exp . 'LTH' Exp
     Exp -> Exp . 'AND' Exp
     Exp -> Exp . 'OR' Exp
-    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp . 'RPAR'
-    Exp -> Exp . 'LBRACKET' Exp 'RBRACKET'
-    Exp -> Exp . 'DOT' 'NUM'
-  actions:    action 'TYPE' (noprec):   error
-    action 'CASE' (noprec):   error
-    action 'OF' (noprec):   error
-    action 'UNDERSCORE' (noprec):   error
-    action 'LCURLY' (noprec):   error
-    action 'RCURLY' (noprec):   error
-    action 'EOF' (noprec):   error
-    action 'DOT' (noprec):   shift 138
-    action 'COMMA' (noprec):   error
-    action 'SEMICOLON' (noprec):   error
-    action 'EQ' (noprec):   error
-    action 'ARROW' (noprec):   error
-    action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   shift 132
-    action 'LBRACKET' (noprec):   shift 136
-    action 'RBRACKET' (noprec):   error
-    action 'BAR' (noprec):   error
-    action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
-    action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
-    action 'NOT' (noprec):   error
-    action 'IOTA' (noprec):   error
-    action 'LENGTH' (noprec):   error
-    action 'MAP' (noprec):   error
-    action 'READ' (noprec):   error
-    action 'REDUCE' (noprec):   error
-    action 'FILTER' (noprec):   error
-    action 'SCAN' (noprec):   error
-    action 'REPLICATE' (noprec):   error
-    action 'WRITE' (noprec):   error
-    action 'BOOL' (noprec):   error
-    action 'CHAR' (noprec):   error
-    action 'ELSE' (noprec):   error
-    action 'FN' (noprec):   error
-    action 'FUN' (noprec):   error
-    action 'IF' (noprec):   error
-    action 'IN' (noprec):   error
-    action 'INT' (noprec):   error
-    action 'LET' (noprec):   error
-    action 'THEN' (noprec):   error
-    action 'TRUE' (noprec):   error
-    action 'FALSE' (noprec):   error
-    action 'ID' (noprec):   error
-    action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
-    action 'TYPEVAR' (noprec):   error
-    action 'NUM' (noprec):   error
-    action 'error' (noprec):   error
-    action '#' (noprec):   error
-    action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 66:  items:    Exp -> Exp . 'PLUS' Exp
-    Exp -> Exp . 'MINUS' Exp
-    Exp -> Exp . 'TIMES' Exp
-    Exp -> Exp . 'DIV' Exp
-    Exp -> Exp . 'DEQ' Exp
-    Exp -> Exp . 'LTH' Exp
-    Exp -> Exp . 'AND' Exp
-    Exp -> Exp . 'OR' Exp
     Exp -> 'LPAR' Exp . 'RPAR'
     Exp -> Exp . 'LBRACKET' Exp 'RBRACKET'
     Exp -> Exp . 'DOT' 'NUM'
@@ -4163,15 +4095,15 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (noprec):   reduce TupleLitExps --> Exp
     action 'BAR' (noprec):   reduce TupleLitExps --> Exp
     action 'BACKARROW' (noprec):   reduce TupleLitExps --> Exp
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   reduce TupleLitExps --> Exp
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   reduce TupleLitExps --> Exp
     action 'IOTA' (noprec):   reduce TupleLitExps --> Exp
     action 'LENGTH' (noprec):   reduce TupleLitExps --> Exp
@@ -4202,7 +4134,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'error' (noprec):   reduce TupleLitExps --> Exp
     action '#' (noprec):   reduce TupleLitExps --> Exp
     action '$$' (noprec):   reduce TupleLitExps --> Exp
-  immediate action: <none>  gotos:state 67:  items:    Exp -> Exp . 'PLUS' Exp
+  immediate action: <none>  gotos:state 66:  items:    Exp -> Exp . 'PLUS' Exp
     Exp -> Exp . 'MINUS' Exp
     Exp -> Exp . 'TIMES' Exp
     Exp -> Exp . 'DIV' Exp
@@ -4231,15 +4163,15 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (noprec):   shift 137
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   error
     action 'IOTA' (noprec):   error
     action 'LENGTH' (noprec):   error
@@ -4270,7 +4202,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 68:  items:    Exp -> Exp . 'PLUS' Exp
+  immediate action: <none>  gotos:state 67:  items:    Exp -> Exp . 'PLUS' Exp
     Exp -> Exp . 'MINUS' Exp
     Exp -> Exp . 'TIMES' Exp
     Exp -> Exp . 'DIV' Exp
@@ -4300,15 +4232,15 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (noprec):   reduce TupleLitExps --> Exp
     action 'BAR' (noprec):   reduce TupleLitExps --> Exp
     action 'BACKARROW' (noprec):   reduce TupleLitExps --> Exp
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   reduce TupleLitExps --> Exp
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   reduce TupleLitExps --> Exp
     action 'IOTA' (noprec):   reduce TupleLitExps --> Exp
     action 'LENGTH' (noprec):   reduce TupleLitExps --> Exp
@@ -4339,7 +4271,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'error' (noprec):   reduce TupleLitExps --> Exp
     action '#' (noprec):   reduce TupleLitExps --> Exp
     action '$$' (noprec):   reduce TupleLitExps --> Exp
-  immediate action: <none>  gotos:state 69:  items:    Exp -> Exp . 'PLUS' Exp
+  immediate action: <none>  gotos:state 68:  items:    Exp -> Exp . 'PLUS' Exp
     Exp -> Exp . 'MINUS' Exp
     Exp -> Exp . 'TIMES' Exp
     Exp -> Exp . 'DIV' Exp
@@ -4369,15 +4301,15 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   error
     action 'IOTA' (noprec):   error
     action 'LENGTH' (noprec):   error
@@ -4408,7 +4340,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 70:  items:    Exp -> Exp . 'PLUS' Exp
+  immediate action: <none>  gotos:state 69:  items:    Exp -> Exp . 'PLUS' Exp
     Exp -> Exp . 'MINUS' Exp
     Exp -> Exp . 'TIMES' Exp
     Exp -> Exp . 'DIV' Exp
@@ -4437,15 +4369,15 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (explicit nonassoc 9991):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
     action 'BAR' (explicit nonassoc 9991):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
     action 'BACKARROW' (explicit nonassoc 9991):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (explicit nonassoc 9991):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (explicit nonassoc 9991):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
     action 'IOTA' (explicit nonassoc 9991):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
     action 'LENGTH' (explicit nonassoc 9991):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
@@ -4476,7 +4408,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'error' (explicit nonassoc 9991):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
     action '#' (explicit nonassoc 9991):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
     action '$$' (explicit nonassoc 9991):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
-  immediate action: <none>  gotos:state 71:  items:    Exp -> Exp . 'PLUS' Exp
+  immediate action: <none>  gotos:state 70:  items:    Exp -> Exp . 'PLUS' Exp
     Exp -> Exp . 'MINUS' Exp
     Exp -> Exp . 'TIMES' Exp
     Exp -> Exp . 'DIV' Exp
@@ -4506,15 +4438,84 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   shift 169
     action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
+    action 'NOT' (noprec):   error
+    action 'IOTA' (noprec):   error
+    action 'LENGTH' (noprec):   error
+    action 'MAP' (noprec):   error
+    action 'READ' (noprec):   error
+    action 'REDUCE' (noprec):   error
+    action 'FILTER' (noprec):   error
+    action 'SCAN' (noprec):   error
+    action 'REPLICATE' (noprec):   error
+    action 'WRITE' (noprec):   error
+    action 'BOOL' (noprec):   error
+    action 'CHAR' (noprec):   error
+    action 'ELSE' (noprec):   error
+    action 'FN' (noprec):   error
+    action 'FUN' (noprec):   error
+    action 'IF' (noprec):   error
+    action 'IN' (noprec):   error
+    action 'INT' (noprec):   error
+    action 'LET' (noprec):   error
+    action 'THEN' (noprec):   error
+    action 'TRUE' (noprec):   error
+    action 'FALSE' (noprec):   error
+    action 'ID' (noprec):   error
+    action 'STRINGLIT' (noprec):   error
+    action 'CHARLIT' (noprec):   error
+    action 'TYPEVAR' (noprec):   error
+    action 'NUM' (noprec):   error
+    action 'error' (noprec):   error
+    action '#' (noprec):   error
+    action '$$' (noprec):   error
+  immediate action: <none>  gotos:state 71:  items:    Exp -> Exp . 'PLUS' Exp
+    Exp -> Exp . 'MINUS' Exp
+    Exp -> Exp . 'TIMES' Exp
+    Exp -> Exp . 'DIV' Exp
+    Exp -> Exp . 'DEQ' Exp
+    Exp -> Exp . 'LTH' Exp
+    Exp -> Exp . 'AND' Exp
+    Exp -> Exp . 'OR' Exp
+    Exp -> Exp . 'LBRACKET' Exp 'RBRACKET'
+    Exp -> Exp . 'DOT' 'NUM'
+    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp . 'RBRACKET'
+    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp . 'SEMICOLON' Exp 'RBRACKET'
+  actions:    action 'TYPE' (noprec):   error
+    action 'CASE' (noprec):   error
+    action 'OF' (noprec):   error
+    action 'UNDERSCORE' (noprec):   error
+    action 'LCURLY' (noprec):   error
+    action 'RCURLY' (noprec):   error
+    action 'EOF' (noprec):   error
+    action 'DOT' (noprec):   shift 138
+    action 'COMMA' (noprec):   error
+    action 'SEMICOLON' (noprec):   shift 176
+    action 'EQ' (noprec):   error
+    action 'ARROW' (noprec):   error
+    action 'LPAR' (noprec):   error
+    action 'RPAR' (noprec):   error
+    action 'LBRACKET' (noprec):   shift 136
+    action 'RBRACKET' (noprec):   shift 175
+    action 'BAR' (noprec):   error
+    action 'BACKARROW' (noprec):   error
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
+    action 'NEG' (noprec):   error
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   error
     action 'IOTA' (noprec):   error
     action 'LENGTH' (noprec):   error
@@ -4555,8 +4556,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     Exp -> Exp . 'OR' Exp
     Exp -> Exp . 'LBRACKET' Exp 'RBRACKET'
     Exp -> Exp . 'DOT' 'NUM'
-    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp . 'RBRACKET'
-    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp . 'SEMICOLON' Exp 'RBRACKET'
+    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp . 'RBRACKET'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -4566,24 +4566,24 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'EOF' (noprec):   error
     action 'DOT' (noprec):   shift 138
     action 'COMMA' (noprec):   error
-    action 'SEMICOLON' (noprec):   shift 176
+    action 'SEMICOLON' (noprec):   error
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
     action 'RPAR' (noprec):   error
     action 'LBRACKET' (noprec):   shift 136
-    action 'RBRACKET' (noprec):   shift 175
+    action 'RBRACKET' (noprec):   shift 177
     action 'BAR' (noprec):   error
     action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   error
     action 'IOTA' (noprec):   error
     action 'LENGTH' (noprec):   error
@@ -4624,74 +4624,6 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     Exp -> Exp . 'OR' Exp
     Exp -> Exp . 'LBRACKET' Exp 'RBRACKET'
     Exp -> Exp . 'DOT' 'NUM'
-    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp . 'RBRACKET'
-  actions:    action 'TYPE' (noprec):   error
-    action 'CASE' (noprec):   error
-    action 'OF' (noprec):   error
-    action 'UNDERSCORE' (noprec):   error
-    action 'LCURLY' (noprec):   error
-    action 'RCURLY' (noprec):   error
-    action 'EOF' (noprec):   error
-    action 'DOT' (noprec):   shift 138
-    action 'COMMA' (noprec):   error
-    action 'SEMICOLON' (noprec):   error
-    action 'EQ' (noprec):   error
-    action 'ARROW' (noprec):   error
-    action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   error
-    action 'LBRACKET' (noprec):   shift 136
-    action 'RBRACKET' (noprec):   shift 177
-    action 'BAR' (noprec):   error
-    action 'BACKARROW' (noprec):   error
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
-    action 'NEG' (noprec):   error
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
-    action 'NOT' (noprec):   error
-    action 'IOTA' (noprec):   error
-    action 'LENGTH' (noprec):   error
-    action 'MAP' (noprec):   error
-    action 'READ' (noprec):   error
-    action 'REDUCE' (noprec):   error
-    action 'FILTER' (noprec):   error
-    action 'SCAN' (noprec):   error
-    action 'REPLICATE' (noprec):   error
-    action 'WRITE' (noprec):   error
-    action 'BOOL' (noprec):   error
-    action 'CHAR' (noprec):   error
-    action 'ELSE' (noprec):   error
-    action 'FN' (noprec):   error
-    action 'FUN' (noprec):   error
-    action 'IF' (noprec):   error
-    action 'IN' (noprec):   error
-    action 'INT' (noprec):   error
-    action 'LET' (noprec):   error
-    action 'THEN' (noprec):   error
-    action 'TRUE' (noprec):   error
-    action 'FALSE' (noprec):   error
-    action 'ID' (noprec):   error
-    action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
-    action 'TYPEVAR' (noprec):   error
-    action 'NUM' (noprec):   error
-    action 'error' (noprec):   error
-    action '#' (noprec):   error
-    action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 74:  items:    Exp -> Exp . 'PLUS' Exp
-    Exp -> Exp . 'MINUS' Exp
-    Exp -> Exp . 'TIMES' Exp
-    Exp -> Exp . 'DIV' Exp
-    Exp -> Exp . 'DEQ' Exp
-    Exp -> Exp . 'LTH' Exp
-    Exp -> Exp . 'AND' Exp
-    Exp -> Exp . 'OR' Exp
-    Exp -> Exp . 'LBRACKET' Exp 'RBRACKET'
-    Exp -> Exp . 'DOT' 'NUM'
     Exps -> Exp . 'COMMA' Exps
     Exps -> Exp . 
   actions:    action 'TYPE' (noprec):   reduce Exps --> Exp
@@ -4712,15 +4644,15 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (noprec):   reduce Exps --> Exp
     action 'BAR' (noprec):   reduce Exps --> Exp
     action 'BACKARROW' (noprec):   reduce Exps --> Exp
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   reduce Exps --> Exp
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   reduce Exps --> Exp
     action 'IOTA' (noprec):   reduce Exps --> Exp
     action 'LENGTH' (noprec):   reduce Exps --> Exp
@@ -4751,7 +4683,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'error' (noprec):   reduce Exps --> Exp
     action '#' (noprec):   reduce Exps --> Exp
     action '$$' (noprec):   reduce Exps --> Exp
-  immediate action: <none>  gotos:state 75:  items:    Exp -> Exp . 'PLUS' Exp
+  immediate action: <none>  gotos:state 74:  items:    Exp -> Exp . 'PLUS' Exp
     Exp -> Exp . 'MINUS' Exp
     Exp -> Exp . 'TIMES' Exp
     Exp -> Exp . 'DIV' Exp
@@ -4780,15 +4712,15 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' 'RPAR' 'ARROW' Exp
     action 'BAR' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' 'RPAR' 'ARROW' Exp
     action 'BACKARROW' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' 'RPAR' 'ARROW' Exp
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' 'RPAR' 'ARROW' Exp
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' 'RPAR' 'ARROW' Exp
     action 'IOTA' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' 'RPAR' 'ARROW' Exp
     action 'LENGTH' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' 'RPAR' 'ARROW' Exp
@@ -4819,7 +4751,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'error' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' 'RPAR' 'ARROW' Exp
     action '#' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' 'RPAR' 'ARROW' Exp
     action '$$' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' 'RPAR' 'ARROW' Exp
-  immediate action: <none>  gotos:state 76:  items:    Exp -> Exp . 'PLUS' Exp
+  immediate action: <none>  gotos:state 75:  items:    Exp -> Exp . 'PLUS' Exp
     Exp -> Exp . 'MINUS' Exp
     Exp -> Exp . 'TIMES' Exp
     Exp -> Exp . 'DIV' Exp
@@ -4848,15 +4780,15 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'RBRACKET' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' Params 'RPAR' 'ARROW' Exp
     action 'BAR' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' Params 'RPAR' 'ARROW' Exp
     action 'BACKARROW' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' Params 'RPAR' 'ARROW' Exp
-    action 'MINUS' (explicit left 9996):   shift 78
-    action 'PLUS' (explicit left 9996):   shift 77
-    action 'DEQ' (explicit left 9995):   shift 82
-    action 'LTH' (explicit left 9995):   shift 83
-    action 'TIMES' (explicit left 9997):   shift 79
-    action 'DIV' (explicit left 9997):   shift 80
+    action 'MINUS' (explicit left 9996):   shift 77
+    action 'PLUS' (explicit left 9996):   shift 76
+    action 'DEQ' (explicit left 9995):   shift 81
+    action 'LTH' (explicit left 9995):   shift 82
+    action 'TIMES' (explicit left 9997):   shift 78
+    action 'DIV' (explicit left 9997):   shift 79
     action 'NEG' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' Params 'RPAR' 'ARROW' Exp
-    action 'AND' (explicit left 9993):   shift 84
-    action 'OR' (explicit left 9992):   shift 85
+    action 'AND' (explicit left 9993):   shift 83
+    action 'OR' (explicit left 9992):   shift 84
     action 'NOT' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' Params 'RPAR' 'ARROW' Exp
     action 'IOTA' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' Params 'RPAR' 'ARROW' Exp
     action 'LENGTH' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' Params 'RPAR' 'ARROW' Exp
@@ -4887,7 +4819,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'error' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' Params 'RPAR' 'ARROW' Exp
     action '#' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' Params 'RPAR' 'ARROW' Exp
     action '$$' (noprec):   reduce FunArg --> 'FN' Type 'LPAR' Params 'RPAR' 'ARROW' Exp
-  immediate action: <none>  gotos:state 77:  items:    Exp -> Exp 'PLUS' . Exp
+  immediate action: <none>  gotos:state 76:  items:    Exp -> Exp 'PLUS' . Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -4912,25 +4844,25 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -4948,7 +4880,7 @@ state 39:  items:    Exp -> 'LPAR' TupleLitExps . 'RPAR'
   immediate action: <none>  gotos:    goto Exp: 42
     goto ConstantVal: 33
     goto Compreh: 140
-state 78:  items:    Exp -> Exp 'MINUS' . Exp
+state 77:  items:    Exp -> Exp 'MINUS' . Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -4973,25 +4905,25 @@ state 78:  items:    Exp -> Exp 'MINUS' . Exp
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -5009,7 +4941,7 @@ state 78:  items:    Exp -> Exp 'MINUS' . Exp
   immediate action: <none>  gotos:    goto Exp: 43
     goto ConstantVal: 33
     goto Compreh: 140
-state 79:  items:    Exp -> Exp 'TIMES' . Exp
+state 78:  items:    Exp -> Exp 'TIMES' . Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -5034,25 +4966,25 @@ state 79:  items:    Exp -> Exp 'TIMES' . Exp
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -5070,7 +5002,7 @@ state 79:  items:    Exp -> Exp 'TIMES' . Exp
   immediate action: <none>  gotos:    goto Exp: 44
     goto ConstantVal: 33
     goto Compreh: 140
-state 80:  items:    Exp -> Exp 'DIV' . Exp
+state 79:  items:    Exp -> Exp 'DIV' . Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -5095,25 +5027,25 @@ state 80:  items:    Exp -> Exp 'DIV' . Exp
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -5131,7 +5063,7 @@ state 80:  items:    Exp -> Exp 'DIV' . Exp
   immediate action: <none>  gotos:    goto Exp: 45
     goto ConstantVal: 33
     goto Compreh: 140
-state 81:  items:    Exp -> 'NEG' . Exp
+state 80:  items:    Exp -> 'NEG' . Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -5156,25 +5088,25 @@ state 81:  items:    Exp -> 'NEG' . Exp
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -5192,7 +5124,7 @@ state 81:  items:    Exp -> 'NEG' . Exp
   immediate action: <none>  gotos:    goto Exp: 46
     goto ConstantVal: 33
     goto Compreh: 140
-state 82:  items:    Exp -> Exp 'DEQ' . Exp
+state 81:  items:    Exp -> Exp 'DEQ' . Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -5217,25 +5149,25 @@ state 82:  items:    Exp -> Exp 'DEQ' . Exp
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -5253,7 +5185,7 @@ state 82:  items:    Exp -> Exp 'DEQ' . Exp
   immediate action: <none>  gotos:    goto Exp: 47
     goto ConstantVal: 33
     goto Compreh: 140
-state 83:  items:    Exp -> Exp 'LTH' . Exp
+state 82:  items:    Exp -> Exp 'LTH' . Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -5278,25 +5210,25 @@ state 83:  items:    Exp -> Exp 'LTH' . Exp
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -5314,7 +5246,7 @@ state 83:  items:    Exp -> Exp 'LTH' . Exp
   immediate action: <none>  gotos:    goto Exp: 48
     goto ConstantVal: 33
     goto Compreh: 140
-state 84:  items:    Exp -> Exp 'AND' . Exp
+state 83:  items:    Exp -> Exp 'AND' . Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -5339,25 +5271,25 @@ state 84:  items:    Exp -> Exp 'AND' . Exp
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -5375,7 +5307,7 @@ state 84:  items:    Exp -> Exp 'AND' . Exp
   immediate action: <none>  gotos:    goto Exp: 49
     goto ConstantVal: 33
     goto Compreh: 140
-state 85:  items:    Exp -> Exp 'OR' . Exp
+state 84:  items:    Exp -> Exp 'OR' . Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -5400,25 +5332,25 @@ state 85:  items:    Exp -> Exp 'OR' . Exp
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -5436,7 +5368,7 @@ state 85:  items:    Exp -> Exp 'OR' . Exp
   immediate action: <none>  gotos:    goto Exp: 50
     goto ConstantVal: 33
     goto Compreh: 140
-state 86:  items:    Exp -> 'NOT' . Exp
+state 85:  items:    Exp -> 'NOT' . Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -5461,25 +5393,25 @@ state 86:  items:    Exp -> 'NOT' . Exp
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -5497,7 +5429,7 @@ state 86:  items:    Exp -> 'NOT' . Exp
   immediate action: <none>  gotos:    goto Exp: 51
     goto ConstantVal: 33
     goto Compreh: 140
-state 87:  items:    Exp -> 'IF' . Exp 'THEN' Exp 'ELSE' Exp
+state 86:  items:    Exp -> 'IF' . Exp 'THEN' Exp 'ELSE' Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -5522,25 +5454,25 @@ state 87:  items:    Exp -> 'IF' . Exp 'THEN' Exp 'ELSE' Exp
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -5558,7 +5490,7 @@ state 87:  items:    Exp -> 'IF' . Exp 'THEN' Exp 'ELSE' Exp
   immediate action: <none>  gotos:    goto Exp: 52
     goto ConstantVal: 33
     goto Compreh: 140
-state 88:  items:    Exp -> 'IF' Exp 'THEN' . Exp 'ELSE' Exp
+state 87:  items:    Exp -> 'IF' Exp 'THEN' . Exp 'ELSE' Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -5583,25 +5515,25 @@ state 88:  items:    Exp -> 'IF' Exp 'THEN' . Exp 'ELSE' Exp
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -5619,7 +5551,7 @@ state 88:  items:    Exp -> 'IF' Exp 'THEN' . Exp 'ELSE' Exp
   immediate action: <none>  gotos:    goto Exp: 53
     goto ConstantVal: 33
     goto Compreh: 140
-state 89:  items:    Exp -> 'IF' Exp 'THEN' Exp 'ELSE' . Exp
+state 88:  items:    Exp -> 'IF' Exp 'THEN' Exp 'ELSE' . Exp
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -5644,25 +5576,25 @@ state 89:  items:    Exp -> 'IF' Exp 'THEN' Exp 'ELSE' . Exp
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -5680,7 +5612,7 @@ state 89:  items:    Exp -> 'IF' Exp 'THEN' Exp 'ELSE' . Exp
   immediate action: <none>  gotos:    goto Exp: 54
     goto ConstantVal: 33
     goto Compreh: 140
-state 90:  items:    Exp -> 'ID' 'LPAR' . Exps 'RPAR'
+state 89:  items:    Exp -> 'ID' 'LPAR' . Exps 'RPAR'
     Exp -> 'ID' 'LPAR' . 'RPAR'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
@@ -5695,7 +5627,7 @@ state 90:  items:    Exp -> 'ID' 'LPAR' . Exps 'RPAR'
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   shift 38
-    action 'RPAR' (noprec):   shift 93
+    action 'RPAR' (noprec):   shift 92
     action 'LBRACKET' (noprec):   shift 167
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
@@ -5706,25 +5638,25 @@ state 90:  items:    Exp -> 'ID' 'LPAR' . Exps 'RPAR'
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -5739,11 +5671,11 @@ state 90:  items:    Exp -> 'ID' 'LPAR' . Exps 'RPAR'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 74
+  immediate action: <none>  gotos:    goto Exp: 73
     goto ConstantVal: 33
     goto Compreh: 140
-    goto Exps: 91
-state 91:  items:    Exp -> 'ID' 'LPAR' Exps . 'RPAR'
+    goto Exps: 90
+state 90:  items:    Exp -> 'ID' 'LPAR' Exps . 'RPAR'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -5757,7 +5689,7 @@ state 91:  items:    Exp -> 'ID' 'LPAR' Exps . 'RPAR'
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   shift 92
+    action 'RPAR' (noprec):   shift 91
     action 'LBRACKET' (noprec):   error
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
@@ -5801,7 +5733,7 @@ state 91:  items:    Exp -> 'ID' 'LPAR' Exps . 'RPAR'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 92:  items:    Exp -> 'ID' 'LPAR' Exps 'RPAR' . 
+  immediate action: <none>  gotos:state 91:  items:    Exp -> 'ID' 'LPAR' Exps 'RPAR' . 
   actions:    action 'TYPE' (noprec):   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'
     action 'CASE' (noprec):   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'
     action 'OF' (noprec):   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'
@@ -5859,7 +5791,7 @@ state 91:  items:    Exp -> 'ID' 'LPAR' Exps . 'RPAR'
     action 'error' (noprec):   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'
     action '#' (noprec):   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'
     action '$$' (noprec):   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'
-  immediate action:   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'  gotos:state 93:  items:    Exp -> 'ID' 'LPAR' 'RPAR' . 
+  immediate action:   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'  gotos:state 92:  items:    Exp -> 'ID' 'LPAR' 'RPAR' . 
   actions:    action 'TYPE' (noprec):   reduce Exp --> 'ID' 'LPAR' 'RPAR'
     action 'CASE' (noprec):   reduce Exp --> 'ID' 'LPAR' 'RPAR'
     action 'OF' (noprec):   reduce Exp --> 'ID' 'LPAR' 'RPAR'
@@ -5917,7 +5849,7 @@ state 91:  items:    Exp -> 'ID' 'LPAR' Exps . 'RPAR'
     action 'error' (noprec):   reduce Exp --> 'ID' 'LPAR' 'RPAR'
     action '#' (noprec):   reduce Exp --> 'ID' 'LPAR' 'RPAR'
     action '$$' (noprec):   reduce Exp --> 'ID' 'LPAR' 'RPAR'
-  immediate action:   reduce Exp --> 'ID' 'LPAR' 'RPAR'  gotos:state 94:  items:    Exp -> 'READ' . 'LPAR' Type 'RPAR'
+  immediate action:   reduce Exp --> 'ID' 'LPAR' 'RPAR'  gotos:state 93:  items:    Exp -> 'READ' . 'LPAR' Type 'RPAR'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -5930,7 +5862,7 @@ state 91:  items:    Exp -> 'ID' 'LPAR' Exps . 'RPAR'
     action 'SEMICOLON' (noprec):   error
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
-    action 'LPAR' (noprec):   shift 95
+    action 'LPAR' (noprec):   shift 94
     action 'RPAR' (noprec):   error
     action 'LBRACKET' (noprec):   error
     action 'RBRACKET' (noprec):   error
@@ -5975,7 +5907,7 @@ state 91:  items:    Exp -> 'ID' 'LPAR' Exps . 'RPAR'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 95:  items:    Exp -> 'READ' 'LPAR' . Type 'RPAR'
+  immediate action: <none>  gotos:state 94:  items:    Exp -> 'READ' 'LPAR' . Type 'RPAR'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -6033,8 +5965,8 @@ state 91:  items:    Exp -> 'ID' 'LPAR' Exps . 'RPAR'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Type: 96
-state 96:  items:    Exp -> 'READ' 'LPAR' Type . 'RPAR'
+  immediate action: <none>  gotos:    goto Type: 95
+state 95:  items:    Exp -> 'READ' 'LPAR' Type . 'RPAR'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -6048,7 +5980,7 @@ state 96:  items:    Exp -> 'READ' 'LPAR' Type . 'RPAR'
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
     action 'LPAR' (noprec):   error
-    action 'RPAR' (noprec):   shift 97
+    action 'RPAR' (noprec):   shift 96
     action 'LBRACKET' (noprec):   error
     action 'RBRACKET' (noprec):   error
     action 'BAR' (noprec):   error
@@ -6092,7 +6024,7 @@ state 96:  items:    Exp -> 'READ' 'LPAR' Type . 'RPAR'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 97:  items:    Exp -> 'READ' 'LPAR' Type 'RPAR' . 
+  immediate action: <none>  gotos:state 96:  items:    Exp -> 'READ' 'LPAR' Type 'RPAR' . 
   actions:    action 'TYPE' (noprec):   reduce Exp --> 'READ' 'LPAR' Type 'RPAR'
     action 'CASE' (noprec):   reduce Exp --> 'READ' 'LPAR' Type 'RPAR'
     action 'OF' (noprec):   reduce Exp --> 'READ' 'LPAR' Type 'RPAR'
@@ -6150,7 +6082,7 @@ state 96:  items:    Exp -> 'READ' 'LPAR' Type . 'RPAR'
     action 'error' (noprec):   reduce Exp --> 'READ' 'LPAR' Type 'RPAR'
     action '#' (noprec):   reduce Exp --> 'READ' 'LPAR' Type 'RPAR'
     action '$$' (noprec):   reduce Exp --> 'READ' 'LPAR' Type 'RPAR'
-  immediate action:   reduce Exp --> 'READ' 'LPAR' Type 'RPAR'  gotos:state 98:  items:    Exp -> 'WRITE' . 'LPAR' Exp 'RPAR'
+  immediate action:   reduce Exp --> 'READ' 'LPAR' Type 'RPAR'  gotos:state 97:  items:    Exp -> 'WRITE' . 'LPAR' Exps 'RPAR'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -6163,7 +6095,7 @@ state 96:  items:    Exp -> 'READ' 'LPAR' Type . 'RPAR'
     action 'SEMICOLON' (noprec):   error
     action 'EQ' (noprec):   error
     action 'ARROW' (noprec):   error
-    action 'LPAR' (noprec):   shift 99
+    action 'LPAR' (noprec):   shift 98
     action 'RPAR' (noprec):   error
     action 'LBRACKET' (noprec):   error
     action 'RBRACKET' (noprec):   error
@@ -6208,7 +6140,7 @@ state 96:  items:    Exp -> 'READ' 'LPAR' Type . 'RPAR'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:state 99:  items:    Exp -> 'WRITE' 'LPAR' . Exp 'RPAR'
+  immediate action: <none>  gotos:state 98:  items:    Exp -> 'WRITE' 'LPAR' . Exps 'RPAR'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -6233,25 +6165,25 @@ state 96:  items:    Exp -> 'READ' 'LPAR' Type . 'RPAR'
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -6266,68 +6198,127 @@ state 96:  items:    Exp -> 'READ' 'LPAR' Type . 'RPAR'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 55
+  immediate action: <none>  gotos:    goto Exp: 73
     goto ConstantVal: 33
     goto Compreh: 140
-state 100:  items:    Exp -> 'WRITE' 'LPAR' Exp 'RPAR' . 
-  actions:    action 'TYPE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'CASE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'OF' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'UNDERSCORE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'LCURLY' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'RCURLY' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'EOF' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'DOT' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'COMMA' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'SEMICOLON' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'EQ' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'ARROW' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'LPAR' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'RPAR' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'LBRACKET' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'RBRACKET' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'BAR' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'BACKARROW' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'MINUS' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'PLUS' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'DEQ' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'LTH' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'TIMES' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'DIV' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'NEG' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'AND' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'OR' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'NOT' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'IOTA' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'LENGTH' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'MAP' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'READ' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'REDUCE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'FILTER' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'SCAN' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'REPLICATE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'WRITE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'BOOL' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'CHAR' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'ELSE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'FN' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'FUN' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'IF' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'IN' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'INT' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'LET' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'THEN' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'TRUE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'FALSE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'ID' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'STRINGLIT' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'CHARLIT' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'TYPEVAR' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'NUM' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action 'error' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action '#' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-    action '$$' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'
-  immediate action:   reduce Exp --> 'WRITE' 'LPAR' Exp 'RPAR'  gotos:state 101:  items:    Exp -> 'IOTA' . 'LPAR' Exp 'RPAR'
+    goto Exps: 99
+state 99:  items:    Exp -> 'WRITE' 'LPAR' Exps . 'RPAR'
+  actions:    action 'TYPE' (noprec):   error
+    action 'CASE' (noprec):   error
+    action 'OF' (noprec):   error
+    action 'UNDERSCORE' (noprec):   error
+    action 'LCURLY' (noprec):   error
+    action 'RCURLY' (noprec):   error
+    action 'EOF' (noprec):   error
+    action 'DOT' (noprec):   error
+    action 'COMMA' (noprec):   error
+    action 'SEMICOLON' (noprec):   error
+    action 'EQ' (noprec):   error
+    action 'ARROW' (noprec):   error
+    action 'LPAR' (noprec):   error
+    action 'RPAR' (noprec):   shift 100
+    action 'LBRACKET' (noprec):   error
+    action 'RBRACKET' (noprec):   error
+    action 'BAR' (noprec):   error
+    action 'BACKARROW' (noprec):   error
+    action 'MINUS' (noprec):   error
+    action 'PLUS' (noprec):   error
+    action 'DEQ' (noprec):   error
+    action 'LTH' (noprec):   error
+    action 'TIMES' (noprec):   error
+    action 'DIV' (noprec):   error
+    action 'NEG' (noprec):   error
+    action 'AND' (noprec):   error
+    action 'OR' (noprec):   error
+    action 'NOT' (noprec):   error
+    action 'IOTA' (noprec):   error
+    action 'LENGTH' (noprec):   error
+    action 'MAP' (noprec):   error
+    action 'READ' (noprec):   error
+    action 'REDUCE' (noprec):   error
+    action 'FILTER' (noprec):   error
+    action 'SCAN' (noprec):   error
+    action 'REPLICATE' (noprec):   error
+    action 'WRITE' (noprec):   error
+    action 'BOOL' (noprec):   error
+    action 'CHAR' (noprec):   error
+    action 'ELSE' (noprec):   error
+    action 'FN' (noprec):   error
+    action 'FUN' (noprec):   error
+    action 'IF' (noprec):   error
+    action 'IN' (noprec):   error
+    action 'INT' (noprec):   error
+    action 'LET' (noprec):   error
+    action 'THEN' (noprec):   error
+    action 'TRUE' (noprec):   error
+    action 'FALSE' (noprec):   error
+    action 'ID' (noprec):   error
+    action 'STRINGLIT' (noprec):   error
+    action 'CHARLIT' (noprec):   error
+    action 'TYPEVAR' (noprec):   error
+    action 'NUM' (noprec):   error
+    action 'error' (noprec):   error
+    action '#' (noprec):   error
+    action '$$' (noprec):   error
+  immediate action: <none>  gotos:state 100:  items:    Exp -> 'WRITE' 'LPAR' Exps 'RPAR' . 
+  actions:    action 'TYPE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'CASE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'OF' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'UNDERSCORE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'LCURLY' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'RCURLY' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'EOF' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'DOT' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'COMMA' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'SEMICOLON' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'EQ' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'ARROW' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'LPAR' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'RPAR' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'LBRACKET' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'RBRACKET' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'BAR' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'BACKARROW' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'MINUS' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'PLUS' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'DEQ' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'LTH' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'TIMES' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'DIV' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'NEG' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'AND' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'OR' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'NOT' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'IOTA' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'LENGTH' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'MAP' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'READ' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'REDUCE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'FILTER' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'SCAN' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'REPLICATE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'WRITE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'BOOL' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'CHAR' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'ELSE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'FN' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'FUN' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'IF' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'IN' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'INT' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'LET' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'THEN' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'TRUE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'FALSE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'ID' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'STRINGLIT' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'CHARLIT' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'TYPEVAR' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'NUM' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'error' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action '#' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action '$$' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+  immediate action:   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'  gotos:state 101:  items:    Exp -> 'IOTA' . 'LPAR' Exp 'RPAR'
   actions:    action 'TYPE' (noprec):   error
     action 'CASE' (noprec):   error
     action 'OF' (noprec):   error
@@ -6410,25 +6401,25 @@ state 100:  items:    Exp -> 'WRITE' 'LPAR' Exp 'RPAR' .
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -6443,7 +6434,7 @@ state 100:  items:    Exp -> 'WRITE' 'LPAR' Exp 'RPAR' .
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 56
+  immediate action: <none>  gotos:    goto Exp: 55
     goto ConstantVal: 33
     goto Compreh: 140
 state 103:  items:    Exp -> 'IOTA' 'LPAR' Exp 'RPAR' . 
@@ -6587,25 +6578,25 @@ state 103:  items:    Exp -> 'IOTA' 'LPAR' Exp 'RPAR' .
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -6620,7 +6611,7 @@ state 103:  items:    Exp -> 'IOTA' 'LPAR' Exp 'RPAR' .
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 57
+  immediate action: <none>  gotos:    goto Exp: 56
     goto ConstantVal: 33
     goto Compreh: 140
 state 106:  items:    Exp -> 'LENGTH' 'LPAR' Exp 'RPAR' . 
@@ -6881,25 +6872,25 @@ state 109:  items:    Exp -> 'MAP' 'LPAR' FunArg . 'COMMA' Exp 'RPAR'
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -6914,7 +6905,7 @@ state 109:  items:    Exp -> 'MAP' 'LPAR' FunArg . 'COMMA' Exp 'RPAR'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 58
+  immediate action: <none>  gotos:    goto Exp: 57
     goto ConstantVal: 33
     goto Compreh: 140
 state 111:  items:    Exp -> 'MAP' 'LPAR' FunArg 'COMMA' Exp 'RPAR' . 
@@ -7175,25 +7166,25 @@ state 114:  items:    Exp -> 'REDUCE' 'LPAR' FunArg . 'COMMA' Exp 'COMMA' Exp 'R
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -7208,7 +7199,7 @@ state 114:  items:    Exp -> 'REDUCE' 'LPAR' FunArg . 'COMMA' Exp 'COMMA' Exp 'R
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 59
+  immediate action: <none>  gotos:    goto Exp: 58
     goto ConstantVal: 33
     goto Compreh: 140
 state 116:  items:    Exp -> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' . Exp 'RPAR'
@@ -7236,25 +7227,25 @@ state 116:  items:    Exp -> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' . Exp 'R
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -7269,7 +7260,7 @@ state 116:  items:    Exp -> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' . Exp 'R
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 60
+  immediate action: <none>  gotos:    goto Exp: 59
     goto ConstantVal: 33
     goto Compreh: 140
 state 117:  items:    Exp -> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR' . 
@@ -7413,25 +7404,25 @@ state 117:  items:    Exp -> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPA
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -7446,7 +7437,7 @@ state 117:  items:    Exp -> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPA
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 61
+  immediate action: <none>  gotos:    goto Exp: 60
     goto ConstantVal: 33
     goto Compreh: 140
 state 120:  items:    Exp -> 'REPLICATE' 'LPAR' Exp 'COMMA' . Exp 'RPAR'
@@ -7474,25 +7465,25 @@ state 120:  items:    Exp -> 'REPLICATE' 'LPAR' Exp 'COMMA' . Exp 'RPAR'
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -7507,7 +7498,7 @@ state 120:  items:    Exp -> 'REPLICATE' 'LPAR' Exp 'COMMA' . Exp 'RPAR'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 62
+  immediate action: <none>  gotos:    goto Exp: 61
     goto ConstantVal: 33
     goto Compreh: 140
 state 121:  items:    Exp -> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp 'RPAR' . 
@@ -7768,25 +7759,25 @@ state 124:  items:    Exp -> 'FILTER' 'LPAR' FunArg . 'COMMA' Exp 'RPAR'
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -7801,7 +7792,7 @@ state 124:  items:    Exp -> 'FILTER' 'LPAR' FunArg . 'COMMA' Exp 'RPAR'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 63
+  immediate action: <none>  gotos:    goto Exp: 62
     goto ConstantVal: 33
     goto Compreh: 140
 state 126:  items:    Exp -> 'FILTER' 'LPAR' FunArg 'COMMA' Exp 'RPAR' . 
@@ -8062,25 +8053,25 @@ state 129:  items:    Exp -> 'SCAN' 'LPAR' FunArg . 'COMMA' Exp 'COMMA' Exp 'RPA
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -8095,7 +8086,7 @@ state 129:  items:    Exp -> 'SCAN' 'LPAR' FunArg . 'COMMA' Exp 'COMMA' Exp 'RPA
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 64
+  immediate action: <none>  gotos:    goto Exp: 63
     goto ConstantVal: 33
     goto Compreh: 140
 state 131:  items:    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' . Exp 'RPAR'
@@ -8123,25 +8114,25 @@ state 131:  items:    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' . Exp 'RPA
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -8156,7 +8147,7 @@ state 131:  items:    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' . Exp 'RPA
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 65
+  immediate action: <none>  gotos:    goto Exp: 64
     goto ConstantVal: 33
     goto Compreh: 140
 state 132:  items:    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR' . 
@@ -8418,25 +8409,25 @@ state 135:  items:    Exp -> 'LET' Decs .
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -8451,7 +8442,7 @@ state 135:  items:    Exp -> 'LET' Decs .
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 67
+  immediate action: <none>  gotos:    goto Exp: 66
     goto ConstantVal: 33
     goto Compreh: 140
 state 137:  items:    Exp -> Exp 'LBRACKET' Exp 'RBRACKET' . 
@@ -8711,25 +8702,25 @@ state 137:  items:    Exp -> Exp 'LBRACKET' Exp 'RBRACKET' .
     action 'LTH' (noprec):   reduce TupleLitExps --> 
     action 'TIMES' (noprec):   reduce TupleLitExps --> 
     action 'DIV' (noprec):   reduce TupleLitExps --> 
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   reduce TupleLitExps --> 
     action 'OR' (noprec):   reduce TupleLitExps --> 
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   reduce TupleLitExps --> 
     action 'CHAR' (noprec):   reduce TupleLitExps --> 
     action 'ELSE' (noprec):   reduce TupleLitExps --> 
     action 'FN' (noprec):   reduce TupleLitExps --> 
     action 'FUN' (noprec):   reduce TupleLitExps --> 
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   reduce TupleLitExps --> 
     action 'INT' (noprec):   reduce TupleLitExps --> 
     action 'LET' (noprec):   shift 134
@@ -8744,7 +8735,7 @@ state 137:  items:    Exp -> Exp 'LBRACKET' Exp 'RBRACKET' .
     action 'error' (noprec):   reduce TupleLitExps --> 
     action '#' (noprec):   reduce TupleLitExps --> 
     action '$$' (noprec):   reduce TupleLitExps --> 
-  immediate action: <none>  gotos:    goto Exp: 68
+  immediate action: <none>  gotos:    goto Exp: 67
     goto TupleLitExps: 142
     goto ConstantVal: 33
     goto Compreh: 140
@@ -10003,25 +9994,25 @@ state 161:  items:    Pats -> Pat 'COMMA' Pats .
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -10036,7 +10027,7 @@ state 161:  items:    Pats -> Pat 'COMMA' Pats .
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 69
+  immediate action: <none>  gotos:    goto Exp: 68
     goto ConstantVal: 33
     goto Compreh: 140
 state 164:  items:    Decs -> Pat 'EQ' Exp 'IN' . Exp
@@ -10064,25 +10055,25 @@ state 164:  items:    Decs -> Pat 'EQ' Exp 'IN' . Exp
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -10097,7 +10088,7 @@ state 164:  items:    Decs -> Pat 'EQ' Exp 'IN' . Exp
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 70
+  immediate action: <none>  gotos:    goto Exp: 69
     goto ConstantVal: 33
     goto Compreh: 140
 state 165:  items:    Decs -> Pat 'EQ' Exp 'SEMICOLON' . Decs
@@ -10304,25 +10295,25 @@ state 168:  items:    Compreh -> 'LBRACKET' Type . Exp 'BAR' CphInps 'SEMICOLON'
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -10337,7 +10328,7 @@ state 168:  items:    Compreh -> 'LBRACKET' Type . Exp 'BAR' CphInps 'SEMICOLON'
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 71
+  immediate action: <none>  gotos:    goto Exp: 70
     goto ConstantVal: 33
     goto Compreh: 140
 state 169:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' . CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET'
@@ -10663,25 +10654,25 @@ state 172:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -10696,7 +10687,7 @@ state 172:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 72
+  immediate action: <none>  gotos:    goto Exp: 71
     goto ConstantVal: 33
     goto Compreh: 140
 state 175:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'RBRACKET' . 
@@ -10782,25 +10773,25 @@ state 175:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -10815,7 +10806,7 @@ state 175:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' T
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 73
+  immediate action: <none>  gotos:    goto Exp: 72
     goto ConstantVal: 33
     goto Compreh: 140
 state 177:  items:    Compreh -> 'LBRACKET' Type Exp 'BAR' CphInps 'SEMICOLON' Type 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET' . 
@@ -11195,25 +11186,25 @@ state 182:  items:    CphInps -> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps .
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -11228,7 +11219,7 @@ state 182:  items:    CphInps -> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps .
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 74
+  immediate action: <none>  gotos:    goto Exp: 73
     goto ConstantVal: 33
     goto Compreh: 140
     goto Exps: 184
@@ -11611,25 +11602,25 @@ state 189:  items:    FunArg -> 'FN' Type 'LPAR' 'RPAR' . 'ARROW' Exp
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -11644,7 +11635,7 @@ state 189:  items:    FunArg -> 'FN' Type 'LPAR' 'RPAR' . 'ARROW' Exp
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 75
+  immediate action: <none>  gotos:    goto Exp: 74
     goto ConstantVal: 33
     goto Compreh: 140
 state 191:  items:    FunArg -> 'FN' Type 'LPAR' Params . 'RPAR' 'ARROW' Exp
@@ -11788,25 +11779,25 @@ state 191:  items:    FunArg -> 'FN' Type 'LPAR' Params . 'RPAR' 'ARROW' Exp
     action 'LTH' (noprec):   error
     action 'TIMES' (noprec):   error
     action 'DIV' (noprec):   error
-    action 'NEG' (explicit nonassoc 9999):   shift 81
+    action 'NEG' (explicit nonassoc 9999):   shift 80
     action 'AND' (noprec):   error
     action 'OR' (noprec):   error
-    action 'NOT' (explicit nonassoc 9994):   shift 86
+    action 'NOT' (explicit nonassoc 9994):   shift 85
     action 'IOTA' (noprec):   shift 101
     action 'LENGTH' (noprec):   shift 104
     action 'MAP' (noprec):   shift 107
-    action 'READ' (noprec):   shift 94
+    action 'READ' (noprec):   shift 93
     action 'REDUCE' (noprec):   shift 112
     action 'FILTER' (noprec):   shift 122
     action 'SCAN' (noprec):   shift 127
     action 'REPLICATE' (noprec):   shift 118
-    action 'WRITE' (noprec):   shift 98
+    action 'WRITE' (noprec):   shift 97
     action 'BOOL' (noprec):   error
     action 'CHAR' (noprec):   error
     action 'ELSE' (noprec):   error
     action 'FN' (noprec):   error
     action 'FUN' (noprec):   error
-    action 'IF' (noprec):   shift 87
+    action 'IF' (noprec):   shift 86
     action 'IN' (noprec):   error
     action 'INT' (noprec):   error
     action 'LET' (noprec):   shift 134
@@ -11821,7 +11812,7 @@ state 191:  items:    FunArg -> 'FN' Type 'LPAR' Params . 'RPAR' 'ARROW' Exp
     action 'error' (noprec):   error
     action '#' (noprec):   error
     action '$$' (noprec):   error
-  immediate action: <none>  gotos:    goto Exp: 76
+  immediate action: <none>  gotos:    goto Exp: 75
     goto ConstantVal: 33
     goto Compreh: 140
 

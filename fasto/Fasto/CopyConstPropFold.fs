@@ -235,7 +235,10 @@ let rec copyConstPropFoldExp (vtable : VarTable)
                 | Constant (IntVal x, _) -> Constant (IntVal (-x), pos)
                 | _ -> Negate (e0', pos)
         | Read (t, pos) -> Read (t, pos)
-        | Write (e0, t, pos) -> Write (copyConstPropFoldExp vtable e0, t, pos)
+        | Write (es_tps, pos) ->
+          let (es, tps) = List.unzip es_tps
+          let es' = List.map (copyConstPropFoldExp vtable) es
+          Write (List.zip es' tps, pos)
 
 and copyConstPropFoldFunArg (vtable : VarTable)
                             (farg   : TypedFunArg) =

@@ -1,0 +1,2 @@
+fun (int, char, bool, [char], [int], (int, char, bool, [char], [int])) main () =
+  write(1, 'A', true, "Hello World!", {1,2,3}, (2, 'B', false, "Good bye!", {3,2,1}))

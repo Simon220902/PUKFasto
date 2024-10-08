@@ -34,7 +34,9 @@ let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
     | Negate (e, p) -> Negate ((rename_simple e), p)
     | Iota   (e, p) -> Iota ((rename_simple e), p)
     | Length (e, t, p) -> Length ((rename_simple e), t, p)
-    | Write  (e, t, p) -> Write ((rename_simple e), t, p)
+    | Write  (es_tps, p) ->
+      let (es, tps) = List.unzip es_tps
+      Write ((List.zip (List.map rename_simple es) tps), p)
     | Plus   (e1, e2, p) -> Plus ((rename_simple e1), (rename_simple e2), p)
     | Minus  (e1, e2, p) -> Minus ((rename_simple e1), (rename_simple e2), p)
     | Equal  (e1, e2, t, p) -> Equal ((rename_simple e1), (rename_simple e2), t, p)
@@ -44,9 +46,9 @@ let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
     | And    (e1, e2, p) -> And ((rename_simple e1), (rename_simple e2), p)
     | Or     (e1, e2, p) -> Or ((rename_simple e1), (rename_simple e2), p)
     | If (cond, e1, e2, p) -> If ((rename_simple cond), (rename_simple e1), (rename_simple e2), p)
-    | Apply (func, elist_tps, p) ->
-      let (elist, tps) = List.unzip elist_tps
-      Apply (func, (List.zip (List.map rename_simple elist) tps), p)
+    | Apply (func, es_tps, p) ->
+      let (es, tps) = List.unzip es_tps
+      Apply (func, (List.zip (List.map rename_simple es) tps), p)
     | Index (a_e, i_e, t, p) ->
       Index ((rename_simple a_e), (rename_simple i_e), t, p)
     | TupleEntry (e, t, i, p) -> TupleEntry ((rename_simple e), t, i, p)

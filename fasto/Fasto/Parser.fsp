@@ -208,8 +208,8 @@ Exp :
     | ID LPAR RPAR   { Apply (fst $1, [], snd $1) }
     | READ LPAR Type RPAR
                      { Read ($3, $1) }
-    | WRITE LPAR Exp RPAR
-                     { Write ($3, (), $1) }
+    | WRITE LPAR Exps RPAR
+                     { Write (List.map (fun e -> (e, ())) $3, $1) }
     | IOTA LPAR Exp RPAR
                      { Iota ($3, $1) }
     | LENGTH LPAR Exp RPAR

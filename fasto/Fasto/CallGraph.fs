@@ -57,7 +57,9 @@ let rec expCalls = function
     | Not (e, _) -> expCalls e
     | Negate (e, _) -> expCalls e
     | Read _ -> []
-    | Write (e, _, _) -> expCalls e
+    | Write (es_tps, _) -> 
+      let (es, _) = List.unzip es_tps
+      List.collect expCalls es
 
 and fargCalls = function
     | Lambda (_, _, body, _) -> expCalls body

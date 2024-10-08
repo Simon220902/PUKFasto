@@ -145,7 +145,7 @@ type Exp<'T> =
 
   (* dirty I/O *)
   | Read  of Type * Position
-  | Write of Exp<'T> * 'T * Position
+  | Write of ((Exp<'T> * 'T) list) * Position
 
   (* Project implementations *)
   | Times  of Exp<'T> * Exp<'T> * Position
@@ -288,7 +288,8 @@ let rec ppExp d = function
                                     ", " + ppExp d acc +
                                     ", " + ppExp d arr + ")")
   | Read (t, _)                 -> "read(" + ppType t + ")"
-  | Write (e, t, _)             -> "write(" + ppExp d e + ")"
+  | Write (es_tps, _)             ->
+    "write(" + (String.concat ", " (List.map (ppExp d) (match List.unzip es_tps with (es, _) -> es))) + ")"
 
 and ppFunArg d = function
   | FunName s                     -> s
@@ -326,7 +327,7 @@ let expPos = function
   | Reduce (_, _, _, _, p) -> p
   | Scan (_, _, _, _, p) -> p
   | Read (_, p) -> p
-  | Write (_, _, p) -> p
+  | Write (_, p) -> p
   | Times (_, _, p) -> p
   | Divide (_, _, p) -> p
   | And (_, _, p) -> p

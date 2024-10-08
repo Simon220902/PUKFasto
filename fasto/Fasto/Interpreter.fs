@@ -422,8 +422,8 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
                     CharVal v
           | otherwise -> raise (MyError("Read operation is valid only on int and char types ", p))
 
-  | Write(exp,t,p) ->
-        let v  = evalExp(exp, vtab, ftab)
+  | Write(es_tps,p) ->
+        let vs  = List.map (fun (exp, _) -> evalExp(exp, vtab, ftab)) es_tps
 
         let rec writeValComp v : unit =
           match v with
@@ -467,9 +467,16 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
                                                     " should have been evaluated to string", p))
               printf "%s" ( System.String.Concat (List.map mapfun a) )
             | _ -> writeValComp v
-        
-        writeVal v |> ignore
-        v
+        List.iteri (fun i v ->
+                      do writeVal v
+                      if i < (List.length vs)-1 then
+                        match valueType v with
+                          | Bool | Char | Int -> ()
+                          | _ -> printf " ") vs
+        |> ignore
+        match vs with
+          | [v] -> v
+          | _ -> TupleVal vs
 
 
 

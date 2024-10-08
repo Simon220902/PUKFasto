@@ -237,9 +237,11 @@ let rec removeDeadBindingsInExp (e : TypedExp) : (bool * DBRtab * TypedExp) =
             (ios, uses, Negate (e', pos))
         | Read (x, pos) ->
             (true, SymTab.empty(), Read (x, pos))
-        | Write (e, t, pos) ->
-            let (_, uses, e') = removeDeadBindingsInExp e
-            (true, uses, Write (e', t, pos))
+        | Write (es_tps, pos) ->
+            let (es, tps) = List.unzip es_tps
+            let (_, uses_lst, es') = List.map removeDeadBindingsInExp es |> List.unzip3
+            let uses = List.fold SymTab.combine (SymTab.empty()) uses_lst
+            (true, uses, Write ((List.zip es' tps), pos))
 
 and removeDeadBindingsInFunArg (farg : TypedFunArg) =
     match farg with
