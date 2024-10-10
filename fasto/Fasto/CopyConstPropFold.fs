@@ -13,6 +13,8 @@ open AbSyn
 type Propagatee =
     ConstProp of Value
   | VarProp   of string
+  | EntryProp of Propagatee * Type * int // Basically a tuple index to a VarProp //THIS MIGHT NEED TO BE EntryProp of Propagatee * 'T * int (otherwise we can propagate x.1.2.3.4... :D)
+  | TupleProp of Propagatee list * Type // A tuple of any of the above propagatable types
 
 type VarTable = SymTab.SymTab<Propagatee>
 
@@ -23,16 +25,15 @@ let rec copyConstPropFoldExp (vtable : VarTable)
         (* Copy propagation is handled entirely in the following three
         cases for variables, array indexing, and let-bindings. *)
         | Var (name, pos) ->
-            (* TODO project task 3:
-                Should probably look in the symbol table to see if
-                a binding corresponding to the current variable `name`
-                exists and if so, it should replace the current expression
-                with the variable or constant to be propagated.
-            *)
+            let rec propToExp prop =
+              match prop with
+                | ConstProp value -> Constant (value, pos)
+                | VarProp name' -> Var (name', pos)
+                | EntryProp (prop, tp, i) -> TupleEntry((propToExp prop), tp, i, pos)
+                | TupleProp (props, tp) -> TupleLit((List.map propToExp props), tp, pos)
             match SymTab.lookup name vtable with
               | None -> Var (name, pos)
-              | Some (ConstProp value) -> Constant (value, pos)
-              | Some (VarProp name') -> Var (name', pos)
+              | Some prop -> propToExp prop
         
         | Index (a_e, i_e, t, pos) ->
             let a_e' = copyConstPropFoldExp vtable a_e
@@ -46,49 +47,63 @@ let rec copyConstPropFoldExp (vtable : VarTable)
             match e' with
               | Constant (TupleVal vals, p) -> Constant (vals.[i], p)
               | _ -> TupleEntry (e', e_tp, i, pos)
-        | Let (Variable name, ed, tp, body, pos) ->
+
+        | Let (pat, ed, tp, body, pos) ->
+            let rec propPat vtable tp pat ed' : VarTable =
+                let rec propagateExp exp : (Propagatee option) =
+                    match exp with
+                        | Var (n, pos) ->
+                          Some (VarProp n)
+                        | Constant (v, pos) ->
+                           Some (ConstProp v)
+                        | TupleEntry (exp, t, i, pos) ->
+                            match propagateExp exp with
+                              | Some prop -> Some (EntryProp (prop, t, i))
+                              | None -> None
+                        | TupleLit (es, tp, pos) ->
+                            let props_opt = List.map propagateExp es
+                                          |> List.fold (fun es_opt prop_opt ->
+                                                            match (es_opt, prop_opt) with
+                                                                | (Some props, Some prop) -> Some (props@[prop])
+                                                                | _ -> None
+                                                        ) (Some [])
+                            match props_opt with
+                                | None -> None
+                                | Some props ->
+                                    Some (TupleProp (props, tp))
+                        | _ -> None
+                let getTpsFromTuple tp =
+                    match tp with
+                        | Tuple tps -> tps
+                        | _ -> failwith (sprintf "Type was expected to be tuple type but was %s" (ppType tp))
+                match (pat, ed') with
+                    | (Variable name, ed') -> 
+                        match propagateExp ed' with
+                            | Some prop -> SymTab.bind name prop vtable
+                            | None -> vtable
+                    | (TuplePat (pats), Var (name', pos)) ->
+                        let tps = getTpsFromTuple tp
+                        let entries = List.mapi (fun i _ -> TupleEntry (Var (name', pos), tp, i, pos)) pats
+                        List.fold (fun vtable (tp, pat, ed') -> propPat vtable tp pat ed') vtable (List.zip3 tps pats entries)
+                    | (TuplePat (pats), TupleLit (es, tp, pos)) ->
+                        let tps = getTpsFromTuple tp
+                        List.fold (fun vtable (tp, pat, e) -> propPat vtable tp pat e) vtable (List.zip3 tps pats es)
+                    | (TuplePat (pats), Constant (TupleVal vals, pos)) ->
+                        let tps = getTpsFromTuple tp
+                        List.fold (fun vtable (tp, pat, v) -> propPat vtable tp pat (Constant (v, pos))) vtable (List.zip3 tps pats vals)
+                    | (_, _) -> vtable
+
             let ed' = copyConstPropFoldExp vtable ed
             match ed' with
-                | Var (name', _) ->
-                    (* TODO project task 3:
-                        Hint: I have discovered a variable-copy statement `let x = a`.
-                              I should probably record it in the `vtable` by
-                              associating `x` with a variable-propagatee binding,
-                              and optimize the `body` of the let.
-                    *)
-                    let vtable' = SymTab.bind name (VarProp name') vtable
-                    Let (Variable name, ed', tp, copyConstPropFoldExp vtable' body, pos)
-                | Constant (v, _) ->
-                    (* TODO project task 3:
-                        Hint: I have discovered a constant-copy statement `let x = 5`.
-                              I should probably record it in the `vtable` by
-                              associating `x` with a constant-propagatee binding,
-                              and optimize the `body` of the let.
-                    *)
-                    let vtable' = SymTab.bind name (ConstProp v) vtable
-                    Let (Variable name, ed', tp, copyConstPropFoldExp vtable' body, pos)
-                | Let (Variable name1, ed1, tp1, body1, pos1) ->
-                    (* TODO project task 3:
-                        Hint: this has the structure
-                                `let y = (let x = e1 in e2) in e3`
-                        Problem is, in this form, `e2` may simplify
-                        to a variable or constant, but I will miss
-                        identifying the resulting variable/constant-copy
-                        statement on `y`.
-                        A potential solution is to optimize directly the
-                        restructured, semantically-equivalent expression:
-                                `let x = e1 in let y = e2 in e3`
-                    *)
-                    let new_body = Let (Variable name, body1, tp, body, pos1)
-                    let new_let = (Let (Variable name1, ed1, tp1, new_body, pos))
+                | Let (pat1, ed1, tp1, body1, pos1) ->
+                    let new_body = Let (pat, body1, tp, body, pos1)
+                    let new_let = (Let (pat1, ed1, tp1, new_body, pos))
                     let renamed_let = AlphaRenaming.rename (SymTab.empty ()) new_let
                     copyConstPropFoldExp vtable renamed_let
+                | _ ->
+                    let vtable' = propPat vtable tp pat ed'
+                    Let (pat, ed', tp, copyConstPropFoldExp vtable' body, pos)
 
-                | _ -> (* Fallthrough - for everything else, do nothing *)
-                    let body' = copyConstPropFoldExp vtable body
-                    Let (Variable name, ed', tp, body', pos)
-
-        | Let (_, _, _, _, _) -> failwith "Non-variable patterns not yet implemented."
 
         | Times (e1, e2, pos) ->
             (* TODO project task 3: implement as many safe algebraic
@@ -131,7 +146,8 @@ let rec copyConstPropFoldExp (vtable : VarTable)
         | StringLit (x,pos) -> StringLit (x,pos)
         | ArrayLit (es, t, pos) ->
             ArrayLit (List.map (copyConstPropFoldExp vtable) es, t, pos)
-        | TupleLit (_, _, _) -> failwith "Tuple literals not yet implemented."
+        | TupleLit (es, t, pos) ->
+            TupleLit (List.map (copyConstPropFoldExp vtable) es, t, pos)
         | Plus (e1, e2, pos) ->
             let e1' = copyConstPropFoldExp vtable e1
             let e2' = copyConstPropFoldExp vtable e2

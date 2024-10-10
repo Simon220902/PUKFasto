@@ -18,7 +18,8 @@ let rec inlineInExp (graph : CallGraph)
         | StringLit _ -> e
         | ArrayLit (es, t, pos) ->
             ArrayLit (List.map (inlineInExp graph prog) es, t, pos)
-        | TupleLit (_, _, _) -> failwith "Tuple literals not yet implemented."
+        | TupleLit  (es, t, pos) ->
+          TupleLit ((List.map (inlineInExp graph prog) es), t, pos)
         | Var _ -> e
         | Plus (e1, e2, pos) ->
             Plus (inlineInExp graph prog e1,
@@ -45,13 +46,12 @@ let rec inlineInExp (graph : CallGraph)
                 Apply (fname, (List.zip (List.map (inlineInExp graph prog) es) tps), pos)
             else (* OK - inline. *)
             inlineFuncall fname graph prog es tps pos
-        | Let (Variable name, e, tp, body, pos) ->
-            Let (Variable name, 
+        | Let (pats, e, tp, body, pos) ->
+            Let (pats, 
                  inlineInExp graph prog e,
                  tp,
                  inlineInExp graph prog body,
                  pos)
-        | Let (_, _, _, _, _) -> failwith "Non-variable patterns not yet implemented."
         | Index (name, e, t, pos) ->
             Index (name, inlineInExp graph prog e, t, pos)
         | TupleEntry (e, t, i, pos) ->
@@ -126,23 +126,63 @@ and inlineFuncall (fname : string)
     match List.tryFind (fun (FunDec(x, _, _, _, _)) -> x = fname) prog with
         | None -> Apply (fname, (List.zip (List.map ( inlineInExp graph prog) args) tps), pos)
         | Some (FunDec (_, _, paramls, body, _)) ->
-            let parNames = List.map (fun (Param (pat,t)) ->  pat) paramls |> List.collect extractNamesFromPattern
-            // let paramBindings = List.zip parNames args (* too simplistic *)
+            // New idea is to make the parameter list into a tuple (reusing the wildcards and so on)
+            // and then make one giant let computing all these.
             let uniq = newSuffix () (* can use same suffix for all pars *)
-            let parNames1 = List.map (fun v -> v + uniq) parNames
-            let paramBindings =
-              List.zip parNames1 args @
-              List.zip parNames (List.map (fun v -> Var (v,pos)) parNames1)
-            let rec mkLetsAroundBody = function
-                | ([], []) -> body
-                | ((paramname, arg) :: rest, tp :: tps') ->
-                    Let ( Variable paramname,
-                          arg,
-                          tp,
-                          mkLetsAroundBody (rest, tps'),
-                          pos)
-                | _ -> failwith "Number of arguments and number of types for those arguments do not match."
-            inlineInExp graph prog (mkLetsAroundBody (paramBindings, (tps@tps))) // The doubling of tps is needed since an extra variable is made for each parameter.
+            let par_names_map = List.map (fun (Param (pat,t)) ->  pat) paramls
+                              |> List.collect extractNamesFromPattern
+                              |> List.map (fun name -> (name, name+uniq))     
+                              |> Map.ofList
+            let rec renamePat pat =
+                match pat with
+                  | Wildcard -> Wildcard
+                  | Variable n -> Variable (Map.find n par_names_map)
+                  | TuplePat pats -> TuplePat (List.map renamePat pats)
+            let (renamed_pats, tps) = List.map (fun (Param (pat, tp)) -> (renamePat pat, tp)) paramls |> List.unzip
+            let rec flattenTupleTypeByPat (pat, tp) =
+                match (pat, tp) with
+                    | (Variable n, tp) -> [(n, tp)]
+                    | (TuplePat pats, Tuple tps) ->
+                        List.collect flattenTupleTypeByPat (List.zip pats tps)
+                    | (_, _) -> []
+            let (old_names, flat_tps) = List.collect flattenTupleTypeByPat (List.map (fun (Param (pat, tp)) -> (pat, tp)) paramls) |> List.unzip
+            let (new_names, flat_tps) = List.collect flattenTupleTypeByPat (List.zip renamed_pats tps) |> List.unzip
+            let old_names_pats = List.map (fun n -> Variable n) old_names
+            let new_names_vars = List.map (fun n -> Var (n, pos)) new_names
+            
+            let new_body = Let (TuplePat old_names_pats,
+                                TupleLit (new_names_vars, Tuple flat_tps, pos),
+                                Tuple flat_tps,
+                                body,
+                                pos)
+            inlineInExp graph prog (Let (TuplePat renamed_pats,
+                                        TupleLit (args, Tuple tps, pos),
+                                        Tuple tps,
+                                        new_body,
+                                        pos))
+            
+            
+            
+            
+        
+        // | Some (FunDec (_, _, paramls, body, _)) ->
+        //     let parNames = List.map (fun (Param (pat,t)) ->  pat) paramls |> List.collect extractNamesFromPattern
+        //     // let paramBindings = List.zip parNames args (* too simplistic *)
+        //     let uniq = newSuffix () (* can use same suffix for all pars *)
+        //     let parNames1 = List.map (fun v -> v + uniq) parNames
+        //     let paramBindings =
+        //       List.zip parNames1 args @
+        //       List.zip parNames (List.map (fun v -> Var (v,pos)) parNames1)
+        //     let rec mkLetsAroundBody = function
+        //         | ([], []) -> body
+        //         | ((paramname, arg) :: rest, tp :: tps') ->
+        //             Let ( Variable paramname,
+        //                   arg,
+        //                   tp,
+        //                   mkLetsAroundBody (rest, tps'),
+        //                   pos)
+        //         | _ -> failwith "Number of arguments and number of types for those arguments do not match."
+        //     inlineInExp graph prog (mkLetsAroundBody (paramBindings, (tps@tps))) // The doubling of tps is needed since an extra variable is made for each parameter.
 
 let inlineInFunction (graph : CallGraph)
                      (prog : TypedProg)

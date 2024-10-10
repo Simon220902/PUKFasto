@@ -60,7 +60,11 @@ let rec removeDeadBindingsInExp (e : TypedExp) : (bool * DBRtab * TypedExp) =
             (anytrue ios,
              List.fold SymTab.combine (SymTab.empty()) uses,
              ArrayLit (es', t, pos) )
-        | TupleLit (_, _, _) -> failwith "Tuple literals not yet implemented."
+        | TupleLit (es, t, pos) ->
+            let (ios, uses, es') = unzip3 (List.map removeDeadBindingsInExp es)
+            (anytrue ios,
+             List.fold SymTab.combine (SymTab.empty()) uses,
+             TupleLit (es', t, pos) )
         (* ToDO: Task 3: implement the cases of `Var`, `Index` and `Let` expressions below *)
         | Var (name, pos) ->
             (* Task 3, Hints for the `Var` case:
@@ -127,42 +131,32 @@ let rec removeDeadBindingsInExp (e : TypedExp) : (bool * DBRtab * TypedExp) =
            let (e_has_io, e_uses, e') = removeDeadBindingsInExp e
            (e_has_io, e_uses, TupleEntry(e', t, i, pos))
 
-        | Let (Variable name, e, tp, body, pos) ->
-            (* Task 3, Hints for the `Let` case:
-                  - recursively process the `e` and `body` subexpressions
-                    of the Let-binding
-                  - a Let-binding contains IO if at least one of `e`
-                    and `body` does.
-                  - a variable is used in a Let-binding if it is used
-                    in either `e` or `body`, except that any uses in
-                    `body` do not count if they refer to the local
-                    binding of `name`. For example, in
-                      `let x = y+1 in x*z`,
-                    `x` is _not_ considered to be used in the
-                    Let-expression, but `y` and `z` are.  Consider how
-                    to express this with the SymTab operations.
-                  - the optimized expression will be either just the
-                    optimized body (if it doesn't use `name` _and_ `e`
-                    does not contain IO), or a new Let-expression
-                    built from the optimized subexpressions
-                    (otherwise). Note that the returned IO-flag and
-                    used-variable table should describe the expression
-                    *resulting* from the optmization, not the original
-                    Let-expression.
-            *)
+        | Let (pat, e, tp, body, pos) ->
             let (e_has_io, e_uses, e') = removeDeadBindingsInExp e
             let (body_has_io, body_uses, body') = removeDeadBindingsInExp body
-            match ((SymTab.lookup name body_uses), e_has_io) with // I do not know if this is entirely correct.
+            let names = extractNamesFromPattern pat
+            let names_used = List.collect (fun name -> match SymTab.lookup name body_uses with Some _ -> [name] | None -> []) names
+            match (names_used, e_has_io) with // I do not know if this is entirely correct.
                 // The optimized expression will be either
-                | (None, false) -> // just the optimized body (if it doesn't use `name` _and_ `e` does not contain IO)
+                | ([], false) -> // just the optimized body (if it doesn't use `name` _and_ `e` does not contain IO)
                   (body_has_io, body_uses, body')
-                | _ -> // or a new Let-expression built from the optimized subexpressions (otherwise)
-                  let body_uses_without_name = SymTab.remove name body_uses
+                | (names_used, _) -> // or a new Let-expression built from the optimized subexpressions (otherwise)
+                  let rec patKeepUsedNames pat =
+                    match pat with
+                      | Wildcard -> Wildcard
+                      | Variable name ->
+                        match SymTab.lookup name body_uses with
+                            | Some _ -> Variable name
+                            | None -> Wildcard
+                      | TuplePat pats ->
+                        TuplePat (List.map patKeepUsedNames pats)
+                  let pat' = patKeepUsedNames pat
+
+                  let body_uses_without_names = List.fold (fun body_uses name -> SymTab.remove name body_uses) body_uses names_used
                   ((e_has_io || body_has_io),
-                   (SymTab.combine e_uses body_uses_without_name),
-                   (Let (Variable name, e', tp, body', pos)))
+                   (SymTab.combine e_uses body_uses_without_names),
+                   (Let (pat', e', tp, body', pos)))
         
-        | Let (_, _, _, _, _) -> failwith "Non-variable patterns not yet implemented."
         | Iota (e, pos) ->
             let (io, uses, e') = removeDeadBindingsInExp e
             (io,

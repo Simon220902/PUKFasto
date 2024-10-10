@@ -19,7 +19,6 @@ fun [(int, int)] main () =
                     let (elem_x, elem_y) = elem in
                     ((mod(elem_x, 2) == 0) && (mod(elem_y, 2) == 0))
                     , a) in
-  //let a_filter = map(fn (int, int) ((int, int) t) => t, a) in
   let _ = write("ORIGINAL TUPLE ARRAY:\n") in
   let _ = write_array_tuple_int(a) in
   let _ = write("\nFILTERED TUPLE ARRAY:\n") in

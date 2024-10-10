@@ -21,11 +21,8 @@ let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
   let rename_simple (e : TypedExp) : TypedExp = rename renametab e
   match e with
     | Constant _ | StringLit _ | Read _ -> e
-    | ArrayLit ([], _, _) -> e
-    | ArrayLit ((e::rst), t, pos) ->  match (rename_simple (ArrayLit (rst, t, pos))) with
-                                      | ArrayLit (newRst, t, pos) -> ArrayLit (((rename_simple e)::newRst), t, pos)
-                                      | _ -> failwith "AlphaRenaming: ArrayLit: unexpected result from rename_simple"
-    | TupleLit (_, _, _) -> failwith "Tuple literals not yet implemented."
+    | ArrayLit (es, t, pos) -> ArrayLit ((List.map rename_simple es), t, pos)
+    | TupleLit (es, t, pos) -> TupleLit ((List.map rename_simple es), t, pos)
     | Var (name, p) ->
       match (SymTab.lookup name renametab) with
         | Some name' -> Var (name', p)
@@ -65,20 +62,31 @@ let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
     | Scan (fun_arg, e1, e2, t, p) ->
       let fun_arg' = renameFunArg renametab fun_arg
       Scan (fun_arg', (rename_simple e1), (rename_simple e2), t, p)
-    | Let (Variable name, e, tp, body, p) ->
+    | Let (pat, e, tp, body, p) ->
       let e' = rename renametab e
-      let (new_name, renametab') = match SymTab.lookup name renametab with
-                                    | Some _ ->
-                                      let new_name = newName name renametab
-                                      let renametab' = (SymTab.bind name new_name renametab) |> // We add name->new_name
-                                                       (if name = new_name then id
-                                        // and new_name->new_name (if name and new_name are different) to the renametab
-                                                        else (SymTab.bind new_name new_name))
-                                      (new_name, renametab') 
-                                    | None -> (name, (SymTab.bind name name renametab))
+
+      let rec renamePat renametab pat : (RenameTab*Pat)=
+        match pat with
+          | Wildcard ->
+            (renametab, pat)
+          | Variable name ->
+            match SymTab.lookup name renametab with
+              | Some _ ->
+                let new_name = newName name renametab
+                let renametab' = (SymTab.bind name new_name renametab) |> // We add name->new_name
+                                  (if name = new_name then id            // and new_name->new_name (if name and new_name are different) to the renametab
+                                  else (SymTab.bind new_name new_name))
+                (renametab', Variable new_name) 
+              | None -> ((SymTab.bind name name renametab), Variable name)
+          | TuplePat pats ->
+            let (renametab', pats') = List.fold (fun (renametab, pats) pat ->
+                                                  let (renametab', pat') = renamePat renametab pat
+                                                  (renametab', pats@[pat'])) (renametab, []) pats
+            (renametab', TuplePat pats')
+      
+      let (renametab', pat') = renamePat renametab pat
       let body' = rename renametab' body
-      Let (Variable new_name, e', tp, body', p)
-    | Let (_, _, _, _, _) -> failwith "Non-variable patterns not yet implemented."
+      Let (pat', e', tp, body', p)
 
 and renameFunArg (renametab : RenameTab) (fun_arg : FunArg<Type>) : FunArg<Type> =
   match fun_arg with

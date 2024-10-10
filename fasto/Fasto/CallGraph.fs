@@ -29,7 +29,7 @@ let rec expCalls = function
     | Constant _ -> []
     | StringLit _ -> []
     | ArrayLit (es, _, _) -> List.concat (List.map expCalls es)
-    | TupleLit (_, _, _) -> failwith "Tuple literals not yet implemented."
+    | TupleLit (es, _, _) -> List.concat (List.map expCalls es)
     | Var _ -> []
     | Plus (e1, e2, _) -> expCalls e1 @ expCalls e2
     | Minus (e1, e2, _) -> expCalls e1 @ expCalls e2
@@ -39,8 +39,7 @@ let rec expCalls = function
     | Apply (fname, (es_tps), _) ->
       let (es, _) = List.unzip es_tps
       fname :: List.concat (List.map expCalls es)
-    | Let ( Variable _, e, _, body, _) -> expCalls e @ expCalls body
-    | Let (_, _, _, _, _) -> failwith "Non-variable patterns not yet implemented."
+    | Let (_, e, _, body, _) -> expCalls e @ expCalls body
     | Index (_, e, _, _) -> expCalls e
     | TupleEntry (e, _, _, _) -> expCalls e
     | Iota (e, _) -> expCalls e
