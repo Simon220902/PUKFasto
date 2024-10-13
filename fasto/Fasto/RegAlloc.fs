@@ -456,7 +456,7 @@ let rec registerAlloc (ilist : Instruction list)
       (ilist2, List.head llist, maxreg allocs 0, spilled)
   with
     | (Not_colourable sr) ->
-//      printfn "%s spilled to %d\n" sr (4*spilled)
+        // printfn "%s spilled to %d\n" sr (4*spilled)
         spilledVars := Set.add sr (!spilledVars)
         let offset = (4*spilled)
         let ilist' = spill ilist (RS sr) offset
@@ -465,4 +465,4 @@ let rec registerAlloc (ilist : Instruction list)
                         (if Set.contains (RS sr) liveAtEnd
                          then [LW (RS sr, Rsp, offset)]
                          else [])
-        registerAlloc ilist' liveAtEnd rmin callerMax rmax (spilled + 1)
+        registerAlloc ilist' liveAtEnd rmin callerMax rmax (spilled + 1) // When spilling happens both ilist' and ilist'' work. 

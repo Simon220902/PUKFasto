@@ -66,9 +66,9 @@ fix_whitespace() {
 
 check_equal() {
     if [ -f $tests_dir/$OUTPUT ]; then
-
         EXPECTED=$(fix_whitespace "$tests_dir/$OUTPUT")
         ACTUAL=$(fix_whitespace "$TESTOUT")
+        
         if [ "$EXPECTED" = "$ACTUAL" ]; then
             rm -f $TESTOUT
         else
@@ -142,6 +142,7 @@ for FO in $tests_dir/*fo; do
         elif [ -f $tests_dir/$ERROUT ]; then
             EXPECTED=$(fix_whitespace $tests_dir/$ERROUT)
             ACTUAL=$(fix_whitespace $TESTOUT)
+
             if [ "$EXPECTED" = "$ACTUAL" ]; then
                 rm -f $TESTOUT
                 echo -e "\033[92mSuccess (compile error).\033[0m"

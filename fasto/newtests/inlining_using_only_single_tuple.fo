@@ -1,0 +1,7 @@
+fun (int, int) f (int x, int y) = (x,y)
+
+
+fun (int, int) main () =
+    let (x,y) = (1,2) in
+    let _ = f(x+1,y+2) in
+    write((x, y))

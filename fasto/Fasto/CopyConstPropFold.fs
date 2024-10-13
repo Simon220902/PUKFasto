@@ -12,8 +12,7 @@ open AbSyn
    name or a constant value. *)
 type Propagatee =
     ConstProp of Value
-  | VarProp   of string
-  | EntryProp of Propagatee * Type * int // Basically a tuple index to a VarProp //THIS MIGHT NEED TO BE EntryProp of Propagatee * 'T * int (otherwise we can propagate x.1.2.3.4... :D)
+  | VarProp   of string * ((int*Type) list) // VarProp has a list of possible tuple entries (an entry consists of an index and the type of the tuple being indexed into)
   | TupleProp of Propagatee list * Type // A tuple of any of the above propagatable types
 
 type VarTable = SymTab.SymTab<Propagatee>
@@ -28,8 +27,11 @@ let rec copyConstPropFoldExp (vtable : VarTable)
         let rec propToExp prop =
             match prop with
             | ConstProp value -> Constant (value, pos)
-            | VarProp name' -> Var (name', pos)
-            | EntryProp (prop, tp, i) -> TupleEntry((propToExp prop), tp, i, pos)
+            | VarProp (name', tuple_entries) ->
+              match tuple_entries with
+              | [] -> Var (name', pos)
+              | _ -> List.fold (fun exp (i, t_tp) -> TupleEntry(exp, t_tp, i, pos)) (Var (name', pos)) tuple_entries
+                
             | TupleProp (props, tp) -> TupleLit((List.map propToExp props), tp, pos)
         match SymTab.lookup name vtable with
         | None -> Var (name, pos)
@@ -53,11 +55,13 @@ let rec copyConstPropFoldExp (vtable : VarTable)
             let rec propExp exp : (Propagatee option) =
                 match exp with
                 | Var (n, pos) ->
-                    Some (VarProp n)
+                    Some (VarProp (n, []))
                 | Constant (v, pos) ->
                     Some (ConstProp v)
                 | TupleEntry (exp, tp, i, pos) ->
-                    Option.map (fun prop -> EntryProp (prop, tp, i)) (propExp exp)
+                    match propExp exp with
+                      | Some (VarProp (n, entries)) ->  Some (VarProp (n, (entries@[(i, tp)])))
+                      | _ -> None
                 | TupleLit (es, tp, pos) ->
                     let props_opt = List.map propExp es
                                     |> List.fold (Option.map2 (fun props prop -> props@[prop])) (Some [])

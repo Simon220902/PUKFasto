@@ -91,7 +91,7 @@ let minReg = 10      (* lowest allocatable register *)
 let maxCaller = 17   (* highest caller-saves/argument register *)
 let maxReg = 31      (* highest allocatable register *)
 
-let maxNumArgRetReg = 8    (* highest number of arguments/return values that can be stored exclusively in registers *)
+let maxNumArgRetReg = (maxCaller-minReg)+1    (* highest number of arguments/return values that can be stored exclusively in registers *)
 
 let Rhp = Rgp        (* register dedicated to heap pointer *)
 
@@ -151,76 +151,6 @@ let checkBounds  ( arr_beg : reg
                 ]
     (code, size_reg)
 
-(* dynalloc(size_reg, reg_tree, ty) generates code for allocating arrays of heap
-   memory by incrementing the Rhp register (heap pointer) by a number of words.
-   The arguments for this function are as follows:
-
-     size_reg: contains the logical array size (number of array elements)
-     place: will contain the address of new allocation (old Rhp)
-     ty: char/bool elements take 1 byte, int/array elements take 4 bytes
- *)
-
-let dynalloc (size_reg : reg,
-              place    : reg,
-              ty       : Type     )
-            : Instruction list * reg List =
-    let addr_reg_list = newRegTree "addr_reg_list" ty |> regTreeTraversal
-    let elem_sizes = getElemSizes ty
-    let offset_reg = newReg "offset" (* Register storing number of bytes to be allocated *)
-    let tmp_reg = newReg "tmp"
-    let byte_size_offset_reg = newReg "byte_size_offset"
-    let word_size_offset_reg = newReg "word_size_offset"
-
-    let elem_size_counts = List.countBy id (getElemSizes ty) |> Map.ofList
-    
-    (* Use current Rhp as allocation address. *)
-    let code1 = [ MV (place, Rhp) 
-                ; LI (offset_reg, 0) ]
-                @ match Map.tryFind ESByte elem_size_counts with
-                  | Some n -> [ ADDI (byte_size_offset_reg, size_reg, 3)
-                              ; ANDI (byte_size_offset_reg, byte_size_offset_reg, -4)
-                              ; LI   (tmp_reg, n)
-                              ; MUL  (tmp_reg, tmp_reg, byte_size_offset_reg)
-                              ; ADD  (offset_reg, offset_reg, tmp_reg) ]
-                  | None -> []
-                @ match Map.tryFind ESWord elem_size_counts with
-                  | Some n -> [ SLLI (word_size_offset_reg, size_reg, 2)
-                              ; LI   (tmp_reg, n)
-                              ; MUL  (tmp_reg, tmp_reg, word_size_offset_reg)
-                              ; ADD  (offset_reg, offset_reg, tmp_reg) ]
-                  | None -> []
-
-    (* For char/bool: Align address to 4-byte boundary by rounding up. *)
-    (*                (By adding 3 and clearing 2 LSBs *)
-    (* For int and arrays: Multiply logical size by 4, no alignment. *)
-
-    (* Make space for array size (+4). Increase Rhp. *)
-    (* Save element count in header. *)
-    let code2 =
-        [ ADDI (offset_reg, offset_reg, 4)
-        ; ADD (Rhp, Rhp, offset_reg)
-        ; SW (size_reg, place, 0) ]
-
-    let addr_offset_code = 
-      match addr_reg_list with
-        | r::_ -> [ ADDI (r, place, 4) ]
-        | [] -> [] //failwith "Arrays of the empty tuple not yet implemented."
-    let choose_offset_reg = function
-        | ESByte -> byte_size_offset_reg
-        | ESWord -> word_size_offset_reg
-        
-    let rec compileStartAddressesHelper elem_sizes addr_reg_list code =
-      match (elem_sizes, addr_reg_list) with
-        | (esz1::eszs, a1::a2::ass) ->
-          compileStartAddressesHelper (eszs) (a2::ass) (code @ [ADD (a2, a1, (choose_offset_reg esz1))])
-        | _ -> code
-
-    (code1 @ code2 @ addr_offset_code @ compileStartAddressesHelper elem_sizes addr_reg_list [], addr_reg_list)
-          
-  
-let splitRegList (cutoff : int) (reg_tree_list : reg list) : reg list * reg list = 
-    List.splitAt (min cutoff (List.length reg_tree_list)) reg_tree_list
-
 let storeRegsStack (symb_reg_list : reg list) (reg_stack_list : reg list) (real_reg_list : reg list) (address_reg : reg) : ((Instruction list)  * (Instruction list)) =
     (List.map MV (List.zip real_reg_list symb_reg_list), 
     List.mapi (fun i ret -> SW (ret, address_reg, (4*i))) reg_stack_list)
@@ -229,58 +159,38 @@ let loadRegsStack (symb_reg_list : reg List) (reg_stack_list : reg List) (real_r
     (List.map MV (List.zip symb_reg_list real_reg_list), 
     List.mapi (fun i ret -> LW (ret, address_reg, (4*i))) reg_stack_list)
 
-let moveCodeGen (sw_or_lw : bool) (cutoff : int) (reg_tree : RegTree) (address_reg : reg) : (Instruction list) * int * reg list =
+let moveCodeGen load_or_store_fun (cutoff : int) (reg_tree : RegTree) (address_reg : reg) : (Instruction list) * int * reg list =
   let reg_tree_list = regTreeTraversal reg_tree
-  let (symb_reg_list, reg_stack_list) = splitRegList cutoff reg_tree_list
   let len = List.length reg_tree_list
- 
-  let stack_offset = 4 * (len - cutoff)
+  let (symb_reg_list, reg_stack_list) = if len > cutoff then List.splitAt cutoff reg_tree_list else (reg_tree_list, [])
+  
+  let stack_offset = max (4 * (len - cutoff)) 0
   if stack_offset > 2047 then
     raise (MyError(("Number of arguments/return values in function exceeds the largest number available to be saved on stack"), (0,0)))
   
   let real_reg_list = List.mapi (fun i _ -> RN (i + minReg)) symb_reg_list
-  
-  if sw_or_lw then
-    let (move_args_code, store_args_code) = storeRegsStack symb_reg_list reg_stack_list real_reg_list address_reg
-    (move_args_code@store_args_code, stack_offset, real_reg_list)
-  else
-    let (move_args_code, load_args_code) = loadRegsStack symb_reg_list reg_stack_list real_reg_list address_reg
-    (move_args_code@load_args_code, stack_offset, real_reg_list)
-let storeMoveCode = (moveCodeGen true)
-let loadMoveCode = (moveCodeGen false)
 
-// let storeMoveCode (cutoff : int) (reg_tree : RegTree) (address_reg : reg) : (Instruction list) * int * reg list = 
-//   let reg_tree_list = regTreeTraversal reg_tree
-//   let len = List.length reg_tree_list
-//   let stack_offset = max (4 * (len - cutoff)) 0
-//   if offset <= len then
-//     let real_reg_list = List.mapi (fun i _ -> RN (i + minReg)) reg_tree_list
-//     (List.map MV (List.zip real_reg_list symb_reg_list), stack_offset, real_reg_list)
-//   else 
-//     if stack_offset > 2047 then
-//       raise (MyError(("Number of arguments/return values in function exceeds the largest number available to be saved on stack"), (0,0)))
-//     let (symb_reg_list, reg_stack_list) = List.splitAt cutoff reg_tree_list
-//     let ret_code = (List.map MV (List.zip real_reg_list symb_reg_list) @
-//                    List.mapi (fun i ret -> SW (ret, address_reg, (4*i))) reg_stack_list)
-//     (ret_code, stack_offset, real_reg_list)
+  let (move_args_code, load_or_store_args_code) = load_or_store_fun symb_reg_list reg_stack_list real_reg_list address_reg
+  (move_args_code@load_or_store_args_code, stack_offset, real_reg_list)
+
+let storeMoveCode = (moveCodeGen storeRegsStack)
+let loadMoveCode = (moveCodeGen loadRegsStack)
 
 let moveStackCode (stack_space : int) (fid : addr) (pos : Position) : Instruction list * Instruction list =
     if stack_space > 0 then ([ADDI (Rsp, Rsp, -stack_space)],[ADDI (Rsp, Rsp, stack_space)]) else ([],[])
 
-let compileArrayAddresses (addr_reg_list : reg list) (size_reg : reg) (elem_sizes : ElemSize list) (place : reg) : Instruction list =
-  let byte_size_offset_reg = newReg "byte_size_offset"
-  let word_size_offset_reg = newReg "word_size_offset"
-
+let compileOffsetRegsCode (size_reg : reg) (byte_size_offset_reg : reg) (word_size_offset_reg: reg) (elem_sizes : ElemSize list) : Instruction list = 
   let byte_offset_code = [ ADDI (byte_size_offset_reg, size_reg, 3)
                          ; ANDI (byte_size_offset_reg, byte_size_offset_reg, -4)]
   let word_offset_code = [SLLI (word_size_offset_reg, size_reg, 2) ]
-
   let offsets_code = Set.fold (fun code es ->
                                 match es with
                                   | ESByte -> code@byte_offset_code
                                   | ESWord -> code@word_offset_code
                               ) [] (Set.ofList elem_sizes)
+  offsets_code
 
+let compileArrayAddresses (addr_reg_list : reg list) (byte_size_offset_reg : reg) (word_size_offset_reg: reg) (elem_sizes : ElemSize list) (place : reg) : Instruction list =
   let addr_offset_code = 
     match addr_reg_list with
       | r::rs -> [ ADDI (r, place, 4) ]
@@ -294,7 +204,55 @@ let compileArrayAddresses (addr_reg_list : reg list) (size_reg : reg) (elem_size
       | (esz1::eszs, a1::a2::ass) ->
         compileStartAddressesHelper (eszs) (a2::ass) (code @ [ADD (a2, a1, (choose_offset_reg esz1))])
       | _ -> code
-  offsets_code @ addr_offset_code @ compileStartAddressesHelper elem_sizes addr_reg_list []
+  addr_offset_code @ compileStartAddressesHelper elem_sizes addr_reg_list []
+(* dynalloc(size_reg, reg_tree, ty) generates code for allocating arrays of heap
+   memory by incrementing the Rhp register (heap pointer) by a number of words.
+   The arguments for this function are as follows:
+
+     size_reg: contains the logical array size (number of array elements)
+     place: will contain the address of new allocation (old Rhp)
+     ty: char/bool elements take 1 byte, int/array elements take 4 bytes
+ *)
+let dynalloc (size_reg : reg,
+              place    : reg,
+              ty       : Type     )
+            : Instruction list * reg List =
+    let addr_reg_list = newRegTree "addr_reg_list" ty |> regTreeTraversal
+    let elem_sizes = getElemSizes ty
+    let offset_reg = newReg "offset" (* Register storing number of bytes to be allocated *)
+    let tmp_reg = newReg "tmp"
+    
+    let byte_size_offset_reg = newReg "byte_size_offset"
+    let word_size_offset_reg = newReg "word_size_offset"
+    let init_offset_regs_code = compileOffsetRegsCode size_reg byte_size_offset_reg word_size_offset_reg elem_sizes
+    let arr_addr_code = compileArrayAddresses addr_reg_list byte_size_offset_reg word_size_offset_reg elem_sizes place
+    let elem_size_counts = List.countBy id (getElemSizes ty) |> Map.ofList
+    
+    (* Use current Rhp as allocation address. *)
+    (* For char/bool: Align address to 4-byte boundary by rounding up. *)
+    (*                (By adding 3 and clearing 2 LSBs *)
+    (* For int and arrays: Multiply logical size by 4, no alignment. *)
+
+    (* Make space for array size (+4). Increase Rhp. *)
+    (* Save element count in header. *)
+    let allocate_code = [ MV (place, Rhp) 
+                        ; LI (offset_reg, 0) ]
+                        @ match Map.tryFind ESByte elem_size_counts with
+                          | Some n -> [ LI   (tmp_reg, n)
+                                      ; MUL  (tmp_reg, tmp_reg, byte_size_offset_reg)
+                                      ; ADD  (offset_reg, offset_reg, tmp_reg) ]
+                          | None -> []
+                        @ match Map.tryFind ESWord elem_size_counts with
+                          | Some n -> [ LI   (tmp_reg, n)
+                                      ; MUL  (tmp_reg, tmp_reg, word_size_offset_reg)
+                                      ; ADD  (offset_reg, offset_reg, tmp_reg) ]
+                          | None -> []
+                        @
+                        [ ADDI (offset_reg, offset_reg, 4)
+                        ; ADD (Rhp, Rhp, offset_reg)
+                        ; SW (size_reg, place, 0) ]
+
+    (init_offset_regs_code @ allocate_code @ arr_addr_code, addr_reg_list)
 
 let compileAddIndexToAddresses (addr_reg_list : reg list) (byte_ind_reg : reg) (elem_sizes : ElemSize list) : Instruction list =
   let word_ind_reg = newReg "word_offset_index"
@@ -307,9 +265,13 @@ let compileAddIndexToAddresses (addr_reg_list : reg list) (byte_ind_reg : reg) (
   init_code @ index_code
 
 let compileStartArrayAddresses (addr_reg_list : reg list) (size_reg : reg) (elem_sizes : ElemSize list) (place : reg) : Instruction list = 
-  compileArrayAddresses addr_reg_list size_reg elem_sizes place
+  let byte_size_offset_reg = newReg "byte_size_offset"
+  let word_size_offset_reg = newReg "word_size_offset"
+  let init_offset_regs_code = compileOffsetRegsCode size_reg byte_size_offset_reg word_size_offset_reg elem_sizes
+  init_offset_regs_code @ compileArrayAddresses addr_reg_list byte_size_offset_reg word_size_offset_reg elem_sizes place
+
 let compileIndexedArrayAddresses (addr_reg_list : reg list) (size_reg : reg) (elem_sizes : ElemSize list) (place : reg) (byte_ind_reg : reg) : Instruction list = 
-  (compileArrayAddresses addr_reg_list size_reg elem_sizes place) 
+  compileStartArrayAddresses addr_reg_list size_reg elem_sizes place
   @ compileAddIndexToAddresses addr_reg_list byte_ind_reg elem_sizes 
 
 let storeLoadAtAddressesHelper (sources : reg list) (addresses : reg list) (sizes : ElemSize list) (f : ElemSize -> reg * reg * imm -> Instruction) : Instruction list =
@@ -530,39 +492,39 @@ let rec compileExp  (e          : TypedExp)
 
     let rec genWriteCodeCompositeTypes rt tp =
       match tp with
-        | Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putintcomp", [Ra0]) ]
+        | Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
         | Char ->
-            [ LA (Ra0, "s.quote")
-            ; JAL ("p.putstring", [Ra0])
+            [ LA (Ra0, "m.quote")
+            ; JAL ("p.message", [Ra0])
             ; MV(Ra0,(unpackRegTreeSingle rt))
-            ; JAL("p.putcharcomp",[Ra0])
-            ; LA (Ra0, "s.quote")
-            ; JAL ("p.putstring", [Ra0])]
+            ; JAL("p.putchar",[Ra0])
+            ; LA (Ra0, "m.quote")
+            ; JAL ("p.message", [Ra0])]
         | Bool ->
             let tlab = newLab "wBoolF"
-            [ LA (Ra0, "s.true")
+            [ LA (Ra0, "m.true")
             ; BNE ((unpackRegTreeSingle rt), Rzero, tlab)
-            ; LA (Ra0, "s.false")
+            ; LA (Ra0, "m.false")
             ; LABEL tlab
-            ; JAL ("p.putstring", [Ra0])
+            ; JAL ("p.message", [Ra0])
             ]
         | Array Char ->
-            [ LA (Ra0, "s.citationmark")
-            ; JAL ("p.putstring", [Ra0])
+            [ LA (Ra0, "m.citationmark")
+            ; JAL ("p.message", [Ra0])
             ; MV (Ra0, (unpackRegTreeSingle rt))
             ; JAL("p.putstring", [Ra0])
-            ; LA (Ra0, "s.citationmark")
-            ; JAL ("p.putstring", [Ra0])]
+            ; LA (Ra0, "m.citationmark")
+            ; JAL ("p.message", [Ra0])]
         | Tuple tps ->
-            [ LA (Ra0, "s.lparen")
-            ; JAL ("p.putstring", [Ra0]) ]
+            [ LA (Ra0, "m.lparen")
+            ; JAL ("p.message", [Ra0]) ]
           @ List.collect (fun (i, (rt, tp)) ->
                             (genWriteCodeCompositeTypes rt tp)
-                            @ if i < (List.length tps)-1 then [ LA (Ra0, "s.commaspace") ; JAL ("p.putstring", [Ra0])]
+                            @ if i < (List.length tps)-1 then [ LA (Ra0, "m.comma_space") ; JAL ("p.message", [Ra0])]
                               else []
             ) (List.indexed (List.zip (unpackRegTreeTuple rt) tps))
-          @ [ LA (Ra0, "s.rparen")
-            ; JAL ("p.putstring", [Ra0])
+          @ [ LA (Ra0, "m.rparen")
+            ; JAL ("p.message", [Ra0])
             ]
         | Array elem_tp ->
           let src_sizes = getElemSizes elem_tp
@@ -588,8 +550,8 @@ let rec compileExp  (e          : TypedExp)
           let loop_write_code = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list src_sizes
                               @ incrementAddressesByElemSize src_addr_reg_list src_sizes
                               @ genWriteCodeCompositeTypes arg_reg_tree elem_tp
-                              @ [ LA (Ra0, "s.commaspace")
-                                ; JAL ("p.putstring", [Ra0]) ]
+                              @ [ LA (Ra0, "m.comma_space")
+                                ; JAL ("p.message", [Ra0]) ]
 
           let loop_footer_code =
                   [ ADDI (i_reg, i_reg, 1)
@@ -600,27 +562,29 @@ let rec compileExp  (e          : TypedExp)
 
           get_size_code
           @ src_start_addr_code
-          @ [ LA (Ra0, "s.lcurly")
-            ; JAL ("p.putstring", [Ra0]) ]
+          @ [ LA (Ra0, "m.lcurly")
+            ; JAL ("p.message", [Ra0]) ]
           @ init_regs_code
           @ loop_header_code
           @ loop_write_code
           @ loop_footer_code
           @ [ LABEL write_closing_bracket ]
-          @ [ LA (Ra0, "s.rcurly")
-            ; JAL ("p.putstring", [Ra0]) ]
+          @ [ LA (Ra0, "m.rcurly")
+            ; JAL ("p.message", [Ra0]) ]
 
     let genWriteCode rt tp =
        match tp with
-        | Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
-        | Char -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putchar",[Ra0]) ]
+        | Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]);  LA (Ra0, "m.space"); JAL("p.message", [Ra0])]
+        | Char -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putchar",[Ra0]); LA (Ra0, "m.space"); JAL("p.message", [Ra0])]
         | Bool ->
             let tlab = newLab "wBoolF"
-            [ LA (Ra0, "s.true")
+            [ LA (Ra0, "m.true")
             ; BNE ((unpackRegTreeSingle rt), Rzero, tlab)
-            ; LA (Ra0, "s.false")
+            ; LA (Ra0, "m.false")
             ; LABEL tlab
-            ; JAL ("p.putstring", [Ra0])
+            ; JAL ("p.message", [Ra0])
+            ; LA (Ra0, "m.space")
+            ; JAL ("p.message", [Ra0])
             ]
         | Array Char ->
             [ MV (Ra0, (unpackRegTreeSingle rt))
@@ -637,8 +601,8 @@ let rec compileExp  (e          : TypedExp)
                             | _ ->
                               genWriteCode rt tp
                               @  (if i < (List.length tps)-1 then
-                                    [ LA (Ra0, "s.space")
-                                    ; JAL ("p.putstring", [Ra0])]
+                                    [ LA (Ra0, "m.space")
+                                    ; JAL ("p.message", [Ra0])]
                                   else [])
                        ) (List.zip (unpackRegTreeTuple reg_tree) tps)
           |> List.concat
@@ -1223,9 +1187,7 @@ and compileFun (fundec : TypedFunDec) : Prog =
 
 (* compile program *)
 let compile (funs : TypedProg) : Instruction list =
-  stringTable := [("s.true","true "); ("s.false","false "); ("s.lparen","("); ("s.rparen",")"); ("s.lcurly","{"); ("s.rcurly","}"); ("s.commaspace",", "); ("s.citationmark", "\""); ("s.quote", "'"); ("s.space", " ")]
   let funsCode = List.concat (List.map compileFun funs)
-  let stringdata = List.map buildString (!stringTable)
   let main_prog =
       [TEXT "0x00400000"]
       (* initialize heap pointer *)
@@ -1247,14 +1209,11 @@ let compile (funs : TypedProg) : Instruction list =
        JR (Rra, [Rrv])]
       (* built-in read and write procedures *)
     @ [COMMENT "Internal procedures (for syscalls, etc.)"]
-    @ [LABEL "p.putint";
-       LI (Rsn, sysPrintInt);
-       ECALL;              (* int to print is already in a0 *)
+    @ [LABEL "p.message";
        LI (Rsn, sysPrintString);
-       LA (Ra0,"m.space");
-       ECALL;              (* follow with a space *)
-       JR (Rra,[])]
-    @ [LABEL "p.putintcomp";
+       ECALL;
+       JR (Rra, [Rrv])]
+    @ [LABEL "p.putint";
        LI (Rsn, sysPrintInt);
        ECALL;              (* int to print is already in a0 *)
        JR (Rra,[])]
@@ -1263,14 +1222,6 @@ let compile (funs : TypedProg) : Instruction list =
        ECALL;
        JR (Rra,[Rrv])]
     @ [LABEL "p.putchar";
-       LI (Rsn, sysPrintChar);
-       ECALL;              (* char to print is already in a0 *)
-       LI (Rsn, sysPrintString);
-       LA (Ra0, "m.space"); (* follow with a space *)
-       ECALL;
-       JR (Rra,[])
-      ]
-    @ [LABEL "p.putcharcomp";
        LI (Rsn, sysPrintChar);
        ECALL;              (* char to print is already in a0 *)
        JR (Rra,[])
@@ -1328,7 +1279,25 @@ let compile (funs : TypedProg) : Instruction list =
         LABEL "m.nl";
         ASCIIZ "\n";
         LABEL "m.space";
-        ASCIIZ " "]
+        ASCIIZ " "; 
+        LABEL "m.lparen";
+        ASCIIZ "(";
+        LABEL "m.rparen";
+        ASCIIZ ")";
+        LABEL "m.lcurly";
+        ASCIIZ "{";
+        LABEL "m.rcurly";
+        ASCIIZ "}";
+        LABEL "m.comma_space";
+        ASCIIZ ", ";
+        LABEL "m.citationmark";
+        ASCIIZ "\"";
+        LABEL "m.quote";
+        ASCIIZ "'";
+        LABEL "m.true";
+        ASCIIZ "true";
+        LABEL "m.false";
+        ASCIIZ "false"]
     @
        [COMMENT "Message strings for specific errors";
         LABEL "m.BadSize";
@@ -1338,9 +1307,6 @@ let compile (funs : TypedProg) : Instruction list =
         LABEL "m.DivZero";
         ASCIIZ "division by zero"
        ]
-    @ (* Collected string literals from Fasto program *)
-       (COMMENT "String literals (including lengths) from program" ::
-        List.concat stringdata)
       (* Heap (to allocate arrays in, word-aligned) *)
       (* Note: no overflow checks... *)
     @ [ALIGN 2;

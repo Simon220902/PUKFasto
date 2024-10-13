@@ -139,8 +139,7 @@ type Exp<'T> =
   | If    of Exp<'T> * Exp<'T> * Exp<'T> * Position
   | Apply of string * (Exp<'T> * 'T) list * Position // 'T list is the types of the arguments.
   | Let of Pat * Exp<'T> * 'T * Exp<'T> * Position // First 'T is the type of the expression being bound.
-  // | Index of string * Exp<'T> * 'T * Position
-  | Index of Exp<'T> * Exp<'T> * 'T * Position
+  | Index of Exp<'T> * Exp<'T> * 'T * Position // First Exp<'T> is the expression for the array and the second is the expression for the index.
   | TupleEntry of Exp<'T> * 'T * int * Position // 'T is the type of the tuple 
 
   (* dirty I/O *)
@@ -268,13 +267,10 @@ let rec ppExp d = function
                                     indent (d+2) + "else " + ppExp (d+2) e3 + "\n" +
                                     indent d)
   | Apply (id, args_tps, _)         -> (id + "(" +
-                                    (String.concat ", " (List.map (ppExp d) (match List.unzip args_tps with (args, _) -> args))) + ")")
+                                    (String.concat ", " (List.map (ppExp d) (List.map fst args_tps))) + ")")
   | Let (pat, e1, _, e2, _) -> ("\n" + indent (d+1) + "let " + (ppPat d pat) + " = " +
                                     ppExp (d+2) e1 + " in" + newLine e2 +
                                     indent (d+1) + ppExp d e2)
-  // | Let (Dec(id, e1, _), e2, _) -> ("\n" + indent (d+1) + "let " + id + " = " +
-  //                                   ppExp (d+2) e1 + " in" + newLine e2 +
-  //                                   indent (d+1) + ppExp d e2)
   | Index (a_e, i_e, t, _)         -> ppExp d a_e + "[" + ppExp d i_e + "]"
   | TupleEntry (e, _, i, _)        -> (ppExp d e) + "." + (sprintf "%i" i)
   | Iota (e, _)                 -> "iota(" + ppExp d e + ")"
@@ -289,7 +285,7 @@ let rec ppExp d = function
                                     ", " + ppExp d arr + ")")
   | Read (t, _)                 -> "read(" + ppType t + ")"
   | Write (es_tps, _)             ->
-    "write(" + (String.concat ", " (List.map (ppExp d) (match List.unzip es_tps with (es, _) -> es))) + ")"
+    "write(" + (String.concat ", " (List.map (ppExp d) (List.map fst es_tps))) + ")"
 
 and ppFunArg d = function
   | FunName s                     -> s
