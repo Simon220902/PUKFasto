@@ -65,17 +65,33 @@ let fromCString (s : string) : string =
 (* position: (line, column) *)
 type Position = int * int
 
-type Type =
-    Int
-  | Bool
+type BaseType =
+  | Int
   | Char
+  | Bool
+
+type AbsType =
+  | AbsBase of BaseType
+  | AbsTuple of AbsType list
+  | AbsArray of AbsType
+  | TypeVar of char
+
+type Type =
+  | Base of BaseType
   | Array of Type
-  // | TypeVar of char // Maybe a properly typed and then a type (with type variables)
   | Tuple of Type list
-//   | Sum of string * (TypeTag list) // TypeTag list has all the different alternatives.
-// and TypeTag =
-//   | TypeTag of string * Type
-//   | Tag of string
+
+// type Type =
+//     Int
+//   | Bool
+//   | Char
+//   | Array of Type
+//   // | TypeVar of char // Maybe a properly typed and then a type (with type variables)
+//   | Tuple of Type list
+// //   | Sum of string * (TypeTag list) // TypeTag list has all the different alternatives.
+// // and TypeTag =
+// //   | TypeTag of string * Type
+// //   | Tag of string
 
 type Value =
     IntVal   of int
@@ -105,58 +121,68 @@ let extractNamesFromPattern (pat : Pat) : string list =
 
 (* Indentifies value types (for type checking) *)
 let rec valueType = function
-  | (IntVal _)         -> Int
-  | (BoolVal _)        -> Bool
-  | (CharVal _)        -> Char
+  | (IntVal _)         -> Base Int
+  | (BoolVal _)        -> Base Bool
+  | (CharVal _)        -> Base Char
   | (ArrayVal (_,tp))  -> Array tp
   | (TupleVal vals)    -> Tuple (List.map valueType vals)
 
-(* pretty printing types *)
-let rec ppType = function
+
+let ppBaseType = function
   | Int      -> "int"
   | Char     -> "char"
   | Bool     -> "bool"
+
+(* pretty printing types *)
+let rec ppType = function
+  | Base btp      -> ppBaseType btp
   | Array tp -> "[" + ppType tp + "]"
   | Tuple tps -> "(" + String.concat ", " (List.map ppType tps) + ")"
   // | TypeVar c -> $"'{c}"
   // | _ -> failwith "New types are not implemented yet"
 
-(* Parameter declaration *)
-type Param =
-  // Param of string * Type
-  Param of Pat * Type
+let rec ppAbsType = function
+  | AbsBase btp -> ppBaseType btp
+  | AbsArray tp -> "[" + ppAbsType tp + "]"
+  | AbsTuple tps -> "(" + String.concat ", " (List.map ppAbsType tps) + ")"
+  | TypeVar c -> sprintf "'%c" c
 
-type Exp<'T> =
+(* Parameter declaration *)
+type Param<'U> =
+  Param of Pat * 'U
+
+type Exp<'T, 'U> =
     Constant  of Value * Position
   | StringLit of string * Position
-  | ArrayLit  of Exp<'T> list * 'T * Position
-  | TupleLit  of Exp<'T> list * 'T * Position
+  | ArrayLit  of Exp<'T, 'U> list * 'T * Position
+  | TupleLit  of Exp<'T, 'U> list * 'T * Position
   | Var   of string * Position
-  | Plus  of Exp<'T> * Exp<'T> * Position
-  | Minus of Exp<'T> * Exp<'T> * Position
-  | Equal of Exp<'T> * Exp<'T> * 'T * Position
-  | Less  of Exp<'T> * Exp<'T> * Position
-  | If    of Exp<'T> * Exp<'T> * Exp<'T> * Position
-  | Apply of string * (Exp<'T> * 'T) list * Position // 'T list is the types of the arguments.
-  | Let of Pat * Exp<'T> * 'T * Exp<'T> * Position // First 'T is the type of the expression being bound.
-  | Index of Exp<'T> * Exp<'T> * 'T * Position // First Exp<'T> is the expression for the array and the second is the expression for the index.
-  | TupleEntry of Exp<'T> * 'T * int * Position // 'T is the type of the tuple 
+  | Plus  of Exp<'T, 'U> * Exp<'T, 'U> * Position
+  | Minus of Exp<'T, 'U> * Exp<'T, 'U> * Position
+  | Equal of Exp<'T, 'U> * Exp<'T, 'U> * 'T * Position
+  | Less  of Exp<'T, 'U> * Exp<'T, 'U> * Position
+  | If    of Exp<'T, 'U> * Exp<'T, 'U> * Exp<'T, 'U> * Position
+  | Apply of string * 'U list * (Exp<'T, 'U> * 'T) list * Position
+  | Let of Pat * Exp<'T, 'U> * 'T * Exp<'T, 'U> * Position // First 'T is the type of the expression being bound.
+  | Index of Exp<'T, 'U> * Exp<'T, 'U> * 'T * Position // First Exp<'T, 'U> is the expression for the array and the second is the expression for the index.
+  | TupleEntry of Exp<'T, 'U> * 'T * int * Position // 'T is the type of the tuple 
 
   (* dirty I/O *)
-  | Read  of Type * Position
-  | Write of ((Exp<'T> * 'T) list) * Position
+  // | Read  of Type * Position
+  | Read  of BaseType * Position
+  | Write of ((Exp<'T, 'U> * 'T) list) * Position
 
   (* Project implementations *)
-  | Times  of Exp<'T> * Exp<'T> * Position
-  | Divide of Exp<'T> * Exp<'T> * Position
-  | Negate of Exp<'T> * Position
-  | And of Exp<'T> * Exp<'T> * Position
-  | Or  of Exp<'T> * Exp<'T> * Position
-  | Not of Exp<'T> * Position
+  | Times  of Exp<'T, 'U> * Exp<'T, 'U> * Position
+  | Divide of Exp<'T, 'U> * Exp<'T, 'U> * Position
+  | Negate of Exp<'T, 'U> * Position
+  | And of Exp<'T, 'U> * Exp<'T, 'U> * Position
+  | Or  of Exp<'T, 'U> * Exp<'T, 'U> * Position
+  | Not of Exp<'T, 'U> * Position
 
   (* Array constructors/combinators implementations *)
-  | Length of Exp<'T> * 'T * Position
-  | Iota   of Exp<'T> * Position
+  | Length of Exp<'T, 'U> * 'T * Position
+  | Iota   of Exp<'T, 'U> * Position
 
   (* map (f, array)
       the first 'T corresponds to the mapped array element type,
@@ -164,54 +190,53 @@ type Exp<'T> =
       the second 'T corresponds to the result-array element type,
        which is the same as the f's result type.
   *)
-  | Map    of  FunArg<'T> * Exp<'T> * 'T * 'T * Position
+  | Map    of  FunArg<'T, 'U> * Exp<'T, 'U> * 'T * 'T * Position
 
   (* reduce (f, acc, array)
       the 'T argument corresponds to the array element type,
       which is the same as the f's result type.
   *)
-  | Reduce of FunArg<'T> * Exp<'T> * Exp<'T> * 'T * Position
+  | Reduce of FunArg<'T, 'U> * Exp<'T, 'U> * Exp<'T, 'U> * 'T * Position
 
   (* replicate(n, a); the 'T argument is the type of the
      the second expression (i.e., a's type)
   *)
-  | Replicate of Exp<'T> * Exp<'T> * 'T * Position
+  | Replicate of Exp<'T, 'U> * Exp<'T, 'U> * 'T * Position
 
   (* filter (p, array)
       p is a predicate, i.e., a function of type alpha -> bool
       the 'T argument corresponds to the array element type,
        which is the same as the f's input type (alpha);
   *)
-  | Filter of FunArg<'T> * Exp<'T> * 'T * Position
+  | Filter of FunArg<'T, 'U> * Exp<'T, 'U> * 'T * Position
 
   (* scan (f, acc, array); the 'T argument is as in reduce's case *)
-  | Scan   of FunArg<'T> * Exp<'T> * Exp<'T> * 'T * Position
+  | Scan   of FunArg<'T, 'U> * Exp<'T, 'U> * Exp<'T, 'U> * 'T * Position
 
-and Dec<'T> =
-    Dec of string * Exp<'T> * Position
-
-and FunArg<'T> =
-    FunName of string
-  | Lambda of Type * Param list * Exp<'T> * Position
+and FunArg<'T, 'U> =
+    FunName of string * 'U list
+  | Lambda of 'U * Param<'U> list * Exp<'T, 'U> * Position
 
 (* A function declaration is a tuple of:
 (i) function name,
-(ii) return type,
-(iii) formal arguments names & types,
-(iv) function's body,
-(v) Position. *)
-type FunDec<'T> =
-  FunDec of string * Type * Param list * Exp<'T> * Position
+(ii) list of type variables used,
+(iii) return type,
+(iv) formal arguments names & types,
+(v) function's body,
+(vi) Position. *)
+type FunDec<'T, 'U> =
+  FunDec of string * char list * 'U * Param<'U> list * Exp<'T, 'U> * Position
 
 
 (* Functions for extracting function properties *)
-let getFunName (FunDec(fid, _, _, _, _)) = fid
-let getFunRTP  (FunDec(_, rtp, _, _, _)) = rtp
-let getFunArgs (FunDec(_, _, arg, _, _)) = arg
-let getFunBody (FunDec(_, _, _, bdy, _)) = bdy
-let getFunPos  (FunDec(_, _, _, _, pos)) = pos
+let getFunName (FunDec(fid, _, _, _, _, _)) = fid
+let getFunTVars (FunDec(_, tvs, _, _, _, _)) = tvs
+let getFunRTP  (FunDec(_, _, rtp, _, _, _)) = rtp
+let getFunArgs (FunDec(_, _, _, arg, _, _)) = arg
+let getFunBody (FunDec(_, _, _, _, bdy, _)) = bdy
+let getFunPos  (FunDec(_, _, _, _, _, pos)) = pos
 
-type Prog<'T> = FunDec<'T> list
+type Prog<'T, 'U> = FunDec<'T, 'U> list
 
 (****************************************************)
 (********** Pretty-Printing Functionality ***********)
@@ -223,17 +248,16 @@ let rec indent = function
 
 let rec ppPat d = function
   | Wildcard      -> "_"
-  // | ConstantPat v -> ppVal d v
   | Variable id   -> id
   | TuplePat pats -> "(" + (String.concat ", " (List.map (ppPat d) pats )) + ")"
 
-let ppParam = function
-  | Param(pat, tp) -> ppType tp + " " + (ppPat 0 pat)
+let ppParam = function | _-> "| ppParam not yet implemented for new types |"
+//   | Param(pat, tp) -> ppType tp + " " + (ppPat 0 pat)
 
-let rec ppParams = function
-  | [] -> ""
-  | [bd] -> ppParam bd
-  | bd::l -> ppParam bd + ", " + ppParams l
+let rec ppParams = function | _-> "| ppParams not yet implemented for new types |"
+  // | [] -> ""
+  // | [bd] -> ppParam bd
+  // | bd::l -> ppParam bd + ", " + ppParams l
 
 let rec ppVal d = function
   | IntVal n           -> sprintf "%i" n
@@ -246,60 +270,67 @@ let newLine exp = match exp with
                      | Let _ -> ""
                      | _     -> "\n"
 
-let rec ppExp d = function
-  | Constant(v, _)              -> ppVal d v
-  | StringLit(s,_)              -> "\"" + toCString s + "\""
-  | ArrayLit(es, t, _)          -> "{ " + (String.concat ", " (List.map (ppExp d) es)) + " }"
-  | TupleLit (es, _, _)            -> "( " + (String.concat ", " (List.map (ppExp d) es)) + " )"
-  | Var (id, _)                 -> id
-  | Plus (e1, e2, _)            -> "(" + ppExp d e1 + " + "  + ppExp d e2 + ")"
-  | Minus (e1, e2, _)           -> "(" + ppExp d e1 + " - "  + ppExp d e2 + ")"
-  | Times (e1, e2, _)           -> "(" + ppExp d e1 + " * "  + ppExp d e2 + ")"
-  | Divide (e1, e2, _)          -> "(" + ppExp d e1 + " / "  + ppExp d e2 + ")"
-  | And (e1, e2, _)             -> "(" + ppExp d e1 + " && " + ppExp d e2 + ")"
-  | Or (e1, e2, _)              -> "(" + ppExp d e1 + " || " + ppExp d e2 + ")"
-  | Not (e, _)                  -> "not("+ppExp d e + ")"
-  | Negate (e, _)               -> "~(" + ppExp d e + ")"
-  | Equal (e1, e2, _, _)           -> "(" + ppExp d e1 + " == " + ppExp d e2 + ")"
-  | Less (e1, e2, _)            -> "(" + ppExp d e1 + " < " + ppExp d e2 + ")"
-  | If (e1, e2, e3, _)          -> ("if (" + ppExp d e1 + ")\n" +
-                                    indent (d+2) + "then " + ppExp (d+2) e2 + "\n" +
-                                    indent (d+2) + "else " + ppExp (d+2) e3 + "\n" +
-                                    indent d)
-  | Apply (id, args_tps, _)         -> (id + "(" +
-                                    (String.concat ", " (List.map (ppExp d) (List.map fst args_tps))) + ")")
-  | Let (pat, e1, _, e2, _) -> ("\n" + indent (d+1) + "let " + (ppPat d pat) + " = " +
-                                    ppExp (d+2) e1 + " in" + newLine e2 +
-                                    indent (d+1) + ppExp d e2)
-  | Index (a_e, i_e, t, _)         -> ppExp d a_e + "[" + ppExp d i_e + "]"
-  | TupleEntry (e, _, i, _)        -> (ppExp d e) + "." + (sprintf "%i" i)
-  | Iota (e, _)                 -> "iota(" + ppExp d e + ")"
-  | Length (e, _, _)            -> "length(" + ppExp d e + ")"
-  | Replicate (e, el, t, pos)   -> "replicate(" + ppExp d e + ", " + ppExp d el + ")"
-  | Map (f, e, _, _, _)         -> "map(" + ppFunArg d f + ", " + ppExp d e + ")"
-  | Filter (f, arr, _, _)     -> ("filter(" + ppFunArg d f + ", " + ppExp d arr + ")")
-  | Reduce (f, el, lst, _, _)   ->
-      "reduce(" + ppFunArg d f + ", " + ppExp d el + ", " + ppExp d lst + ")"
-  | Scan (f, acc, arr, _, pos)  -> ("scan(" + ppFunArg d f +
-                                    ", " + ppExp d acc +
-                                    ", " + ppExp d arr + ")")
-  | Read (t, _)                 -> "read(" + ppType t + ")"
-  | Write (es_tps, _)             ->
-    "write(" + (String.concat ", " (List.map (ppExp d) (List.map fst es_tps))) + ")"
+let rec ppExp d = function 
+  | _ -> " | PPEXP NOT YET IMPLEMENTED FOR THE NEW TYPES | "
+  // | Constant(v, _)              -> ppVal d v
+  // | StringLit(s,_)              -> "\"" + toCString s + "\""
+  // | ArrayLit(es, t, _)          -> "{ " + (String.concat ", " (List.map (ppExp d) es)) + " }"
+  // | TupleLit (es, _, _)            -> "( " + (String.concat ", " (List.map (ppExp d) es)) + " )"
+  // | Var (id, _)                 -> id
+  // | Plus (e1, e2, _)            -> "(" + ppExp d e1 + " + "  + ppExp d e2 + ")"
+  // | Minus (e1, e2, _)           -> "(" + ppExp d e1 + " - "  + ppExp d e2 + ")"
+  // | Times (e1, e2, _)           -> "(" + ppExp d e1 + " * "  + ppExp d e2 + ")"
+  // | Divide (e1, e2, _)          -> "(" + ppExp d e1 + " / "  + ppExp d e2 + ")"
+  // | And (e1, e2, _)             -> "(" + ppExp d e1 + " && " + ppExp d e2 + ")"
+  // | Or (e1, e2, _)              -> "(" + ppExp d e1 + " || " + ppExp d e2 + ")"
+  // | Not (e, _)                  -> "not("+ppExp d e + ")"
+  // | Negate (e, _)               -> "~(" + ppExp d e + ")"
+  // | Equal (e1, e2, _, _)           -> "(" + ppExp d e1 + " == " + ppExp d e2 + ")"
+  // | Less (e1, e2, _)            -> "(" + ppExp d e1 + " < " + ppExp d e2 + ")"
+  // | If (e1, e2, e3, _)          -> ("if (" + ppExp d e1 + ")\n" +
+  //                                   indent (d+2) + "then " + ppExp (d+2) e2 + "\n" +
+  //                                   indent (d+2) + "else " + ppExp (d+2) e3 + "\n" +
+  //                                   indent d)
+  // | Apply (id, var_tps, args_tps, _) -> (id + "(" +
+  //                                   match var_tps with
+  //                                   | [] -> ""
+  //                                   | _  -> "<<" + (String.concat ", " (List.map ppU tps)) + ">>"
+  //                                   + (String.concat ", " (List.map (ppExp d) (List.map fst args_tps))) + ")")
+  // | Let (pat, e1, _, e2, _) -> ("\n" + indent (d+1) + "let " + (ppPat d pat) + " = " +
+  //                                   ppExp (d+2) e1 + " in" + newLine e2 +
+  //                                   indent (d+1) + ppExp d e2)
+  // | Index (a_e, i_e, t, _)         -> ppExp d a_e + "[" + ppExp d i_e + "]"
+  // | TupleEntry (e, _, i, _)        -> (ppExp d e) + "." + (sprintf "%i" i)
+  // | Iota (e, _)                 -> "iota(" + ppExp d e + ")"
+  // | Length (e, _, _)            -> "length(" + ppExp d e + ")"
+  // | Replicate (e, el, t, pos)   -> "replicate(" + ppExp d e + ", " + ppExp d el + ")"
+  // | Map (f, e, _, _, _)         -> "map(" + ppFunArg d f + ", " + ppExp d e + ")"
+  // | Filter (f, arr, _, _)     -> ("filter(" + ppFunArg d f + ", " + ppExp d arr + ")")
+  // | Reduce (f, el, lst, _, _)   ->
+  //     "reduce(" + ppFunArg d f + ", " + ppExp d el + ", " + ppExp d lst + ")"
+  // | Scan (f, acc, arr, _, pos)  -> ("scan(" + ppFunArg d f +
+  //                                   ", " + ppExp d acc +
+  //                                   ", " + ppExp d arr + ")")
+  // | Read (t, _)                 -> "read(" + ppBaseType t + ")"
+  // | Write (es_tps, _)             ->
+  //   "write(" + (String.concat ", " (List.map (ppExp d) (List.map fst es_tps))) + ")"
 
 and ppFunArg d = function
-  | FunName s                     -> s
-  | Lambda (rtp, args, body, _)   -> ("fn " + ppType rtp + " (" +
-                                      ppParams args + ") => " + ppExp (d+2) body)
+  | _ -> " | PPFUNARG NOT YET IMPLEMENTED FOR NEW TYPES | "
+  // | FunName s                     -> s
+  // | Lambda (rtp, args, body, _)   -> ("fn " + ppType rtp + " (" +
+  //                                     ppParams args + ") => " + ppExp (d+2) body)
 
 (* pretty prints a function declaration *)
 let ppFun d = function
-  | FunDec(id, rtp, args, body, _) -> ( "fun " + ppType rtp + " " + id +
-                                        "(" + ppParams args + ") =" +
-                                        indent (d+1) + ppExp(d+1) body )
+  | _ -> " | PPFUN NOT YET IMPLEMENTED FOR NEW TYPES | "
+  // | FunDec(id, rtp, args, body, _) -> ( "fun " + ppType rtp + " " + id +
+  //                                       "(" + ppParams args + ") =" +
+  //                                       indent (d+1) + ppExp(d+1) body )
+
 
 (* Pretty pringint a program *)
-let ppProg (p : Prog<'T>) = (String.concat "\n\n" (List.map (ppFun 0) p)) + "\n"
+let ppProg (p : Prog<'T, 'U>) = (String.concat "\n\n" (List.map (ppFun 0) p)) + "\n"
 
 let expPos = function
   | Constant (_, p) -> p
@@ -311,7 +342,7 @@ let expPos = function
   | Equal (_, _, _, p) -> p
   | Less (_, _, p) -> p
   | If (_, _, _, p) -> p
-  | Apply (_, _, p) -> p
+  | Apply (_, _, _, p) -> p
   | Let (_, _, _, _, p) -> p
   | Index (_, _, _, p) -> p
   | TupleEntry (_, _, _, p) -> p
@@ -334,17 +365,18 @@ let expPos = function
 
 
 
-type UntypedExp = Exp<unit>
-type TypedExp = Exp<Type>
+type UntypedExp = Exp<unit, AbsType>
+type TypedExp = Exp<AbsType, AbsType>
+type MonomorphizedExp = Exp<Type, Type>
 
-type UntypedDec = Dec<unit>
-type TypedDec = Dec<Type>
+type UntypedFunDec = FunDec<unit, AbsType>
+type TypedFunDec = FunDec<AbsType, AbsType>
+type MonomorphizedFunDec = FunDec<Type, Type>
 
-type UntypedFunDec = FunDec<unit>
-type TypedFunDec = FunDec<Type>
+type UntypedFunArg = FunArg<unit, AbsType>
+type TypedFunArg = FunArg<AbsType, AbsType>
+type MonomorphizedFunArg = FunArg<Type, Type>
 
-type UntypedFunArg = FunArg<unit>
-type TypedFunArg = FunArg<Type>
-
-type UntypedProg = Prog<unit>
-type TypedProg = Prog<Type>
+type UntypedProg = Prog<unit, AbsType>
+type TypedProg = Prog<AbsType, AbsType>
+type MonomorphizedProg = Prog<Type, Type>

@@ -22,6 +22,7 @@
     <Compile Include="Lexer.fs" />
     <Compile Include="Interpreter.fs" />
     <Compile Include="TypeChecker.fs" />
+    <Compile Include="Monomorphization.fs" />
     <Compile Include="CallGraph.fs" />
     <Compile Include="Inlining.fs" />
     <Compile Include="DeadFunctionRemoval.fs" />

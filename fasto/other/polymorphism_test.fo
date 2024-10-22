@@ -1,0 +1,61 @@
+fun ['a] append<<'a>>(['a] x, ['a] y) =
+  let res = map(fn 'a (int i) =>
+            if i < length(x) then
+                x[i]
+            else y[i-length(x)], iota(length(x)+length(y)))
+  in res
+
+fun ['b] appendthree<<'b>>(['b] a1, ['b] a2, ['b] a3) =
+    let a1a2 = append<<'b>>(a1, a2) in
+    append<<'b>>(a1a2, a3)
+
+fun [int] main() =
+    let a1 = {1,2,3} in
+    let a2 = {4,5,6} in
+    let a3 = {7,8,9} in
+    write(appendthree<<int>>(a1,a2,a3))
+
+
+// Parser : Tokens -> Prog<unit, AbsType> 
+// TypeChecker : Prog<unit, AbsType> -> Prog<AbsType, AbsType>
+// Monomorphization : Prog<AbsType, AbsType> -> Prog<Type, Type>
+
+// type BaseType =
+//   | Int
+//   | Char
+//   | Bool
+
+// ('a, (int, char)) -> AbsTuple [TypeVar 'a'; AbsBase (Tuple [Int; Char])]
+
+// type AbsType =
+//   | AbsBase of BaseType
+//   | AbsTuple of AbsType list
+//   | AbsArray of AbsType
+//   | TypeVar of char
+
+// type Type =
+//   | Base of BaseType
+//   | Array of Type
+//   | Tuple of Type list
+  
+// fun 'a a('a x) =
+//    //index : int -> ['b] -> 'b
+//    x[0]
+//    Åh nej, x[0] (expression) forventer et array af noget? og du siger at det bare kan være alt mulig ('a)
+
+
+// fun ['a] append<<'a>>()
+// append<<int>>(...)
+// append<<char>>(...)
+// After Monomorphization:
+// fun [int] append_int<<>>(...) 
+// fun [char] append_char<<>>(...) = AbsFunDec ("append_char", [], )
+
+// What is now 'T, can be unit (Parsing), AbsType (TypeChecking) or Type (Monomorphization)
+// We introduce new type variable 'U, which replaces the previous occurences of Type in Exp.
+// This can now be, AbsType (Parsing), AbsType (TypeChecking) or Type (Monomporhisation)
+// FunDec of string * Type * Param list * Exp<'T> * Position
+// -> AbsFunDec of string * TypeVar lis * Param<'NonUnitType> list * Exp<'NonUnitType> * Position (with list of type vars)
+// Apply -> AbsApply
+
+// For lambdas: We don't think we need to allow lambdas to introduce new type variables.

@@ -51,7 +51,7 @@ let anytrue = List.exists (fun x -> x)
         traversal by recursively calling `removeDeadBindingsInExp` on subexpressions
         and joining the results.
 *)
-let rec removeDeadBindingsInExp (e : TypedExp) : (bool * DBRtab * TypedExp) =
+let rec removeDeadBindingsInExp (e : MonomorphizedExp) : (bool * DBRtab * MonomorphizedExp) =
     match e with
         | Constant  (x, pos) -> (false, SymTab.empty(),  Constant (x, pos))
         | StringLit (x, pos) -> (false, SymTab.empty(), StringLit (x, pos))
@@ -105,7 +105,7 @@ let rec removeDeadBindingsInExp (e : TypedExp) : (bool * DBRtab * TypedExp) =
             (ios1 || ios2 || ios3,
              SymTab.combine (SymTab.combine uses1 uses2) uses3,
              If (e1', e2', e3', pos))
-        | Apply (fname, args_tps, pos) ->
+        | Apply (fname, [], args_tps, pos) ->
             let (args, tps) = List.unzip args_tps
             let (ios, uses, args') = unzip3 (List.map removeDeadBindingsInExp args)
             (* Since we don't currently analyze the body of the called function,
@@ -117,8 +117,8 @@ let rec removeDeadBindingsInExp (e : TypedExp) : (bool * DBRtab * TypedExp) =
                not cause us to miss many optimization opportunities.) *)
             (anytrue ios || not (List.contains fname ["ord"; "chr"]),
              List.fold SymTab.combine (SymTab.empty()) uses,
-             Apply (fname, (List.zip args' tps), pos))
-        
+             Apply (fname, [], (List.zip args' tps), pos))
+        | Apply _ -> failwith "Apply for functions with type vars is not yet implemented."
         | Index (a_e, i_e, t, pos) ->
           let (a_e_has_io, a_e_uses, a_e') = removeDeadBindingsInExp a_e
           let (i_e_has_io, i_e_uses, i_e') = removeDeadBindingsInExp i_e
@@ -237,9 +237,10 @@ let rec removeDeadBindingsInExp (e : TypedExp) : (bool * DBRtab * TypedExp) =
             let uses = List.fold SymTab.combine (SymTab.empty()) uses_lst
             (true, uses, Write ((List.zip es' tps), pos))
 
-and removeDeadBindingsInFunArg (farg : TypedFunArg) =
+and removeDeadBindingsInFunArg (farg : MonomorphizedFunArg) =
     match farg with
-        | FunName fname -> (false, SymTab.empty(), FunName fname)
+        | FunName (fname, []) -> (false, SymTab.empty(), FunName (fname, []))
+        | FunName _ -> failwith "FunArgs for functions with type vars is not yet implemented."
         | Lambda (rettype, paramls, body, pos) ->
             let (io, uses, body') = removeDeadBindingsInExp body
             let rec symTabRemover acc pat =
@@ -255,10 +256,12 @@ and removeDeadBindingsInFunArg (farg : TypedFunArg) =
              uses',
              Lambda (rettype, paramls, body', pos))
 
-let removeDeadBindingsInFunDec (FunDec (fname, rettype, paramls, body, pos)) =
+let removeDeadBindingsInFunDec (fndec : MonomorphizedFunDec) =
+    let (FunDec (fname, tp_vars, rettype, paramls, body, pos)) = fndec
+    if tp_vars <> [] then failwith "FunDec with type vars not yet implemented."
     let (_, _, body') = removeDeadBindingsInExp body
-    FunDec (fname, rettype, paramls, body', pos)
+    FunDec (fname, tp_vars, rettype, paramls, body', pos)
 
 (* Entrypoint: remove dead bindings from the whole program *)
-let removeDeadBindings (prog : TypedProg) =
+let removeDeadBindings (prog : MonomorphizedProg) =
     List.map removeDeadBindingsInFunDec prog

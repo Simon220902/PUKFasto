@@ -6,7 +6,7 @@ module CodeGen
     compile : TypedProg -> Instruction list
 
     (* for debugging *)
-    compileExp : TypedExp
+    compileExp : MonomorphizedExp
               -> SymTab<reg>
               -> reg
               -> Instruction list
@@ -19,7 +19,7 @@ exception MyError of string * Position
 
 type RegTree = TupleReg of (RegTree list) | Place of reg
 
-type FunTable = SymTab.SymTab<TypedFunDec>
+type FunTable = SymTab.SymTab<MonomorphizedFunDec>
 type VarTable = SymTab.SymTab<RegTree>
 
 
@@ -39,7 +39,7 @@ let newReg reg_name = RS (newName ("_" + reg_name))
 
 let rec newRegTree (name : string) (tp : Type) : RegTree =
   match tp with
-    | Int | Bool | Char | Array _ ->
+    | Base Int | Base Bool | Base Char | Array _ ->
       Place (newReg name)
     | Tuple tps ->
       TupleReg (List.map (newRegTree name) tps)
@@ -109,9 +109,9 @@ type ElemSize = ESByte | ESWord
 
 let getElemSize (tp : Type) : ElemSize =
     match tp with
-      | Char  -> ESByte
-      | Bool  -> ESByte
-      | _     -> ESWord
+      | Base Char  -> ESByte
+      | Base Bool  -> ESByte
+      | _          -> ESWord
 
 let rec getElemSizes (tp : Type) : ElemSize list =
   match tp with
@@ -312,7 +312,7 @@ let applyRegs  ( fid  : addr
     @ stack_move_back_code
 
 (* Compile 'e' under bindings 'vtable', putting the result in register tree 'reg_tree'. *)
-let rec compileExp  (e          : TypedExp)
+let rec compileExp  (e          : MonomorphizedExp)
                     (vtable    : VarTable)
                     (reg_tree  : RegTree)
                   : Instruction list =
@@ -455,7 +455,7 @@ let rec compileExp  (e          : TypedExp)
         [ J endLabel; LABEL elseLabel ] @
         code3 @ [LABEL endLabel]
 
-  | Apply (f, args_tps, pos) ->
+  | Apply (f, [], args_tps, pos) ->
       (* Convention: args in regs (minReg..maxCaller), result in Rrv *)
       let (args, tps) = List.unzip args_tps
       let compileArg arg tp =
@@ -465,21 +465,21 @@ let rec compileExp  (e          : TypedExp)
       let applyCode = applyRegs(f, arg_reg_trees, reg_tree, pos)
       List.concat argcode @  (* Evaluate args *)
                   applyCode  (* Jump to function and store result in reg_tree *)
-
+  | Apply _ -> failwith "Apply for functions with type vars not yet implemented."
   (* dirty I/O. Read and Write: supported for basic types: Int, Char,
      via system calls. Write of Bool and Array(Chars) is also
      supported. The others are the user's responsibility.
   *)
-  | Read(tp, pos) ->
+  | Read(btp, pos) ->
       let place = unpackRegTreeSingle reg_tree
-      match tp with
+      match btp with
         | Int  -> [ JAL ("p.getint", [])
                   ; MV (place, Rrv)
                   ]
         | Char -> [ JAL ("p.getchar", [])
                   ; MV (place, Rrv)
                   ]
-        | _ -> raise (MyError("Read of an unsupported type: " + ppType tp, pos))
+        | _ -> raise (MyError("Read of an unsupported type: " + ppBaseType btp, pos))
   
   | Write(es_tps, pos) ->
     let (exps, tps) = List.unzip es_tps
@@ -492,15 +492,15 @@ let rec compileExp  (e          : TypedExp)
 
     let rec genWriteCodeCompositeTypes rt tp =
       match tp with
-        | Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
-        | Char ->
+        | Base Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
+        | Base Char ->
             [ LA (Ra0, "m.quote")
             ; JAL ("p.message", [Ra0])
             ; MV(Ra0,(unpackRegTreeSingle rt))
             ; JAL("p.putchar",[Ra0])
             ; LA (Ra0, "m.quote")
             ; JAL ("p.message", [Ra0])]
-        | Bool ->
+        | Base Bool ->
             let tlab = newLab "wBoolF"
             [ LA (Ra0, "m.true")
             ; BNE ((unpackRegTreeSingle rt), Rzero, tlab)
@@ -508,7 +508,7 @@ let rec compileExp  (e          : TypedExp)
             ; LABEL tlab
             ; JAL ("p.message", [Ra0])
             ]
-        | Array Char ->
+        | Array (Base Char) ->
             [ LA (Ra0, "m.citationmark")
             ; JAL ("p.message", [Ra0])
             ; MV (Ra0, (unpackRegTreeSingle rt))
@@ -574,9 +574,9 @@ let rec compileExp  (e          : TypedExp)
 
     let genWriteCode rt tp =
        match tp with
-        | Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]);  LA (Ra0, "m.space"); JAL("p.message", [Ra0])]
-        | Char -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putchar",[Ra0]); LA (Ra0, "m.space"); JAL("p.message", [Ra0])]
-        | Bool ->
+        | Base Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]);  LA (Ra0, "m.space"); JAL("p.message", [Ra0])]
+        | Base Char -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putchar",[Ra0]); LA (Ra0, "m.space"); JAL("p.message", [Ra0])]
+        | Base Bool ->
             let tlab = newLab "wBoolF"
             [ LA (Ra0, "m.true")
             ; BNE ((unpackRegTreeSingle rt), Rzero, tlab)
@@ -586,7 +586,7 @@ let rec compileExp  (e          : TypedExp)
             ; LA (Ra0, "m.space")
             ; JAL ("p.message", [Ra0])
             ]
-        | Array Char ->
+        | Array (Base Char) ->
             [ MV (Ra0, (unpackRegTreeSingle rt))
             ; JAL("p.putstring", [Ra0]) ]
         | _ -> genWriteCodeCompositeTypes rt tp
@@ -597,7 +597,7 @@ let rec compileExp  (e          : TypedExp)
         | _ ->
           List.mapi (fun i (rt, tp) ->
                           match tp with
-                            | Bool | Char | Int -> genWriteCode rt tp
+                            | Base Bool | Base Char | Base Int -> genWriteCode rt tp
                             | _ ->
                               genWriteCode rt tp
                               @  (if i < (List.length tps)-1 then
@@ -620,7 +620,7 @@ let rec compileExp  (e          : TypedExp)
 
       let rec checkEquality rt1 rt2 tp =
         match tp with
-          | Bool | Int | Char ->
+          | Base Bool | Base Int | Base Char ->
             [ BNE (unpackRegTreeSingle rt1, unpackRegTreeSingle rt2, falseLabel) ]
           | Tuple tps ->
             List.collect (fun (rt1, rt2, tp) -> checkEquality rt1 rt2 tp) (List.zip3 (unpackRegTreeTuple rt1) (unpackRegTreeTuple rt2) tps)
@@ -759,7 +759,7 @@ let rec compileExp  (e          : TypedExp)
                       ]
 
       let place = (unpackRegTreeSingle reg_tree)
-      let (dynalloc_code, addr_regs) = dynalloc (size_reg, place, Int)
+      let (dynalloc_code, addr_regs) = dynalloc (size_reg, place, Base Int)
       if List.length addr_regs <> 1 then
         failwith (sprintf "reg list from dynalloc in iota has length %i but length 1 was expected." (List.length addr_regs))
       let addr_reg = addr_regs[0]
@@ -939,7 +939,7 @@ let rec compileExp  (e          : TypedExp)
       let j_reg = newReg "j"
 
       let src_start_addr_code = compileStartArrayAddresses src_addr_reg_list size_reg sizes src_arr_reg
-      let (dynalloc_bool_code, bool_addr_reg_list) = dynalloc (size_reg, bool_arr_reg, Bool)
+      let (dynalloc_bool_code, bool_addr_reg_list) = dynalloc (size_reg, bool_arr_reg, Base Bool)
       if List.length bool_addr_reg_list <> 1 then
         failwith (sprintf "reg list from dynalloc in filter for bool array has length %i but length 1 was expected." (List.length bool_addr_reg_list))
       let bool_addr_reg = bool_addr_reg_list[0]
@@ -1050,17 +1050,17 @@ let rec compileExp  (e          : TypedExp)
       @ loop_scan
       @ loop_footer
 
-and applyFunArg ( ff     : TypedFunArg
+and applyFunArg ( ff     : MonomorphizedFunArg
                 , args   : RegTree list
                 , vtable : VarTable
                 , reg_tree  : RegTree
                 , pos    : Position
                 ) : Instruction list =
   match ff with
-    | FunName s -> // THESE NEED TO BE ABLE TO HANDLE TUPLES ALSO
+    | FunName (s, var_tps) -> // THESE NEED TO BE ABLE TO HANDLE TUPLES ALSO
           // let tmp_reg = newReg "tmp" 
           // applyRegs(s, args, (Place tmp_reg), pos) @ [MV((unpackRegTreeSingle place), tmp_reg)]
-          
+      if var_tps <> [] then failwith "Type vars for applyRegs not yet implemented."    
       applyRegs(s, args, reg_tree, pos) //@ [MV((unpackRegTreeSingle place), tmp_reg)]
     // (int, int, (char, int)) (x, y, z)
     | Lambda (_, parms, body, lampos) ->
@@ -1077,7 +1077,7 @@ and applyFunArg ( ff     : TypedFunArg
       compileExp body vtable' reg_tree //(Place t) @ [ MV((unpackRegTreeSingle place), t) ]
 
 (* compile condition *)
-and compileCond  (c      : TypedExp)
+and compileCond  (c      : MonomorphizedExp)
                  (vtable : VarTable)
                  (tlab   : addr)
                  (flab   : addr)
@@ -1088,7 +1088,7 @@ and compileCond  (c      : TypedExp)
 
 (* compile let declaration *)
 and compilePat  (pat : Pat)
-                (e : TypedExp)
+                (e : MonomorphizedExp)
                 (tp : Type)
                 (vtable : VarTable)
               : (Instruction list * VarTable) =
@@ -1123,7 +1123,7 @@ let rec stackSave (currentReg  : int)
                    noffset (* next offset *)
 
 (* add function arguments to symbol table *)
-and getArgs  (parms   : Param list)
+and getArgs  (parms   : Param<Type> list)
              (vtable  : VarTable)
              (argsp   : reg)
            : (Instruction list * VarTable) =
@@ -1146,8 +1146,9 @@ and getArgs  (parms   : Param list)
   (args_code, vtable')
   
 (* compile function declaration *)
-and compileFun (fundec : TypedFunDec) : Prog =
-    let (FunDec (fname, resty, args, exp, (line,col))) = fundec
+and compileFun (fundec : MonomorphizedFunDec) : Instruction list =
+    let (FunDec (fname, tp_vars, resty, args, exp, (line,col))) = fundec
+    if tp_vars <> [] then failwith "FunDec not yet implemented for TypeVars in compileFun."
     (* make a vtable from bound formal parameters,
          then evaluate expression in this context, return it *)
     (* arguments passed in registers and on stack, "move" into local vars. *)
@@ -1186,7 +1187,7 @@ and compileFun (fundec : TypedFunDec) : Prog =
      JR (Rra, [])]        (* return *)
 
 (* compile program *)
-let compile (funs : TypedProg) : Instruction list =
+let compile (funs : MonomorphizedProg) : Instruction list =
   let funsCode = List.concat (List.map compileFun funs)
   let main_prog =
       [TEXT "0x00400000"]

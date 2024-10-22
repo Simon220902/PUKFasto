@@ -65,9 +65,6 @@ let keyword (s, pos) =
        | "true"         -> Parser.TRUE pos
        | "false"        -> Parser.FALSE pos
        | "not"          -> Parser.NOT pos
-       | "type"         -> Parser.TYPE pos
-       | "case"         -> Parser.CASE pos
-       | "of"           -> Parser.OF pos
 
 (* specials: *)
        | "iota"         -> Parser.IOTA pos
@@ -109,10 +106,10 @@ rule Token = parse
                             let str1 = str0.Substring (1, (String.length str0) - 2)
                             Parser.STRINGLIT (AbSyn.fromCString str1, getPos lexbuf)
                           }
-  (* | '\'' (['a'-'z'])      { let str0 = Encoding.UTF8.GetString(lexbuf.Lexeme)
+  | '\'' (['a'-'z'])      { let str0 = Encoding.UTF8.GetString(lexbuf.Lexeme)
                             let str1 = str0.Substring (1, (String.length str0) - 1)
                             let str2 = AbSyn.fromCString str1
-                            Parser.TYPEVAR (str2.Chars(0), getPos lexbuf) } *)
+                            Parser.TYPEVAR (str2.Chars(0), getPos lexbuf) }
   | '_'                   { Parser.UNDERSCORE (getPos lexbuf) }
   | '+'                   { Parser.PLUS   (getPos lexbuf) }
   | '-'                   { Parser.MINUS  (getPos lexbuf) }
@@ -125,6 +122,8 @@ rule Token = parse
   | "||"                  { Parser.OR     (getPos lexbuf) }
   | "&&"                  { Parser.AND    (getPos lexbuf) }
   | '='                   { Parser.EQ     (getPos lexbuf) }
+  | "<<"                  { Parser.LDBLBRACKET (getPos lexbuf) }
+  | ">>"                  { Parser.RDBLBRACKET (getPos lexbuf) }
   | '<'                   { Parser.LTH    (getPos lexbuf) }
   | '('                   { Parser.LPAR   (getPos lexbuf) }
   | ')'                   { Parser.RPAR   (getPos lexbuf) }

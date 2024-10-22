@@ -19,7 +19,7 @@ type VarTable = SymTab.SymTab<Propagatee>
 
 
 let rec copyConstPropFoldExp (vtable : VarTable)
-                             (e      : TypedExp) =
+                             (e      : MonomorphizedExp) =
     match e with
     (* Copy propagation is handled entirely in the following three
     cases for variables, array indexing, and let-bindings. *)
@@ -184,9 +184,10 @@ let rec copyConstPropFoldExp (vtable : VarTable)
                 copyConstPropFoldExp vtable e2,
                 copyConstPropFoldExp vtable e3,
                 pos)
-    | Apply (fname, es_tps, pos) ->
+    | Apply (fname, [], es_tps, pos) ->
         let (es, tps) = List.unzip es_tps
-        Apply (fname, (List.zip (List.map (copyConstPropFoldExp vtable) es) tps), pos)
+        Apply (fname, [], (List.zip (List.map (copyConstPropFoldExp vtable) es) tps), pos)
+    | Apply _ -> failwith "Apply for functions with type vars not yet implemented."
     | Iota (en, pos) ->
         Iota (copyConstPropFoldExp vtable en, pos)
     | Length (ea, t, pos) ->
@@ -244,9 +245,10 @@ let rec copyConstPropFoldExp (vtable : VarTable)
         Write (List.zip es' tps, pos)
 
 and copyConstPropFoldFunArg (vtable : VarTable)
-                            (farg   : TypedFunArg) =
+                            (farg   : MonomorphizedFunArg) =
     match farg with
-    | FunName fname -> FunName fname
+    | FunName (fname, []) -> FunName (fname, [])
+    | FunName _ -> failwith "FunArgs not yet implemented for functions with type vars."
     | Lambda (rettype, paramls, body, pos) ->
         (* Remove any bindings with the same names as the parameters. *)
         let param_names = List.collect (fun (Param (pat, _)) -> extractNamesFromPattern pat) paramls
@@ -254,12 +256,13 @@ and copyConstPropFoldFunArg (vtable : VarTable)
         Lambda (rettype, paramls, copyConstPropFoldExp vtable' body, pos)
 
 let copyConstPropFoldFunDec = function
-    | FunDec (fname, rettype, paramls, body, loc) ->
+    | FunDec (fname, [], rettype, paramls, body, loc) ->
         let param_names = List.collect (fun (Param (pat, _)) -> extractNamesFromPattern pat) paramls
         let parameter_renametab : AlphaRenaming.RenameTab = SymTab.fromList (List.zip param_names param_names)
         let renamed_body = AlphaRenaming.rename parameter_renametab body
         let body' = copyConstPropFoldExp (SymTab.empty ()) renamed_body
-        FunDec (fname, rettype, paramls, body', loc)
+        FunDec (fname, [], rettype, paramls, body', loc)
+    | FunDec _ -> failwith "FunDec for typevars not yet implemented."
 
-let optimiseProgram (prog : TypedProg) = 
+let optimiseProgram (prog : MonomorphizedProg) = 
     List.map copyConstPropFoldFunDec prog

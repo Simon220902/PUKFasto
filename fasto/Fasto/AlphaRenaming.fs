@@ -17,8 +17,8 @@ let newName (name : string) (vtab : RenameTab) =
   newNameHelper name vtab
 
 
-let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
-  let rename_simple (e : TypedExp) : TypedExp = rename renametab e
+let rec rename (renametab : RenameTab)  (e : MonomorphizedExp) : MonomorphizedExp =
+  let rename_simple (e : MonomorphizedExp) : MonomorphizedExp = rename renametab e
   match e with
     | Constant _ | StringLit _ | Read _ -> e
     | ArrayLit (es, t, pos) -> ArrayLit ((List.map rename_simple es), t, pos)
@@ -43,9 +43,10 @@ let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
     | And    (e1, e2, p) -> And ((rename_simple e1), (rename_simple e2), p)
     | Or     (e1, e2, p) -> Or ((rename_simple e1), (rename_simple e2), p)
     | If (cond, e1, e2, p) -> If ((rename_simple cond), (rename_simple e1), (rename_simple e2), p)
-    | Apply (func, es_tps, p) ->
+    | Apply (func, [], es_tps, p) ->
       let (es, tps) = List.unzip es_tps
-      Apply (func, (List.zip (List.map rename_simple es) tps), p)
+      Apply (func, [], (List.zip (List.map rename_simple es) tps), p)
+    | Apply _ -> failwith "Apply for functions with type vars not yet implemented."
     | Index (a_e, i_e, t, p) ->
       Index ((rename_simple a_e), (rename_simple i_e), t, p)
     | TupleEntry (e, t, i, p) -> TupleEntry ((rename_simple e), t, i, p)
@@ -88,9 +89,10 @@ let rec rename (renametab : RenameTab)  (e : TypedExp) : TypedExp =
       let body' = rename renametab' body
       Let (pat', e', tp, body', p)
 
-and renameFunArg (renametab : RenameTab) (fun_arg : FunArg<Type>) : FunArg<Type> =
+and renameFunArg (renametab : RenameTab) (fun_arg : MonomorphizedFunArg) : MonomorphizedFunArg =
   match fun_arg with
-    | FunName s -> FunName s
+    | FunName (s, []) -> FunName (s, [])
+    | FunName _ -> failwith "FunArgs for functions with type vars not yet implemented."
     | Lambda (t, parms, e, p) ->
       let renameParameters parms renametab =
         let rec renamePattern renametab pat =
