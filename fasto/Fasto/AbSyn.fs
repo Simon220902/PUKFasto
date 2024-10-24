@@ -251,13 +251,13 @@ let rec ppPat d = function
   | Variable id   -> id
   | TuplePat pats -> "(" + (String.concat ", " (List.map (ppPat d) pats )) + ")"
 
-let ppParam = function | _-> "| ppParam not yet implemented for new types |"
-//   | Param(pat, tp) -> ppType tp + " " + (ppPat 0 pat)
+let ppParam pp_tp = function //| _-> "| ppParam not yet implemented for new types |"
+  | Param(pat, tp) -> pp_tp tp + " " + (ppPat 0 pat)
 
-let rec ppParams = function | _-> "| ppParams not yet implemented for new types |"
-  // | [] -> ""
-  // | [bd] -> ppParam bd
-  // | bd::l -> ppParam bd + ", " + ppParams l
+let rec ppParams pp_tp = function //| _-> "| ppParams not yet implemented for new types |"
+  | [] -> ""
+  | [bd] -> ppParam pp_tp bd
+  | bd::l -> ppParam pp_tp bd + ", " + ppParams pp_tp l
 
 let rec ppVal d = function
   | IntVal n           -> sprintf "%i" n
@@ -270,67 +270,74 @@ let newLine exp = match exp with
                      | Let _ -> ""
                      | _     -> "\n"
 
-let rec ppExp d = function 
-  | _ -> " | PPEXP NOT YET IMPLEMENTED FOR THE NEW TYPES | "
-  // | Constant(v, _)              -> ppVal d v
-  // | StringLit(s,_)              -> "\"" + toCString s + "\""
-  // | ArrayLit(es, t, _)          -> "{ " + (String.concat ", " (List.map (ppExp d) es)) + " }"
-  // | TupleLit (es, _, _)            -> "( " + (String.concat ", " (List.map (ppExp d) es)) + " )"
-  // | Var (id, _)                 -> id
-  // | Plus (e1, e2, _)            -> "(" + ppExp d e1 + " + "  + ppExp d e2 + ")"
-  // | Minus (e1, e2, _)           -> "(" + ppExp d e1 + " - "  + ppExp d e2 + ")"
-  // | Times (e1, e2, _)           -> "(" + ppExp d e1 + " * "  + ppExp d e2 + ")"
-  // | Divide (e1, e2, _)          -> "(" + ppExp d e1 + " / "  + ppExp d e2 + ")"
-  // | And (e1, e2, _)             -> "(" + ppExp d e1 + " && " + ppExp d e2 + ")"
-  // | Or (e1, e2, _)              -> "(" + ppExp d e1 + " || " + ppExp d e2 + ")"
-  // | Not (e, _)                  -> "not("+ppExp d e + ")"
-  // | Negate (e, _)               -> "~(" + ppExp d e + ")"
-  // | Equal (e1, e2, _, _)           -> "(" + ppExp d e1 + " == " + ppExp d e2 + ")"
-  // | Less (e1, e2, _)            -> "(" + ppExp d e1 + " < " + ppExp d e2 + ")"
-  // | If (e1, e2, e3, _)          -> ("if (" + ppExp d e1 + ")\n" +
-  //                                   indent (d+2) + "then " + ppExp (d+2) e2 + "\n" +
-  //                                   indent (d+2) + "else " + ppExp (d+2) e3 + "\n" +
-  //                                   indent d)
-  // | Apply (id, var_tps, args_tps, _) -> (id + "(" +
-  //                                   match var_tps with
-  //                                   | [] -> ""
-  //                                   | _  -> "<<" + (String.concat ", " (List.map ppU tps)) + ">>"
-  //                                   + (String.concat ", " (List.map (ppExp d) (List.map fst args_tps))) + ")")
-  // | Let (pat, e1, _, e2, _) -> ("\n" + indent (d+1) + "let " + (ppPat d pat) + " = " +
-  //                                   ppExp (d+2) e1 + " in" + newLine e2 +
-  //                                   indent (d+1) + ppExp d e2)
-  // | Index (a_e, i_e, t, _)         -> ppExp d a_e + "[" + ppExp d i_e + "]"
-  // | TupleEntry (e, _, i, _)        -> (ppExp d e) + "." + (sprintf "%i" i)
-  // | Iota (e, _)                 -> "iota(" + ppExp d e + ")"
-  // | Length (e, _, _)            -> "length(" + ppExp d e + ")"
-  // | Replicate (e, el, t, pos)   -> "replicate(" + ppExp d e + ", " + ppExp d el + ")"
-  // | Map (f, e, _, _, _)         -> "map(" + ppFunArg d f + ", " + ppExp d e + ")"
-  // | Filter (f, arr, _, _)     -> ("filter(" + ppFunArg d f + ", " + ppExp d arr + ")")
-  // | Reduce (f, el, lst, _, _)   ->
-  //     "reduce(" + ppFunArg d f + ", " + ppExp d el + ", " + ppExp d lst + ")"
-  // | Scan (f, acc, arr, _, pos)  -> ("scan(" + ppFunArg d f +
-  //                                   ", " + ppExp d acc +
-  //                                   ", " + ppExp d arr + ")")
-  // | Read (t, _)                 -> "read(" + ppBaseType t + ")"
-  // | Write (es_tps, _)             ->
-  //   "write(" + (String.concat ", " (List.map (ppExp d) (List.map fst es_tps))) + ")"
+let rec ppExp pp_tp d = function 
+  // | _ -> " | PPEXP NOT YET IMPLEMENTED FOR THE NEW TYPES | "
+  | Constant(v, _)              -> ppVal d v
+  | StringLit(s,_)              -> "\"" + toCString s + "\""
+  | ArrayLit(es, t, _)          -> "{ " + (String.concat ", " (List.map (ppExp pp_tp d) es)) + " }"
+  | TupleLit (es, _, _)            -> "( " + (String.concat ", " (List.map (ppExp pp_tp d) es)) + " )"
+  | Var (id, _)                 -> id
+  | Plus (e1, e2, _)            -> "(" + ppExp pp_tp d e1 + " + "  + ppExp pp_tp d e2 + ")"
+  | Minus (e1, e2, _)           -> "(" + ppExp pp_tp d e1 + " - "  + ppExp pp_tp d e2 + ")"
+  | Times (e1, e2, _)           -> "(" + ppExp pp_tp d e1 + " * "  + ppExp pp_tp d e2 + ")"
+  | Divide (e1, e2, _)          -> "(" + ppExp pp_tp d e1 + " / "  + ppExp pp_tp d e2 + ")"
+  | And (e1, e2, _)             -> "(" + ppExp pp_tp d e1 + " && " + ppExp pp_tp d e2 + ")"
+  | Or (e1, e2, _)              -> "(" + ppExp pp_tp d e1 + " || " + ppExp pp_tp d e2 + ")"
+  | Not (e, _)                  -> "not("+ppExp pp_tp d e + ")"
+  | Negate (e, _)               -> "~(" + ppExp pp_tp d e + ")"
+  | Equal (e1, e2, _, _)           -> "(" + ppExp pp_tp d e1 + " == " + ppExp pp_tp d e2 + ")"
+  | Less (e1, e2, _)            -> "(" + ppExp pp_tp d e1 + " < " + ppExp pp_tp d e2 + ")"
+  | If (e1, e2, e3, _)          -> ("if (" + ppExp pp_tp d e1 + ")\n" +
+                                    indent (d+2) + "then " + ppExp pp_tp (d+2) e2 + "\n" +
+                                    indent (d+2) + "else " + ppExp pp_tp (d+2) e3 + "\n" +
+                                    indent d)
+  | Apply (id, var_tps, args_tps, _) -> (id + "(" +
+                                    match var_tps with
+                                    | [] -> ""
+                                    | _  -> "<<" + (String.concat ", " (List.map pp_tp var_tps)) + ">>"
+                                    + (String.concat ", " (List.map (ppExp pp_tp d) (List.map fst args_tps))) + ")")
+  | Let (pat, e1, _, e2, _) -> ("\n" + indent (d+1) + "let " + (ppPat d pat) + " = " +
+                                    ppExp pp_tp (d+2) e1 + " in" + newLine e2 +
+                                    indent (d+1) + ppExp pp_tp d e2)
+  | Index (a_e, i_e, t, _)         -> ppExp pp_tp d a_e + "[" + ppExp pp_tp d i_e + "]"
+  | TupleEntry (e, _, i, _)        -> (ppExp pp_tp d e) + "." + (sprintf "%i" i)
+  | Iota (e, _)                 -> "iota(" + ppExp pp_tp d e + ")"
+  | Length (e, _, _)            -> "length(" + ppExp pp_tp d e + ")"
+  | Replicate (e, el, t, pos)   -> "replicate(" + ppExp pp_tp d e + ", " + ppExp pp_tp d el + ")"
+  | Map (f, e, _, _, _)         -> "map(" + ppFunArg pp_tp d f + ", " + ppExp pp_tp d e + ")"
+  | Filter (f, arr, _, _)     -> ("filter(" + ppFunArg pp_tp d f + ", " + ppExp pp_tp d arr + ")")
+  | Reduce (f, el, lst, _, _)   ->
+      "reduce(" + ppFunArg pp_tp d f + ", " + ppExp pp_tp d el + ", " + ppExp pp_tp d lst + ")"
+  | Scan (f, acc, arr, _, pos)  -> ("scan(" + ppFunArg pp_tp d f +
+                                    ", " + ppExp pp_tp d acc +
+                                    ", " + ppExp pp_tp d arr + ")")
+  | Read (t, _)                 -> "read(" + ppBaseType t + ")"
+  | Write (es_tps, _)             ->
+    "write(" + (String.concat ", " (List.map (ppExp pp_tp d) (List.map fst es_tps))) + ")"
 
-and ppFunArg d = function
-  | _ -> " | PPFUNARG NOT YET IMPLEMENTED FOR NEW TYPES | "
-  // | FunName s                     -> s
-  // | Lambda (rtp, args, body, _)   -> ("fn " + ppType rtp + " (" +
-  //                                     ppParams args + ") => " + ppExp (d+2) body)
+and ppFunArg pp_tp d = function
+  // | _ -> " | PPFUNARG NOT YET IMPLEMENTED FOR NEW TYPES | "
+  | FunName (s, tp_vars) -> s +
+                              match tp_vars with
+                              | [] -> ""
+                              | _  -> "<<" + (String.concat ", " (List.map pp_tp tp_vars)) + ">>"
+  | Lambda (rtp, args, body, _)   -> ("fn " + pp_tp rtp + " (" +
+                                      ppParams pp_tp args + ") => " + ppExp pp_tp (d+2) body)
 
 (* pretty prints a function declaration *)
-let ppFun d = function
-  | _ -> " | PPFUN NOT YET IMPLEMENTED FOR NEW TYPES | "
-  // | FunDec(id, rtp, args, body, _) -> ( "fun " + ppType rtp + " " + id +
-  //                                       "(" + ppParams args + ") =" +
-  //                                       indent (d+1) + ppExp(d+1) body )
+let ppFun pp_tp d = function
+  // | _ -> " | PPFUN NOT YET IMPLEMENTED FOR NEW TYPES | "
+  | FunDec(id, tp_vars,rtp, args, body, _) -> ( "fun " + pp_tp rtp + " " + id +
+                                        match tp_vars with
+                                        | [] -> ""
+                                        | _  -> "<<" + (String.concat ", " (List.map (sprintf "'%c") tp_vars)) + ">>"
+                                        +
+                                        "(" + ppParams pp_tp args + ") =" +
+                                        indent (d+1) + ppExp pp_tp (d+1) body )
 
 
 (* Pretty pringint a program *)
-let ppProg (p : Prog<'T, 'U>) = (String.concat "\n\n" (List.map (ppFun 0) p)) + "\n"
+let ppProg pp_tp (p : Prog<'T, 'U>) = (String.concat "\n\n" (List.map (ppFun pp_tp 0) p)) + "\n"
 
 let expPos = function
   | Constant (_, p) -> p

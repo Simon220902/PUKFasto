@@ -19,16 +19,17 @@ open AbSyn
 
 (* An exception for reporting type errors. *)
 exception MyError of string * Position
-
-type FunTable = SymTab.SymTab<(AbsType * AbsType list * Position)>
+//                     number of typevaribles, ..., ..., ...
+type FunTable = SymTab.SymTab<(char list * AbsType * AbsType list * Position)>
 type VarTable = SymTab.SymTab<AbsType>
+type TypeVarTable = Map<char, AbsType>
 
 
 (* Table of predefined conversion functions *)
 let initFunctionTable : FunTable =
     SymTab.fromList
-        [( "chr", (AbsBase Char, [AbsBase Int], (0,0)));
-         ( "ord", (AbsBase Int, [AbsBase Char], (0,0)))
+        [("chr", ([], AbsBase Char, [AbsBase Int], (0,0)));
+         ("ord", ([], AbsBase Int, [AbsBase Char], (0,0)))
         ]
 
 (* Pretty-printer for function types, for error messages *)
@@ -54,7 +55,6 @@ let reportNotTupleType place tFound pos =
 let reportWrongTupleSize place sizeExp sizeFound pos =
   reportError ("Type mismatch in " + place + ": expected a tuple of at least size " + (sprintf "%i" sizeExp)
                + ", but got a tuple of size " + (sprintf "%i" sizeFound)) pos
-
 
 let reportTypesDifferent place tFound1 tFound2 pos =
   reportError ("Type mismatch in " + place + ": expected " +
@@ -121,54 +121,39 @@ and checkExp  (ftab : FunTable)
                             ei')
                  exps
       (AbsArray type_exp, ArrayLit (exp_dec :: exps_dec, type_exp, pos))
-
     | TupleLit (exps, _, pos) ->
       let (tps, exps) = (List.map (checkExp ftab vtab) exps) |> List.unzip
       (AbsTuple tps, TupleLit (exps, AbsTuple tps, pos))
-
     | Var (s, pos) ->
         match SymTab.lookup s vtab with
           | None   -> reportUnknownId "variable" s pos
           | Some t -> (t, Var (s, pos))
-
     | Plus (e1, e2, pos) ->
         let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, AbsBase Int, e1, e2)
         (AbsBase Int, Plus (e1_dec, e2_dec, pos))
-
     | Minus (e1, e2, pos) ->
         let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, AbsBase Int, e1, e2)
         (AbsBase Int, Minus (e1_dec, e2_dec, pos))
-
-    (* TODO project task 1:
-        Implement by pattern matching Plus/Minus above.
-        See `AbSyn.fs` for the expression constructors of `Times`, ...
-    *)
     | Times (e1, e2, pos) ->
         let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, AbsBase Int, e1, e2)
         (AbsBase Int, Times (e1_dec, e2_dec, pos))
-    
     | Divide (e1, e2, pos) ->
         let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, AbsBase Int, e1, e2)
         (AbsBase Int, Divide (e1_dec, e2_dec, pos))
-
     | And (e1, e2, pos) ->
         let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, AbsBase Bool, e1, e2)
         (AbsBase Bool, And (e1_dec, e2_dec, pos))
-
     | Or (e1, e2, pos) ->
         let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, AbsBase Bool, e1, e2)
         (AbsBase Bool, Or (e1_dec, e2_dec, pos))
-
     | Not (e, pos) ->
         let (t, e') = checkExp ftab vtab e
         if t = AbsBase Bool then (AbsBase Bool, Not (e', pos))
         else reportTypeWrong "argument to not" (AbsBase Bool) t pos
-
     | Negate (e, pos) ->
         let (t, e') = checkExp ftab vtab e
         if t = AbsBase Int then (AbsBase Int, Negate (e', pos))
         else reportTypeWrong "argument to negate" (AbsBase Int) t pos
-
     (* The types for e1, e2 must be the same. The result is always a Bool. *)
     | Equal (e1, e2, _, pos) ->
         let  (t1, e1') = checkExp ftab vtab e1
@@ -177,7 +162,6 @@ and checkExp  (ftab : FunTable)
           (AbsBase Bool, Equal (e1', e2', t1, pos))
         else
           reportTypesDifferent "arguments of == " t1 t2 pos
-
     | Less (e1, e2, pos) ->
         let  (t1, e1') = checkExp ftab vtab e1
         let  (t2, e2') = checkExp ftab vtab e2
@@ -186,7 +170,6 @@ and checkExp  (ftab : FunTable)
           | (true, AbsArray _) -> reportTypeWrongKind "arguments of < " "base" t1 pos
           | (true, AbsTuple _) -> reportTypeWrongKind "arguments of == " "TUPLES NOT IMPLEMENTED YET" t1 pos
           | _ -> (AbsBase Bool, Less (e1', e2', pos))
-
     | If (pred, e1, e2, pos) ->
         let (pred_t, pred') = checkExp ftab vtab pred
         let (t1, e1') = checkExp ftab vtab e1
@@ -197,33 +180,52 @@ and checkExp  (ftab : FunTable)
         match pred_t with
           | AbsBase Bool -> (target_type, If (pred', e1', e2', pos))
           | _ -> reportTypeWrong "predicate in conditional" (AbsBase Bool) pred_t pos
-
     (* Look up f in function table, get a list of expected types for each
        function argument and an expected type for the return value. Check
        each actual argument.  Ensure that each actual argument type has the
        expected type. *)
-    | Apply (f, [], args_tps, pos) ->
-        let (result_type, expected_arg_types, _) =
+    | Apply (f, var_tps, args_tps, pos) ->
+        let (tp_vars, result_type, expected_arg_types, _) =
             match SymTab.lookup f ftab with
               | Some tup -> tup  (* 2-tuple *)
               | None     -> reportUnknownId "function" f pos
         let (args, _) = List.unzip args_tps
         let nargs = List.length args
         let ntypes =  List.length expected_arg_types
+
+        if (List.length tp_vars) <> (List.length var_tps) then
+          reportError (sprintf "Function %s expects %i type variables to be set but %i were set." f (List.length tp_vars) (List.length var_tps)) pos
+        
+
         if nargs <> ntypes then
           reportOther ("Arity mismatch: expected " + string ntypes +
                        " argument(s), but got " + string nargs) pos
+        
+
+        let tvtab : TypeVarTable = Map.ofList (List.zip tp_vars var_tps) // We know the two lists are of the same length because of the if-statement above
+        let rec renameTypeVars abstp =
+          match abstp with
+          | AbsBase btp -> AbsBase btp
+          | AbsArray abstp -> AbsArray (renameTypeVars abstp)
+          | AbsTuple asbtps -> AbsTuple (List.map renameTypeVars asbtps)
+          | TypeVar c ->
+            match Map.tryFind c tvtab with
+            | Some abstp -> abstp
+            | None -> failwith "Type variable not bound to type. Should have been caught by above if-statement."
+        
         let (tps_args, args_dec) =
             List.mapi2 (fun i ti ai ->
                           let (ti', ai') = checkExp ftab vtab ai
-                          if ti' <> ti then
+                          let renamed_ti = renameTypeVars ti
+                          if ti' <> renamed_ti then
                             reportTypeWrong ("function argument #"+string (i+1))
-                                            ti ti' pos
+                                            renamed_ti ti' pos
                           (ti', ai'))
                        expected_arg_types args
             |> List.unzip
-        (result_type, Apply (f, [], (List.zip args_dec tps_args), pos))
-    | Apply _ -> failwith "Apply for functions with type variables not implemented yet."
+        let renamed_result_type = renameTypeVars result_type
+        (renamed_result_type, Apply (f, var_tps, (List.zip args_dec tps_args), pos))
+    // | Apply _ -> failwith "Apply for functions with type variables not implemented yet."
     | Let (pat, exp, _, exp_body, pos) ->
       // Check that none of the variables in the pattern have the same name
       let names_num = extractNamesFromPattern pat |> List.countBy id
@@ -251,20 +253,16 @@ and checkExp  (ftab : FunTable)
             //   (vtab : VarTable)
             //   (exp  : UntypedExp)
             // : (Type * TypedExp) =
-
-
     | Read (t, pos) ->
         match t with
           | Int | Char ->  (AbsBase t, Read (t, pos))
           | _ -> reportTypeWrongKind "argument of read" "int or char" (AbsBase t) pos
-    
     | Write (ets, pos) ->
         let tes = List.map (fun (e, _ ) -> checkExp ftab vtab e) (ets)
         let ets' = List.map (fun (a, b) -> (b, a)) tes
         match List.unzip ets' with
           | (_, [t]) -> (t, Write (ets', pos))
           | (_, ts) -> (AbsTuple ts, Write (ets', pos))
-
     | Index (a_exp, i_exp, _, pos) ->
         let (a_type, a_exp_dec) = checkExp ftab vtab a_exp
         let (i_type, i_exp_dec) = checkExp ftab vtab i_exp
@@ -273,9 +271,8 @@ and checkExp  (ftab : FunTable)
         let elem_type =
           match a_type with
             | AbsArray t -> t
-            | other -> reportTypeWrongKind ("indexed array expression (" + (ppExp 0 a_exp) + ")") "array" other pos
+            | other -> reportTypeWrongKind ("indexed array expression (" + (ppExp ppAbsType 0 a_exp) + ")") "array" other pos
         (elem_type, Index (a_exp_dec, i_exp_dec, elem_type, pos))
-    
     | TupleEntry (t_exp, _, i, pos) ->
       let (t_type, t_exp_dec) = checkExp ftab vtab t_exp
       // Chech that the expression has an i'th entry
@@ -286,19 +283,16 @@ and checkExp  (ftab : FunTable)
           reportWrongTupleSize "tuple entry" (i+1) (List.length tps) pos
         | _ ->
           reportNotTupleType "tuple entry" t_type pos
-
     | Iota (n_exp, pos) ->
         let  (e_type, n_exp_dec) = checkExp ftab vtab n_exp
         if e_type <> AbsBase Int then
           reportTypeWrong "argument of iota" (AbsBase Int) e_type pos
         (AbsArray (AbsBase Int), Iota (n_exp_dec, pos))
-
     | Length (arr_exp, (), pos) ->
         let  (arr_type, arr_exp_dec) = checkExp ftab vtab arr_exp
         match arr_type with
           | AbsArray t -> (AbsBase Int, Length(arr_exp_dec, t, pos))
           | _ -> reportTypeWrongKind "argument of length" "array" arr_type pos
-
     | Map (f, arr_exp, _, _, pos) ->
         let (arr_type, arr_exp_dec) = checkExp ftab vtab arr_exp
         let elem_type =
@@ -399,11 +393,13 @@ and checkFunArg  (ftab : FunTable)
                  (ff   : UntypedFunArg)
                : (TypedFunArg * AbsType * AbsType list) =
   match ff with
-  | FunName (fname, []) ->
+  | FunName (fname, var_tps) ->
     match SymTab.lookup fname ftab with
       | None -> reportUnknownId "parameter function" fname pos
-      | Some (ret_type, arg_types, _) -> (FunName (fname, []), ret_type, arg_types)
-  | FunName _ -> failwith "FunArg with type vars not implemented yet."
+      | Some (tp_vars, ret_type, arg_types, _) ->
+        if (List.length tp_vars) = (List.length var_tps) then
+          (FunName (fname, []), ret_type, arg_types)
+        else reportError (sprintf "Function %s expects %i type variables to be set but %i were set." fname (List.length tp_vars) (List.length var_tps)) pos
   | Lambda (rettype, parms, body, funpos) ->
     let lambda = FunDec ("<lambda>", [], rettype, parms, body, funpos)
     let (FunDec (_, _, _, _, body', _)) =
@@ -420,9 +416,8 @@ and checkFunWithVtable  (ftab : FunTable)
                         (pos  : Position)
                         (fdec : UntypedFunDec)
                       : TypedFunDec =
-    
     let (FunDec (fname, tp_vars, rettype, parms, body, funpos)) = fdec
-    if tp_vars <> [] then failwith "FunDec with Type variables not yet implemented."
+    //if tp_vars <> [] then failwith "FunDec with Type variables not yet implemented."
     (* Expand vtable by adding the parameters to vtab. *)
     let rec addParam ptable pat ty =
       match (pat, ty) with
@@ -441,7 +436,7 @@ and checkFunWithVtable  (ftab : FunTable)
     let vtab' = SymTab.combine paramtable vtab
     let (body_type, body') = checkExp ftab vtab' body
     if body_type = rettype
-    then (FunDec (fname, [], rettype, parms, body', pos))
+    then (FunDec (fname, tp_vars, rettype, parms, body', pos))
     else reportTypeWrong "function body" rettype body_type funpos
 
 
@@ -452,11 +447,11 @@ let updateFunctionTable  (ftab   : FunTable)
                          (fundec : UntypedFunDec)
                        : FunTable =
     let (FunDec (fname, tp_vars, ret_type, args, _, pos)) = fundec
-    if tp_vars <> [] then failwith "FunDec with Type variables not yet implemented."
+    //if tp_vars <> [] then failwith "FunDec with Type variables not yet implemented."
     let arg_types = List.map (fun (Param (_, ty)) -> ty) args
     match SymTab.lookup fname ftab with
-      | Some (_, _, old_pos) -> reportOther ("Duplicate function " + fname) pos
-      | None -> SymTab.bind fname (ret_type, arg_types, pos) ftab
+      | Some (_, _, _, old_pos) -> reportOther ("Duplicate function " + fname) pos
+      | None -> SymTab.bind fname (tp_vars, ret_type, arg_types, pos) ftab
 
 (* Functions are guaranteed by syntax to have a known declared type.  This
    type is checked against the type of the function body, taking into
@@ -465,15 +460,39 @@ let updateFunctionTable  (ftab   : FunTable)
 let checkFun  (ftab   : FunTable)
               (fundec : UntypedFunDec)
             : TypedFunDec =
-    let (FunDec (_, tp_vars, _, _, _, pos)) = fundec
-    if tp_vars <> [] then failwith "FunDec with Type variables not yet implemented."
-    checkFunWithVtable ftab (SymTab.empty()) pos fundec
+    let (FunDec (fname, tp_vars, rettype, parms, _, funpos)) = fundec
+    // Check that there are no repeat type variables
+    let typeVarsString tp_vars = String.concat ", " (Set.map (sprintf "'%c") tp_vars)
+    let tp_vars_set = List.fold (fun s c ->
+                                  if Set.contains c s then
+                                    reportError (sprintf "Function %s contains the type variable '%c multiple times within <<...>>." fname c) funpos
+                                  else Set.add c s) Set.empty tp_vars
+    // Check that all type variables are used in the type of the function
+    let rec collectTypeVars = function
+      | AbsBase btp -> Set.empty
+      | AbsArray abstp -> collectTypeVars abstp
+      | AbsTuple abstps -> List.fold (fun s abstp -> Set.union s (collectTypeVars abstp)) Set.empty abstps
+      | TypeVar c -> Set.singleton c
+
+    let fun_types_tp_vars_set = collectTypeVars (AbsTuple (rettype::(List.map (fun (Param (_, abstp)) -> abstp) parms)))
+    
+    let unused_tp_vars = Set.difference tp_vars_set fun_types_tp_vars_set
+    let undefined_tp_vars = Set.difference fun_types_tp_vars_set tp_vars_set
+
+    if unused_tp_vars <> Set.empty then 
+      reportError (sprintf "In function %s the following type variables are unused: %s" fname (typeVarsString unused_tp_vars)) funpos
+    if undefined_tp_vars <> Set.empty then  
+      reportError (sprintf "In function %s the following type variables are used but never declared: %s" fname (typeVarsString undefined_tp_vars)) funpos
+
+    // Check that the function is internally consistent.
+    checkFunWithVtable ftab (SymTab.empty()) funpos fundec
 
 let checkProg (funDecs : UntypedFunDec list) : TypedFunDec list =
     let ftab = List.fold updateFunctionTable initFunctionTable funDecs
     let decorated_funDecs = List.map (checkFun ftab) funDecs
     match SymTab.lookup "main" ftab with
       | None         -> reportOther "No main function defined" (0,0)
-      | Some (_, [], _) -> decorated_funDecs  (* all fine! *)
-      | Some (ret_type, args, mainpos) ->
+      | Some ([], _, [], _) -> decorated_funDecs  (* all fine! *)
+      | Some (tp_vars, _, [], mainpos) -> reportError "main function should not take any type variables." mainpos
+      | Some (_, ret_type, args, mainpos) ->
         reportArityWrong "declaration of main" 0 (args,ret_type) mainpos

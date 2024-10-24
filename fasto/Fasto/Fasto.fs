@@ -54,11 +54,24 @@ let printPos (errString : string) : unit =
 
     state0 errString (String.length errString - 1)
 
+// JUST FOR DEBUGGING PURPOSES
+let rec lexAllTokens lexbuf =
+    let token = Lexer.Token lexbuf
+    match token with
+    | Parser.EOF _ -> 
+        printfn "End of file reached."
+    | _ -> 
+        // Print or handle the token
+        printf "%A  --  " token
+        lexAllTokens lexbuf // Continue lexing until EOF
+
 // Parse program from string.
 let parseString (s : string) : AbSyn.UntypedProg =
-    // let untyped_prog = Parser.Prog Lexer.Token <| LexBuffer<_>.FromBytes (Encoding.UTF8.GetBytes s) // added to see output of parser
-    // do printfn "UNTYPED PROG PARSED: %A" untyped_prog
-    // untyped_prog
+    // let lexed_buffer = LexBuffer<_>.FromBytes (Encoding.UTF8.GetBytes s)
+    // printfn "LEXED PROGRAM:"
+    // lexAllTokens lexed_buffer
+    // let parsed_program = Parser.Prog Lexer.Token <| LexBuffer<_>.FromBytes (Encoding.UTF8.GetBytes s)
+    // printfn "PARSED PROGRAM:\n%A" parsed_program
     Parser.Prog Lexer.Token <| LexBuffer<_>.FromBytes (Encoding.UTF8.GetBytes s)
 
 
@@ -159,7 +172,7 @@ let compile (filename : string) optimiser : Unit =
 
 let interpret (filename : string) : Unit =
     let pgm = parseFastoFile filename
-    printfn "Program is:\n\n%s" (AbSyn.ppProg pgm)
+    printfn "Program is:\n\n%s" (AbSyn.ppProg ppAbsType pgm)
     printfn "\n+-----------------------------------------+"
     printfn "\n| You might need to enter some input now. |"
     printfn "\n+-----------------------------------------+"
@@ -176,7 +189,7 @@ let printOptimised (argFilename : string) optimiser : Unit =
     let pgm_decorated = TypeChecker.checkProg pgm
     let pgm_monomorphized = Monomorphization.monomorphizeProg pgm_decorated
     let pgm_optimised = optimiser pgm_monomorphized
-    printfn "%s\n" (ppProg pgm_optimised)
+    printfn "%s\n" (ppProg ppType pgm_optimised)
 
 let withoutOptimisations (prog : MonomorphizedProg) = prog
 

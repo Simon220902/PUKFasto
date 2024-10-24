@@ -15,7 +15,6 @@ fun [int] main() =
     let a3 = {7,8,9} in
     write(appendthree<<int>>(a1,a2,a3))
 
-
 // Parser : Tokens -> Prog<unit, AbsType> 
 // TypeChecker : Prog<unit, AbsType> -> Prog<AbsType, AbsType>
 // Monomorphization : Prog<AbsType, AbsType> -> Prog<Type, Type>
@@ -59,3 +58,24 @@ fun [int] main() =
 // Apply -> AbsApply
 
 // For lambdas: We don't think we need to allow lambdas to introduce new type variables.
+
+// fun ['a] replicate<<'a>>('a elem) = replicate(elem, 10)
+// fun ['b] replicate_caller<<'b>>('b elem) = replicate<<'b>>(elem)
+// fun [int] main() = replicate_caller<<int>>(0)
+
+
+
+
+// fun ['a] replicate<<'a>>('a elem) = replicate(elem, 10)
+// fun [int] replicate_caller<<>>(int elem) = replicate<<'b>>(elem)
+// fun [int] main() = replicate_caller<<int>>(0)
+
+
+
+// 'a = 'b
+// 'b = int
+// => 'a = int, 'b = int
+
+//fun ('a, 'b) tuple_two<<'a, 'b>>('a x, 'b y) = (x,y)
+//fun ('b, 'a) tuple_two_caller<<'b, 'a>>('b x, 'a y) =
+    

@@ -153,24 +153,26 @@ FunDecs : FUN Fun FunDecs { $2 :: $3 }
         | FUN Fun         { $2 :: [] }
 ;
 
-TypeVars : TYPEVAR COMMA TypeVars { (fst $1) :: $3 }
-         | TYPEVAR                { [(fst $1)] }
-         |                        { [] }
-;
-
 Fun : AbsType ID LDBLBRACKET TypeVars RDBLBRACKET LPAR Params RPAR EQ Exp
            { FunDec (fst $2, $4, $1, $7, $10, snd $2)}
     | AbsType ID LPAR Params RPAR EQ Exp
            { FunDec (fst $2, [], $1, $4, $7, snd $2) }
 ;
 
+TypeVars : TYPEVAR COMMA TypeVars { (fst $1) :: $3 }
+         | TYPEVAR                { [(fst $1)] }
+         |                        { [] }
+;
+
 BaseType :   INT                    { AbSyn.Int }
          |   CHAR                   { AbSyn.Char }
          |   BOOL                   { AbSyn.Bool }
+;
 
 AbsType :   BaseType               { AbSyn.AbsBase $1 }
         |   LBRACKET AbsType RBRACKET { AbSyn.AbsArray $2 }
         |   LPAR AbsTypes RPAR    { make_tuple_type $2 }
+        |   TYPEVAR                   {AbSyn.TypeVar (fst $1)}
 ;
 
 AbsTypes :   AbsType COMMA AbsTypes  { ($1 :: $3) }

@@ -87,7 +87,7 @@ let rec copyConstPropFoldExp (vtable : VarTable)
                     | Var (name', pos) -> List.mapi (fun i _ -> TupleEntry (Var (name', pos), tp, i, pos)) pats
                     | TupleLit (es, _, _) -> es
                     | Constant (TupleVal vals, pos) -> List.map (fun v -> Constant (v, pos)) vals
-                    | _ -> failwith (sprintf "Exp was expected to be Var, TupleLit or Constant of TupleVal but was %s" (ppExp 0 ed'))
+                    | _ -> failwith (sprintf "Exp was expected to be Var, TupleLit or Constant of TupleVal but was %s" (ppExp ppType 0 ed'))
                 List.fold (fun vtable (tp, pat, ed') -> propPat vtable tp pat ed') vtable (List.zip3 tps pats entries)
             | (_, _) -> vtable
 
