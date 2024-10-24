@@ -11,8 +11,8 @@ let newSuffix () =
     "_I" + string inlining_ctr
 
 let rec inlineInExp (graph : CallGraph)
-                    (prog  : TypedProg)
-                    (e     : TypedExp) =
+                    (prog  : MonomorphizedProg)
+                    (e     : MonomorphizedExp) =
     match e with
         | Constant _ -> e
         | StringLit _ -> e
@@ -38,14 +38,14 @@ let rec inlineInExp (graph : CallGraph)
                 inlineInExp graph prog e2,
                 inlineInExp graph prog e3,
                 pos)
-        | Apply (fname, es_tps, pos) ->
+        | Apply (fname, [], es_tps, pos) ->
             let (es, tps) = List.unzip es_tps
             if calls fname fname graph then
                 (* Function is recursive - do not inline. *)
-                
-                Apply (fname, (List.zip (List.map (inlineInExp graph prog) es) tps), pos)
+                Apply (fname, [], (List.zip (List.map (inlineInExp graph prog) es) tps), pos)
             else (* OK - inline. *)
             inlineFuncall fname graph prog es tps pos
+        | Apply _ -> failwith "Apply for functions with type variables not implemented yet."
         | Let (pats, e, tp, body, pos) ->
             Let (pats, 
                  inlineInExp graph prog e,
@@ -108,24 +108,25 @@ let rec inlineInExp (graph : CallGraph)
             Write (List.map (fun (e, t) -> ((inlineInExp graph prog e), t)) es_tps, pos)
 
 and inlineInFunArg (graph : CallGraph)
-                   (prog  : TypedProg) = function
+                   (prog  : MonomorphizedProg) = function
                        | Lambda (rettype, paramls, body, pos) ->
                            Lambda (rettype, paramls, inlineInExp graph prog body, pos)
-                       | FunName fname ->
-                           match List.tryFind (fun (FunDec (x, _, _, _, _)) -> x = fname) prog with
-                               | None -> FunName fname
-                               | Some (FunDec (_, rettype, paramls, body, pos)) ->
+                       | FunName (fname, []) ->
+                           match List.tryFind (fun (FunDec (x, _, _, _, _, _)) -> x = fname) prog with
+                               | None -> FunName (fname, [])
+                               | Some (FunDec (_, _, rettype, paramls, body, pos)) ->
                                    inlineInFunArg graph prog (Lambda (rettype, paramls, body, pos))
+                       | FunName _ -> failwith "FunArg for functions with type vars not implemented yet."
 
 and inlineFuncall (fname : string)
                   (graph : CallGraph)
-                  (prog  : TypedProg)
-                  (args  : TypedExp list)
+                  (prog  : MonomorphizedProg)
+                  (args  : MonomorphizedExp list)
                   (tps  : Type list)
                   (pos   : Position) =
-    match List.tryFind (fun (FunDec(x, _, _, _, _)) -> x = fname) prog with
-        | None -> Apply (fname, (List.zip (List.map ( inlineInExp graph prog) args) tps), pos)
-        | Some (FunDec (_, _, paramls, body, _)) ->
+    match List.tryFind (fun (FunDec(x, _, _, _, _, _)) -> x = fname) prog with
+        | None -> Apply (fname, [], (List.zip (List.map ( inlineInExp graph prog) args) tps), pos)
+        | Some (FunDec (_, _, _, paramls, body, _)) ->
             let pats = List.map (fun (Param (pat, tp)) -> pat) paramls
             inlineInExp graph prog (Let (TuplePat pats,
                                          TupleLit (args, Tuple tps, pos),
@@ -134,10 +135,12 @@ and inlineFuncall (fname : string)
                                          pos))
 
 let inlineInFunction (graph : CallGraph)
-                     (prog : TypedProg)
-                     (FunDec (fname, rettype, paramls, body, pos)) =
-    FunDec (fname, rettype, paramls, inlineInExp graph prog body, pos)
+                     (prog : MonomorphizedProg)
+                     (FunDec (fname, tp_vars, rettype, paramls, body, pos)) =
+    if tp_vars <> [] then
+        failwith "inlineInFunction not yet implemeneted for type vars"
+    FunDec (fname, [], rettype, paramls, inlineInExp graph prog body, pos)
 
-let inlineOptimiseProgram (prog : TypedProg) =
+let inlineOptimiseProgram (prog : MonomorphizedProg) =
     let graph = callGraph prog
     List.map (inlineInFunction graph prog) prog

@@ -1,0 +1,2 @@
+fun int main () = later_fun(10)
+fun int later_fun(int i) = i

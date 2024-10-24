@@ -36,9 +36,10 @@ let rec expCalls = function
     | Equal (e1, e2, _, _) -> expCalls e1 @ expCalls e2
     | Less (e1, e2, _) -> expCalls e1 @ expCalls e2
     | If (e1, e2, e3, _) -> expCalls e1 @ expCalls e2 @ expCalls e3
-    | Apply (fname, (es_tps), _) ->
+    | Apply (fname, [], (es_tps), _) ->
       let (es, _) = List.unzip es_tps
       fname :: List.concat (List.map expCalls es)
+    | Apply _ -> failwith "Apply for functions with type variables not implemented yet."
     | Let (_, e, _, body, _) -> expCalls e @ expCalls body
     | Index (_, e, _, _) -> expCalls e
     | TupleEntry (e, _, _, _) -> expCalls e
@@ -62,12 +63,14 @@ let rec expCalls = function
 
 and fargCalls = function
     | Lambda (_, _, body, _) -> expCalls body
-    | FunName s -> [s]
+    | FunName (s, []) -> [s]
+    | FunName _ -> failwith "FunArgs for functions with type variables not implemented yet."
 
 (* Get the direct function calls of a single function *)
 
 let functionCalls = function
-    | FunDec (fname, _, _, body, _) -> (fname, nub (expCalls body))
+    | FunDec (fname, [], _, _, body, _) -> (fname, nub (expCalls body))
+    | FunDec _ -> failwith "FunDec for functions with type variables not implemented yet."
 
 (* Expand the direct function call graph to its transitive closure. *)
 let rec transitiveClosure (graph : CallGraph) =
@@ -90,5 +93,5 @@ let rec transitiveClosure (graph : CallGraph) =
     then transitiveClosure graph'
     else graph'
 
-let callGraph (prog : TypedProg) =
+let callGraph (prog : MonomorphizedProg) =
     transitiveClosure (List.map functionCalls prog)

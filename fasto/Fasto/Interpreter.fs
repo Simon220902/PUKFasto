@@ -30,6 +30,8 @@ exception MyError of string * Position
 
 type FunTable = SymTab.SymTab<UntypedFunDec>
 type VarTable = SymTab.SymTab<Value>
+type TypeVarTable = Map<char, Type> // A type var needs to bind to some CONCRETE Type. (Basically the transitive closure)
+
 
 (* Build a function table, which associates a function names with function
    declarations. *)
@@ -37,8 +39,8 @@ let rec buildFtab (fdecs : UntypedFunDec list) : FunTable =
   match fdecs with
   | [] -> let p  = (0, 0)
           let ch = 'a'
-          let fdec_chr = FunDec ("chr", Char, [Param (Variable "n", Int) ], Constant (CharVal ch, p), p)
-          let fdec_ord = FunDec ("ord", Int,  [Param (Variable "c", Char)], Constant (IntVal   1, p), p)
+          let fdec_chr = FunDec ("chr", [], AbsBase Char, [Param (Variable "n", AbsBase Int) ], Constant (CharVal ch, p), p)
+          let fdec_ord = FunDec ("ord", [], AbsBase Int,  [Param (Variable "c", AbsBase Char)], Constant (IntVal   1, p), p)
           SymTab.fromList [("chr", fdec_chr); ("ord", fdec_ord)]
   | ( fdcl::fs ) ->
     (* Bind the user-defined functions, in reverse order. *)
@@ -55,9 +57,9 @@ let rec buildFtab (fdecs : UntypedFunDec list) : FunTable =
 (* Check whether a value matches a type. *)
 let rec typeMatch (tpval : Type * Value) : bool =
     match tpval with
-      | ( Int,  IntVal _ ) -> true
-      | ( Bool, BoolVal _) -> true
-      | ( Char, CharVal _) -> true
+      | ( Base Int,  IntVal _ ) -> true
+      | ( Base Bool, BoolVal _) -> true
+      | ( Base Char, CharVal _) -> true
       | ( Array t, ArrayVal (vals, tp) ) ->
         (t = tp) && (List.map (fun value -> typeMatch (t, value)) vals |> List.fold (&&) true)
       | (Tuple t, TupleVal vs) ->
@@ -70,6 +72,15 @@ let rec typeMatch (tpval : Type * Value) : bool =
             List.fold2 (fun b t v -> b || (typeMatch (t, v))) false t vs
       // | (TypeVar _, _) -> true // ??
       | (_, _) -> false
+
+let rec AbsTypeToType tvtab abstp : Type option =
+  match abstp with
+  | AbsBase btp -> Some (Base btp)
+  | AbsTuple abstps -> List.map (AbsTypeToType tvtab) abstps
+                       |> List.fold (Option.map2 (fun lst tp -> lst@[tp])) (Some [])
+                       |> Option.map (fun tps -> Tuple tps)
+  | AbsArray abstp -> AbsTypeToType tvtab abstp |> Option.map (fun tp -> Array tp)
+  | TypeVar c -> Map.tryFind c tvtab
 
 let reportBadType (str : string)
                   (want : string)
@@ -99,12 +110,12 @@ let reportNonArray str v pos = reportBadType str "an array" v pos
 
 let reportNonTuple str v pos = reportBadType str "a tuple" v pos
 
-let rec containsTypeVar t =
-  match t with 
-    // | TypeVar c -> true
-    | Array t_ -> (containsTypeVar t_)
-    | Tuple (t_::ts) -> (containsTypeVar t_) || (containsTypeVar (Tuple ts))
-    | _ -> false
+let getRetTypeOfFunArg tvtab abs_farg_ret_type pcall = 
+  match AbsTypeToType tvtab abs_farg_ret_type with
+  | Some tp -> tp
+  | None -> raise (MyError ((sprintf "Return type %s uses an unbound type variable." (ppAbsType abs_farg_ret_type)), pcall))
+
+
 
 let rec bindPattern (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) : VarTable =
   match pat with
@@ -125,7 +136,8 @@ let rec bindPattern (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) :
 
 (* Bind the formal parameters of a function declaration to actual parameters in
    a new vtab. *)
-let rec bindParams (fargs : Param list)
+let rec bindParams (fargs : Param<AbsType> list)
+                   (tvtab : TypeVarTable)
                    (aargs : Value list)
                    (fid   : String)
                    (pdec  : Position)
@@ -145,10 +157,14 @@ let rec bindParams (fargs : Param list)
                                         , pdec ))                
               ) names_num
     // Check types of arguments and types of values match
-    List.iter (fun (Param (pat, fatp), v) ->
-                if not (typeMatch(fatp, v)) then
-                  reportWrongType ("argument " + (ppPat 0 pat) + " of function " + fid)
-                                  fatp v pcall
+    List.iter (fun (Param (pat, absfatp), v) ->
+                match AbsTypeToType tvtab absfatp with
+                | Some fatp ->
+                  if not (typeMatch(fatp, v)) then
+                    reportWrongType ("argument " + (ppPat 0 pat) + " of function " + fid)
+                                    fatp v pcall
+                | None ->
+                  raise (MyError ((sprintf "Trying to bind %s to a type %s with an unbound type variable." (ppPat 0 pat) (ppAbsType absfatp)), pcall))
               ) (List.zip fargs aargs)
     List.fold2 (bindPattern pcall) (SymTab.empty ()) pats aargs
 
@@ -168,98 +184,88 @@ let rec bindLet (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) : Var
     2. ftab holds bindings between function names and
        function declarations (Fasto.FunDec).
     3. Returns the interpreted value. *)
-let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
+let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable, tvtab : TypeVarTable) : Value =
   match e with
   | Constant (v,_) -> v
   | ArrayLit (l, t, pos) ->
-        let els = (List.map (fun x -> evalExp(x, vtab, ftab)) l)
+        let els = (List.map (fun x -> evalExp(x, vtab, ftab, tvtab)) l)
         let elt = match els with
-                    | []   -> Int (* Arbitrary *)
+                    | []   -> Base Int (* Arbitrary *)
                     | v::_ -> valueType v
         ArrayVal (els, elt)
   | TupleLit (l, _, pos) ->
-        let els = List.map (fun x -> evalExp(x, vtab, ftab)) l
+        let els = List.map (fun x -> evalExp(x, vtab, ftab, tvtab)) l
         TupleVal els
   | StringLit(s, pos) -> // POSSIBLE SIMPLY REMOVE THIS <3
         let cvs = List.map (fun c -> CharVal c) (Seq.toList s)
-        ArrayVal (cvs, Char)
+        ArrayVal (cvs, Base Char)
   | Var(id, pos) ->
         let res = SymTab.lookup id vtab
         match res with
           | None   -> raise (MyError("Unknown variable "+id, pos))
           | Some m -> m
   | Plus(e1, e2, pos) ->
-        let res1   = evalExp(e1, vtab, ftab)
-        let res2   = evalExp(e2, vtab, ftab)
+        let res1   = evalExp(e1, vtab, ftab, tvtab)
+        let res2   = evalExp(e2, vtab, ftab, tvtab)
         match (res1, res2) with
           | (IntVal n1, IntVal n2) -> IntVal (n1+n2)
-          | (IntVal _, _) -> reportWrongType "right operand of +" Int res2 (expPos e2)
-          | (_, _) -> reportWrongType "left operand of +" Int res1 (expPos e1)
+          | (IntVal _, _) -> reportWrongType "right operand of +" (Base Int) res2 (expPos e2)
+          | (_, _) -> reportWrongType "left operand of +" (Base Int) res1 (expPos e1)
   | Minus(e1, e2, pos) ->
-        let res1   = evalExp(e1, vtab, ftab)
-        let res2   = evalExp(e2, vtab, ftab)
+        let res1   = evalExp(e1, vtab, ftab, tvtab)
+        let res2   = evalExp(e2, vtab, ftab, tvtab)
         match (res1, res2) with
           | (IntVal n1, IntVal n2) -> IntVal (n1-n2)
-          | (IntVal _, _) -> reportWrongType "right operand of -" Int res2 (expPos e2)
-          | (_, _) -> reportWrongType "left operand of -" Int res1 (expPos e1)
-  (* TODO: project task 1:
-     Look in `AbSyn.fs` for the arguments of the `Times`
-     (`Divide`,...) expression constructors.
-        Implementation similar to the cases of Plus/Minus.
-        Try to pattern match the code above.
-        For `Divide`, remember to check for attempts to divide by zero.
-        For `And`/`Or`: make sure to implement the short-circuit semantics,
-        e.g., `And (e1, e2, pos)` should not evaluate `e2` if `e1` already
-              evaluates to false.
-  *)
+          | (IntVal _, _) -> reportWrongType "right operand of -" (Base Int) res2 (expPos e2)
+          | (_, _) -> reportWrongType "left operand of -" (Base Int) res1 (expPos e1)
   | Times(e1, e2, pos) ->
-        let res1   = evalExp(e1, vtab, ftab)
-        let res2   = evalExp(e2, vtab, ftab)
+        let res1   = evalExp(e1, vtab, ftab, tvtab)
+        let res2   = evalExp(e2, vtab, ftab, tvtab)
         match (res1, res2) with
           | (IntVal n1, IntVal n2) -> IntVal (n1*n2)
-          | (IntVal _, _) -> reportWrongType "right operand of *" Int res2 (expPos e2)
-          | (_, _) -> reportWrongType "left operand of *" Int res1 (expPos e1)
+          | (IntVal _, _) -> reportWrongType "right operand of *" (Base Int) res2 (expPos e2)
+          | (_, _) -> reportWrongType "left operand of *" (Base Int) res1 (expPos e1)
   | Divide(e1, e2, pos) ->
-        let res1   = evalExp(e1, vtab, ftab)
-        let res2   = evalExp(e2, vtab, ftab)
+        let res1   = evalExp(e1, vtab, ftab, tvtab)
+        let res2   = evalExp(e2, vtab, ftab, tvtab)
         match (res1, res2) with
           | (IntVal _, IntVal 0) -> raise (MyError ("Division by 0. ", pos))
           | (IntVal n1, IntVal n2) -> IntVal (n1/n2)
-          | (IntVal _, _) -> reportWrongType "right operand of /" Int res2 (expPos e2)
-          | (_, _) -> reportWrongType "left operand of /" Int res1 (expPos e1)
+          | (IntVal _, _) -> reportWrongType "right operand of /" (Base Int) res2 (expPos e2)
+          | (_, _) -> reportWrongType "left operand of /" (Base Int) res1 (expPos e1)
   | And (e1, e2, pos) ->
-      let res1 = evalExp(e1, vtab, ftab)
+      let res1 = evalExp(e1, vtab, ftab, tvtab)
       match res1 with
         | BoolVal true ->
-          let res2 = evalExp(e2, vtab, ftab)
+          let res2 = evalExp(e2, vtab, ftab, tvtab)
           match res2 with
             | BoolVal _ -> res2
-            | _ -> reportWrongType "right operand of and" Bool res2 (expPos e2)
+            | _ -> reportWrongType "right operand of and" (Base Bool) res2 (expPos e2)
         | BoolVal false -> BoolVal false
-        | _ -> reportWrongType "left operand of and" Bool res1 (expPos e1)
+        | _ -> reportWrongType "left operand of and" (Base Bool) res1 (expPos e1)
   | Or (e1, e2, pos) ->
-      let res1 = evalExp(e1, vtab, ftab)
+      let res1 = evalExp(e1, vtab, ftab, tvtab)
       match res1 with
         | BoolVal true -> BoolVal true
         | BoolVal false ->
-          let res2 = evalExp(e2, vtab, ftab)
+          let res2 = evalExp(e2, vtab, ftab, tvtab)
           match res2 with
             | BoolVal _ -> res2
-            | _ -> reportWrongType "right operand of or" Bool res2 (expPos e2)
-        | _ -> reportWrongType "left operand of or" Bool res1 (expPos e1)
+            | _ -> reportWrongType "right operand of or" (Base Bool) res2 (expPos e2)
+        | _ -> reportWrongType "left operand of or" (Base Bool) res1 (expPos e1)
   | Not(e, pos) ->
-      let res = evalExp(e, vtab, ftab)
+      let res = evalExp(e, vtab, ftab, tvtab)
       match res with
         | BoolVal a -> BoolVal (not a)
-        | _ -> reportWrongType "operand of not" Bool res (expPos e)
+        | _ -> reportWrongType "operand of not" (Base Bool) res (expPos e)
   | Negate(e, pos) ->
-      let res = evalExp(e, vtab, ftab)
+      let res = evalExp(e, vtab, ftab, tvtab)
       match res with
         | IntVal a -> IntVal (-a)
-        | _ -> reportWrongType "operand of ~" Int res (expPos e)
+        | _ -> reportWrongType "operand of ~" (Base Int) res (expPos e)
   | Equal(e1, e2, _, pos) ->
-        let r1 = evalExp(e1, vtab, ftab)
-        let r2 = evalExp(e2, vtab, ftab)
+        let r1 = evalExp(e1, vtab, ftab, tvtab)
+        let r2 = evalExp(e2, vtab, ftab, tvtab)
         match (r1, r2) with
           | (IntVal  n1, IntVal  n2)   -> BoolVal (n1 = n2)
           | (BoolVal b1, BoolVal b2)   -> BoolVal (b1 = b2)
@@ -274,8 +280,8 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
             else reportWrongType "operands of = do not match" (Tuple tps_t1) r2 pos
           | (_, _) -> reportWrongType "operands of = do not match" (valueType r1) r2 pos
   | Less(e1, e2, pos) ->
-        let r1 = evalExp(e1, vtab, ftab)
-        let r2 = evalExp(e2, vtab, ftab)
+        let r1 = evalExp(e1, vtab, ftab, tvtab)
+        let r2 = evalExp(e2, vtab, ftab, tvtab)
         match (r1, r2) with
           | (IntVal  n1,    IntVal  n2  ) -> BoolVal (n1 < n2)
           | (BoolVal false, BoolVal true) -> BoolVal true
@@ -284,29 +290,25 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
           | (ArrayVal _, _) -> reportBadType "left operand of <" "a base type" r1 pos
           | (_, _) -> reportWrongType "right operand of <" (valueType r1) r2 pos
   | If(e1, e2, e3, pos) ->
-        let cond = evalExp(e1, vtab, ftab)
+        let cond = evalExp(e1, vtab, ftab, tvtab)
         match cond with
-          | BoolVal true  -> evalExp(e2, vtab, ftab)
-          | BoolVal false -> evalExp(e3, vtab, ftab)
-          | other         -> reportWrongType "if condition" Bool cond (expPos e1)
-  | Apply(fid, args_tps, pos) ->
+          | BoolVal true  -> evalExp(e2, vtab, ftab, tvtab)
+          | BoolVal false -> evalExp(e3, vtab, ftab, tvtab)
+          | other         -> reportWrongType "if condition" (Base Bool) cond (expPos e1)
+  | Apply(fid, abstps, args_tps, pos) ->
         let (args, _) = List.unzip args_tps
-        let evargs = List.map (fun e -> evalExp(e, vtab, ftab)) args
+        let evargs = List.map (fun e -> evalExp(e, vtab, ftab, tvtab)) args
         match (SymTab.lookup fid ftab) with
-          | Some f -> callFunWithVtable(f, evargs, SymTab.empty(), ftab, pos)
+          | Some f -> callFunWithVtable(f, evargs, SymTab.empty(), ftab, tvtab, abstps, pos)
           | None   -> raise (MyError("Call to unknown function "+fid, pos))
-  // | Let(Dec(id,e,p), exp, pos) ->
-  //       let res   = evalExp(e, vtab, ftab)
-  //       let nvtab = SymTab.bind id res vtab
-  //       evalExp(exp, nvtab, ftab)
   | Let (pat, e1, _, e2, pos) ->
-        let res = evalExp(e1, vtab, ftab)
+        let res = evalExp(e1, vtab, ftab, tvtab)
         // Now we need to handle the pattern match on the result
         let nvtab = bindLet pos vtab pat res
-        evalExp(e2, nvtab, ftab)
+        evalExp(e2, nvtab, ftab, tvtab)
   | Index(a_e, i_e, tp, pos) ->
-        let arrv = evalExp(a_e, vtab, ftab)
-        let indv = evalExp(i_e, vtab, ftab)
+        let arrv = evalExp(a_e, vtab, ftab, tvtab)
+        let indv = evalExp(i_e, vtab, ftab, tvtab)
         match (arrv, indv) with
           | (ArrayVal(lst, tp), IntVal ind) ->
                let len = List.length lst
@@ -314,11 +316,10 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
                then lst.Item ind
                else let msg = sprintf "Array index out of bounds! Array length: %i, index: %i" len ind
                     raise (MyError( msg, pos ))
-          | (m, IntVal _) -> reportNonArray ("indexing into " + (ppExp 0 a_e)) m pos
-          | (_, _) -> reportWrongType "indexing expression" Int indv pos
-
+          | (m, IntVal _) -> reportNonArray ("indexing into " + (ppExp ppAbsType 0 a_e)) m pos
+          | (_, _) -> reportWrongType "indexing expression" (Base Int) indv pos
   | TupleEntry (e, e_tp, i, pos) ->
-        let tup = evalExp(e, vtab, ftab)
+        let tup = evalExp(e, vtab, ftab, tvtab)
         match tup with
           | TupleVal tp-> 
             let len = List.length tp
@@ -327,92 +328,67 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
             else
               let msg = sprintf "Tuple index out of bounds! Tuple of length: %i, index: %i" len i
               raise (MyError( msg, pos ))
-          | m -> reportNonTuple ("indexing into "+ (ppExp 0 e)) m pos
-
+          | m -> reportNonTuple ("indexing into "+ (ppExp ppAbsType 0 e)) m pos
   | Iota (e, pos) ->
-        let sz = evalExp(e, vtab, ftab)
+        let sz = evalExp(e, vtab, ftab, tvtab)
         match sz with
           | IntVal size ->
               if size >= 0
-              then ArrayVal( List.map (fun x -> IntVal x) [0..size-1], Int )
+              then ArrayVal( List.map (fun x -> IntVal x) [0..size-1], Base Int )
               else let msg = sprintf "Argument of \"iota\" is negative: %i" size
                    raise (MyError(msg, pos))
-          | _ -> reportWrongType "argument of \"iota\"" Int sz pos
+          | _ -> reportWrongType "argument of \"iota\"" (Base Int) sz pos
   | Length (e, _, pos) ->
-        let arr = evalExp(e, vtab, ftab)
+        let arr = evalExp(e, vtab, ftab, tvtab)
         match arr with
           | ArrayVal (lst, _) -> IntVal (List.length lst)
           | _ -> reportNonArray "argument of \"length\"" arr pos
   | Map (farg, arrexp, _, _, pos) ->
-        let arr  = evalExp(arrexp, vtab, ftab)
-        let farg_ret_type = rtpFunArg farg ftab pos
+        let arr  = evalExp(arrexp, vtab, ftab, tvtab)
+        let farg_ret_type = getRetTypeOfFunArg tvtab (rtpFunArg farg ftab pos) pos
         match arr with
           | ArrayVal (lst,tp1) ->
-               let mlst = List.map (fun x -> evalFunArg (farg, vtab, ftab, pos, [x])) lst
+               let mlst = List.map (fun x -> evalFunArg (farg, vtab, ftab, tvtab, pos, [x])) lst
                ArrayVal (mlst, farg_ret_type)
           | otherwise -> reportNonArray "2nd argument of \"map\"" arr pos
   | Reduce (farg, ne, arrexp, tp, pos) ->
-        let farg_ret_type = rtpFunArg farg ftab pos
-        let arr  = evalExp(arrexp, vtab, ftab)
-        let nel  = evalExp(ne, vtab, ftab)
+        let farg_ret_type = getRetTypeOfFunArg tvtab (rtpFunArg farg ftab pos) pos
+        let arr  = evalExp(arrexp, vtab, ftab, tvtab)
+        let nel  = evalExp(ne, vtab, ftab, tvtab)
         match arr with
           | ArrayVal (lst,tp1) ->
-               List.fold (fun acc x -> evalFunArg (farg, vtab, ftab, pos, [acc;x])) nel lst
+               List.fold (fun acc x -> evalFunArg (farg, vtab, ftab, tvtab, pos, [acc;x])) nel lst
           | otherwise -> reportNonArray "3rd argument of \"reduce\"" arr pos
-  (* TODO project task 2: `replicate(n, a)`
-     Look in `AbSyn.fs` for the arguments of the `Replicate`
-     (`Map`,`Scan`) expression constructors.
-       - evaluate `n` then evaluate `a`,
-       - check that `n` evaluates to an integer value >= 0
-       - If so then create an array containing `n` replicas of
-         the value of `a`; otherwise raise an error (containing
-         a meaningful message).
-  *)
   | Replicate (ne, ve, _, pos) ->
-        let res1 = evalExp(ne, vtab, ftab)
+        let res1 = evalExp(ne, vtab, ftab, tvtab)
         match res1 with
           | IntVal n when n >= 0 ->
-            let v = evalExp(ve, vtab, ftab)
+            let v = evalExp(ve, vtab, ftab, tvtab)
             ArrayVal ((List.replicate n v), (valueType v))
           | IntVal _ -> raise (MyError( "argument n needs to >= 0", pos ))
-          | _ -> reportWrongType "argument of \"replicate\"" Int res1 pos
-
-  (* TODO project task 2: `filter(p, arr)`
-       pattern match the implementation of map:
-       - evaluate `arr` and check that the (value) result corresponds to an array;
-       - use F# `List.filter` to keep only the elements `a` of `arr` which succeed
-         under predicate `p`, i.e., `p(a) = true` (but remember to check
-         that the return value is a boolean at all);
-       - create an `ArrayVal` from the (list) result of the previous step.
-  *)
+          | _ -> reportWrongType "argument of \"replicate\"" (Base Int) res1 pos
   | Filter (farg, arrexp, _, pos) ->
-        let arr  = evalExp(arrexp, vtab, ftab)
+        let arr  = evalExp(arrexp, vtab, ftab, tvtab)
         match arr with
           | ArrayVal (lst,tp1) ->
                let flst = List.filter (fun x ->
-                                        let v = evalFunArg (farg, vtab, ftab, pos, [x])
+                                        let v = evalFunArg (farg, vtab, ftab, tvtab, pos, [x])
                                         match v with
                                           | BoolVal v' -> v'
-                                          | _ -> reportWrongType "function of \"filter\" needs to return" Bool v pos // MAYBE POSITION IS BAD HERE?
+                                          | _ -> reportWrongType "function of \"filter\" needs to return" (Base Bool) v pos // MAYBE POSITION IS BAD HERE?
                                         ) lst
                ArrayVal (flst,tp1)
           | otherwise -> reportNonArray "2nd argument of \"filter\"" arr pos
-
-  (* TODO project task 2: `scan(f, ne, arr)`
-     Implementation similar to reduce, except that it produces an array
-     of the same type and length to the input array `arr`.
-  *)
   | Scan (farg, ne, arrexp, _, pos) ->
-        let farg_ret_type = rtpFunArg farg ftab pos
-        let arr  = evalExp(arrexp, vtab, ftab)
-        let nel  = evalExp(ne, vtab, ftab)
+        let farg_ret_type = getRetTypeOfFunArg tvtab (rtpFunArg farg ftab pos) pos
+        let arr  = evalExp(arrexp, vtab, ftab, tvtab)
+        let nel  = evalExp(ne, vtab, ftab, tvtab)
         match arr with
           | ArrayVal (lst,tp1) ->
               if farg_ret_type = tp1 then
-                ArrayVal ((List.scan (fun acc x -> evalFunArg (farg, vtab, ftab, pos, [acc;x])) nel lst) |> List.tail, tp1)
+                ArrayVal ((List.scan (fun acc x -> evalFunArg (farg, vtab, ftab, tvtab, pos, [acc;x])) nel lst) |> List.tail, tp1)
               else reportWrongType "function of \"scan\" needs to return" tp1 arr pos
           | otherwise -> reportNonArray "3rd argument of \"scan\"" arr pos
-
   | Read (t,p) ->
         let str = Console.ReadLine()
         match t with
@@ -421,9 +397,8 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
           | Char -> let v : char = char str
                     CharVal v
           | otherwise -> raise (MyError("Read operation is valid only on int and char types ", p))
-
   | Write(es_tps,p) ->
-        let vs  = List.map (fun (exp, _) -> evalExp(exp, vtab, ftab)) es_tps
+        let vs  = List.map (fun (exp, _) -> evalExp(exp, vtab, ftab, tvtab)) es_tps
 
         let rec writeValComp v : unit =
           match v with
@@ -431,7 +406,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
             | BoolVal b -> let res = if (b) then "true" else "false"
                            printf "%s" res
             | CharVal c -> printf "\'%c\'" c
-            | ArrayVal (a, Char) ->
+            | ArrayVal (a, Base Char) ->
               let mapfun = function
                     | CharVal c -> c
                     | otherwise -> raise (MyError("Write argument " +
@@ -459,7 +434,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
               let res = if (b) then "true " else "false "
               printf "%s" res
             | CharVal c -> printf "%c " c
-            | ArrayVal (a, Char) ->
+            | ArrayVal (a, Base Char) ->
               let mapfun = function
                     | CharVal c -> c
                     | otherwise -> raise (MyError("Write argument " +
@@ -471,7 +446,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
                       do writeVal v
                       if i < (List.length vs)-1 then
                         match valueType v with
-                          | Bool | Char | Int -> ()
+                          | Base Bool | Base Char | Base Int -> ()
                           | _ -> printf " ") vs
         |> ignore
         match vs with
@@ -479,17 +454,17 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable) : Value =
           | _ -> TupleVal vs
 
 
-
 (* finds the return type of a function argument *)
 and rtpFunArg  (funarg  : UntypedFunArg)
                (ftab    : FunTable)
                (callpos : Position)
-             : Type =
+             : AbsType =
   match funarg with
-    | FunName fid ->
+    | FunName (fid, []) ->
         match SymTab.lookup fid ftab with
           | None   -> raise (MyError("Unknown argument function "+fid, callpos))
-          | Some (FunDec (_, rettype, _, _, _)) -> rettype
+          | Some (FunDec (_, _, rettype, _, _, _)) -> rettype
+    | FunName _ -> failwith "FunArg with type variables not yet implemented."
     | Lambda (rettype, _, _, _) -> rettype
 
 (* evalFunArg takes as argument a FunArg, a vtable, an ftable, the
@@ -499,18 +474,19 @@ It returns the result of calling the (lambda) function.
 and evalFunArg  ( funarg  : UntypedFunArg
                 , vtab    : VarTable
                 , ftab    : FunTable
+                , tvtab   : TypeVarTable
                 , callpos : Position
                 , aargs   : Value list
                 ) : Value =
   match funarg with
-  | (FunName fid) ->
+  | FunName (fid, var_tps) ->
     let fexp = SymTab.lookup fid ftab
     match fexp with
       | None   -> raise (MyError("Call to unknown argument function "+fid, callpos))
-      | Some f -> callFunWithVtable(f, aargs, SymTab.empty(), ftab, callpos)
+      | Some f -> callFunWithVtable(f, aargs, SymTab.empty(), ftab, tvtab, var_tps, callpos)
   | Lambda (rettype, parms, body, fpos) ->
-    callFunWithVtable ( FunDec ("<anonymous>", rettype, parms, body, fpos)
-                      , aargs, vtab, ftab, callpos )
+    callFunWithVtable ( FunDec ("<anonymous>", [], rettype, parms, body, fpos)
+                      , aargs, vtab, ftab, tvtab, [], callpos )
 
 (* Interpreter for Fasto function calls:
     1. f is the function declaration.
@@ -518,26 +494,42 @@ and evalFunArg  ( funarg  : UntypedFunArg
     3. vtab is the variable symbol table
     4. ftab is the function symbol table (containing f itself).
     5. pcall is the position of the function call. *)
-and callFunWithVtable (fundec : UntypedFunDec
-                      , aargs : Value list
-                      , vtab  : VarTable
-                      , ftab  : FunTable
-                      , pcall : Position
+
+
+and callFunWithVtable (fundec   : UntypedFunDec
+                      , aargs   : Value list
+                      , vtab    : VarTable
+                      , ftab    : FunTable
+                      , tvtab   : TypeVarTable
+                      , var_tps : AbsType list
+                      , pcall   : Position
                       ) : Value =
-    let (FunDec (fid, rtp, fargs, body, pdcl)) = fundec
+    let (FunDec (fid, tpvars, absrtp, fargs, body, pdcl)) = fundec
+    // if tpvars <> [] then failwith "Type vars for function declarations not yet implemented."
     match fid with
       (* treat the special functions *)
       | "ord" -> match aargs with
                    | [CharVal c] -> IntVal (int c)
-                   | [v] -> reportWrongType "argument of \"ord\"" Char v pcall
+                   | [v] -> reportWrongType "argument of \"ord\"" (Base Char) v pcall
                    | _ -> raise (MyError ("Wrong argument count for \"ord\"", pcall))
       | "chr" -> match aargs with
                     | [IntVal n] -> CharVal (char n)
-                    | [v] -> reportWrongType "argument of \"chr\"" Int v pcall
+                    | [v] -> reportWrongType "argument of \"chr\"" (Base Int) v pcall
                     | _ -> raise (MyError ("Wrong argument count for \"chr\"", pcall))
       | _ ->
-        let vtab' = SymTab.combine (bindParams fargs aargs fid pdcl pcall) vtab
-        let res  = evalExp (body, vtab', ftab)
+        if var_tps.Length <> tpvars.Length then
+          raise (MyError ("Length of variable types doesn't match length of type variables for ", pcall))
+        
+        let tvtab' = List.fold2 (fun tvtab tpvar var_tp ->
+                                  match AbsTypeToType tvtab var_tp with
+                                  | Some tp -> Map.add tpvar tp tvtab
+                                  | None -> raise (MyError ((sprintf "Trying to bind unbound type variable '%c to a type %s with an unbound type variable." tpvar (ppAbsType var_tp)), pcall))
+                                ) tvtab tpvars var_tps
+        let vtab' = SymTab.combine (bindParams fargs tvtab' aargs fid pdcl pcall) vtab
+        let res  = evalExp (body, vtab', ftab, tvtab')
+        let rtp = match AbsTypeToType tvtab' absrtp with
+                  | Some tp -> tp
+                  | None -> raise (MyError ((sprintf "Return type %s uses an unbound type variable." (ppAbsType absrtp)), pcall))
         if typeMatch (rtp, res)
         then res
         else reportWrongType ("result of function \"" + fid + "\"") rtp res pcall
@@ -553,5 +545,5 @@ and evalProg (prog : UntypedProg) : Value =
       | None   -> raise (MyError("Could not find the main function", (0,0)))
       | Some m ->
           match getFunArgs m with
-            | [] -> callFunWithVtable(m, [], SymTab.empty(), ftab, (0,0))
+            | [] -> callFunWithVtable(m, [], SymTab.empty(), ftab, Map.empty , [], (0,0))
             | _  -> raise (MyError("The main function is not allowed to have parameters", getFunPos m))
