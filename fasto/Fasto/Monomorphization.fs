@@ -16,7 +16,6 @@ This also requires retyping of expressions but that should be "relatively" simpl
 *)
 
 type AbsFunTable = SymTab.SymTab<TypedFunDec>
-type MonoFunTable = SymTab.SymTab<MonomorphizedFunDec>
 type VarTable = SymTab.SymTab<AbsType>
 type TypeVarTable = Map<char, Type>
 
@@ -40,7 +39,7 @@ let rec AbsTypeToType tvtab abstp : Type = // We know they will be bound since w
 
 let rec AbsTypeParamToTypeParam tvtab (Param (pat, abstp)) = Param (pat, AbsTypeToType tvtab abstp)
 
-type FunToNewFun = Map<string*(Type list), string>
+type FunToNewFun = Map<(string*(Type list)), (string*TypeVarTable)>
 
 let rec monomorphizeExp (ftab : AbsFunTable)
                         (tvtab : TypeVarTable)
@@ -136,10 +135,10 @@ let rec monomorphizeExp (ftab : AbsFunTable)
     (If (cond', e1', e2', p), calls')
   
   | Apply (fname, var_tps, es_tps, p) ->
-    let FunDec (fname, tpvars, rettype, parms, body, pos) = match SymTab.lookup fname ftab with Some f -> f | None -> failwith "ftab should contain all functions declared. Non-declared functions called should have been caught in Type Checker."
+    let (FunDec (fname, tpvars, rettype, parms, body, pos)) = match SymTab.lookup fname ftab with Some f -> f | None -> failwith "ftab should contain all functions declared. Non-declared functions called should have been caught in Type Checker."
     let var_tps' = List.map (AbsTypeToType tvtab) var_tps
     match Map.tryFind (fname, var_tps') calls with
-    | Some fname' ->
+    | Some (fname', _) ->
       let (es_tps', calls') = List.fold (fun (es_tps, calls') (e, tp) ->
                                           let (e', calls') = M calls' e
                                           let tp' = AbsTypeToType tvtab tp
@@ -148,16 +147,15 @@ let rec monomorphizeExp (ftab : AbsFunTable)
       (Apply (fname', [], es_tps', p), calls')
 
     | None ->
-      printfn "GOT HERE TO ADDING NEW FUNCTION CALL FOR FNAME=%s AND VAR_TPS=%A" fname var_tps
       let fname' = newfname fname
-      printfn "CALLS BEFORE ADDED: %A" calls
-      let calls' = Map.add (fname, var_tps') fname' calls
-      printfn "CALLS AFTER ADDED: %A" calls'
+      let var_tps' = List.map (AbsTypeToType tvtab) var_tps
+      let ftvtab = Map.ofList (List.zip tpvars var_tps') 
+      let calls' = Map.add (fname, var_tps') (fname', ftvtab) calls
       let (es_tps', calls') = List.fold (fun (es_tps, calls') (e, tp) ->
                                     let (e', calls') = M calls' e
                                     let tp' = AbsTypeToType tvtab tp
                                     (es_tps@[(e', tp')], calls')
-                                  ) ([], calls') es_tps   
+                                  ) ([], calls') es_tps
       (Apply (fname', [], es_tps', p), calls')
 
   | TupleEntry (e, t, i, p) ->
@@ -217,13 +215,15 @@ and monomorphizeFunArg (calls : FunToNewFun)
                        : (MonomorphizedFunArg * FunToNewFun) =
   match farg with
   | FunName (fname, var_tps) ->
-    let FunDec (fname, tpvars, rettype, parms, body, pos) = match SymTab.lookup fname ftab with Some f -> f | None -> failwith "ftab should contain all functions declared. Non-declared functions called should have been caught in Type Checker."
+    let (FunDec (fname, tpvars, rettype, parms, body, pos)) = match SymTab.lookup fname ftab with Some f -> f | None -> failwith "ftab should contain all functions declared. Non-declared functions called should have been caught in Type Checker."
     let var_tps' = List.map (AbsTypeToType tvtab) var_tps
     match Map.tryFind (fname, var_tps') calls with
-    | Some fname' -> (FunName (fname', []), calls)
+    | Some (fname', _) -> (FunName (fname', []), calls)
     | None ->
       let fname' = newfname fname
-      let calls' = Map.add (fname, var_tps') fname' calls
+      let var_tps' = List.map (AbsTypeToType tvtab) var_tps
+      let ftvtab = Map.ofList (List.zip tpvars var_tps') 
+      let calls' = Map.add (fname, var_tps') (fname', ftvtab) calls
       (FunName (fname', []), calls')
   | Lambda (rettype, parms, body, p) ->
     let rettype' = AbsTypeToType tvtab rettype
@@ -236,14 +236,17 @@ let monomorphizeFunDec (absftab : AbsFunTable)
                        (fname : string)
                        (var_tps' : Type list)
                        (fname' : string)
+                       (tvtab : TypeVarTable)
                        : (MonomorphizedFunDec * FunToNewFun) =
   match SymTab.lookup fname absftab with
     | None   -> raise (MyError((sprintf "Could not find function %s" fname), (0,0)))
     | Some (FunDec (fname, tpvars, rettype, parms, body, fpos)) ->
-      let tvtab = Map.ofList (List.zip tpvars var_tps')
-      let (body', calls) = monomorphizeExp absftab Map.empty calls body
-      let rettype' = AbsTypeToType Map.empty rettype
-      let parms' = List.map (AbsTypeParamToTypeParam Map.empty) parms
+      // let tvtab = Map.ofList (List.zip tpvars var_tps')
+
+
+      let (body', calls) = monomorphizeExp absftab tvtab calls body
+      let rettype' = AbsTypeToType tvtab rettype
+      let parms' = List.map (AbsTypeParamToTypeParam tvtab) parms
       (FunDec (fname', [], rettype', parms', body', fpos), calls)
 
 let MonomorphizeProg (prog : TypedProg) : MonomorphizedProg =
@@ -253,21 +256,19 @@ let MonomorphizeProg (prog : TypedProg) : MonomorphizedProg =
                         | None   -> raise (MyError("Could not find the main function", (0,0)))
                         | Some (FunDec (fname, tpvars, rettype, parms, body, fpos)) ->
                           let (body', calls) = monomorphizeExp absftab Map.empty Map.empty body
-                          printfn "CALLS RIGHT AFTER MAIN: %A" calls
                           let rettype' = AbsTypeToType Map.empty rettype
                           let parms' = List.map (AbsTypeParamToTypeParam (Map.empty)) parms
                           (FunDec (fname, [], rettype', parms', body', fpos), calls)
 
   let rec monomorphizeFunCalls mono_fundecs calls : MonomorphizedProg =
-    let calls_newfunc_names_set = Map.values calls |> Set.ofSeq
+    let calls_newfunc_names_set = Map.values calls |> Seq.map fst |> Set.ofSeq
     let mono_fundecs_names_set = Set.ofList (List.map getFunName mono_fundecs)
     let calls_mono_fundecs_diff = Set.difference calls_newfunc_names_set mono_fundecs_names_set |> Set.toList
-    printfn "MONOFUNDECS: %A | CALLS RIGHT AFTER MAIN: %A" mono_fundecs calls
     match calls_mono_fundecs_diff with
       | [] -> mono_fundecs
       | fname'::fns ->
-        let ((fname, var_tps'), _) = List.find (fun (_, f') -> f' = fname') (Map.toList calls)
-        let (mono_fundec, calls') = monomorphizeFunDec absftab calls fname var_tps' fname'
+        let ((fname, var_tps'), (fname', tvtab)) = List.find (fun ((_, _), (f', _)) -> f' = fname') (Map.toList calls)
+        let (mono_fundec, calls') = monomorphizeFunDec absftab calls fname var_tps' fname' tvtab
         monomorphizeFunCalls (mono_fundecs@[mono_fundec]) calls'
   
   monomorphizeFunCalls [mainf] calls
