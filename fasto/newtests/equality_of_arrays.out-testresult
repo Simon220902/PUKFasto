@@ -1,7 +1,0 @@
-LEXBUFFER:
-FSharp.Text.Lexing+LexBuffer`1[System.Byte]
-LEXED PROGRAM:
-FUN (1, 0)
-true 
-
-
