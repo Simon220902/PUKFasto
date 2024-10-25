@@ -21,11 +21,6 @@ type TypeVarTable = Map<char, Type>
 
 type FunToNewFun = Map<(string*(Type list)), (string*TypeVarTable)>
 
-// let AddBuiltInFuns calls : FunToNewFun =
-//     Map.add ("chr", []) ("chr", Map.empty) calls
-//     |> Map.add ("ord", []) ("ord", Map.empty)
-let AddBuiltInFuns calls : FunToNewFun = calls
-
 // Should give more informative new function names than this but this is ok for now :O
 let mutable i = 0
 let newfname name =
@@ -150,7 +145,7 @@ let rec monomorphizeExp (ftab : AbsFunTable)
     | _ ->
       let (FunDec (fname, tpvars, rettype, parms, body, pos)) = match SymTab.lookup fname ftab with Some f -> f | None -> failwith (sprintf "ftab should contain all functions declared. Non-declared functions (%s) called should have been caught in Type Checker." fname)
       let var_tps' = List.map (AbsTypeToType tvtab) var_tps
-      match Map.tryFind (fname, var_tps') (AddBuiltInFuns calls) with
+      match Map.tryFind (fname, var_tps') calls with
       | Some (fname', _) ->
         let (es_tps', calls') = List.fold (fun (es_tps, calls') (e, tp) ->
                                             let (e', calls') = M calls' e
@@ -234,7 +229,7 @@ and monomorphizeFunArg (calls : FunToNewFun)
     | _ ->
       let (FunDec (fname, tpvars, rettype, parms, body, pos)) = match SymTab.lookup fname ftab with Some f -> f | None -> failwith "ftab should contain all functions declared. Non-declared functions called should have been caught in Type Checker."
       let var_tps' = List.map (AbsTypeToType tvtab) var_tps
-      match Map.tryFind (fname, var_tps') (AddBuiltInFuns calls) with
+      match Map.tryFind (fname, var_tps') calls with
       | Some (fname', _) -> (FunName (fname', []), calls)
       | None ->
         let fname' = newfname fname
