@@ -19,6 +19,12 @@ type AbsFunTable = SymTab.SymTab<TypedFunDec>
 type VarTable = SymTab.SymTab<AbsType>
 type TypeVarTable = Map<char, Type>
 
+type FunToNewFun = Map<(string*(Type list)), (string*TypeVarTable)>
+
+// let AddBuiltInFuns calls : FunToNewFun =
+//     Map.add ("chr", []) ("chr", Map.empty) calls
+//     |> Map.add ("ord", []) ("ord", Map.empty)
+let AddBuiltInFuns calls : FunToNewFun = calls
 
 // Should give more informative new function names than this but this is ok for now :O
 let mutable i = 0
@@ -38,8 +44,6 @@ let rec AbsTypeToType tvtab abstp : Type = // We know they will be bound since w
                  | None -> failwith (sprintf "TYPEVAR '%c NOT PRESENT IN tvtab." c)
 
 let rec AbsTypeParamToTypeParam tvtab (Param (pat, abstp)) = Param (pat, AbsTypeToType tvtab abstp)
-
-type FunToNewFun = Map<(string*(Type list)), (string*TypeVarTable)>
 
 let rec monomorphizeExp (ftab : AbsFunTable)
                         (tvtab : TypeVarTable)
@@ -135,28 +139,37 @@ let rec monomorphizeExp (ftab : AbsFunTable)
     (If (cond', e1', e2', p), calls')
   
   | Apply (fname, var_tps, es_tps, p) ->
-    let (FunDec (fname, tpvars, rettype, parms, body, pos)) = match SymTab.lookup fname ftab with Some f -> f | None -> failwith "ftab should contain all functions declared. Non-declared functions called should have been caught in Type Checker."
-    let var_tps' = List.map (AbsTypeToType tvtab) var_tps
-    match Map.tryFind (fname, var_tps') calls with
-    | Some (fname', _) ->
+    match fname with
+    | "chr" | "ord" -> 
       let (es_tps', calls') = List.fold (fun (es_tps, calls') (e, tp) ->
-                                          let (e', calls') = M calls' e
-                                          let tp' = AbsTypeToType tvtab tp
-                                          (es_tps@[(e', tp')], calls')
-                                        ) ([], calls) es_tps      
-      (Apply (fname', [], es_tps', p), calls')
-
-    | None ->
-      let fname' = newfname fname
+                                        let (e', calls') = M calls' e
+                                        let tp' = AbsTypeToType tvtab tp
+                                        (es_tps@[(e', tp')], calls')
+                                      ) ([], calls) es_tps 
+      (Apply (fname, [], es_tps', p), calls')
+    | _ ->
+      let (FunDec (fname, tpvars, rettype, parms, body, pos)) = match SymTab.lookup fname ftab with Some f -> f | None -> failwith (sprintf "ftab should contain all functions declared. Non-declared functions (%s) called should have been caught in Type Checker." fname)
       let var_tps' = List.map (AbsTypeToType tvtab) var_tps
-      let ftvtab = Map.ofList (List.zip tpvars var_tps') 
-      let calls' = Map.add (fname, var_tps') (fname', ftvtab) calls
-      let (es_tps', calls') = List.fold (fun (es_tps, calls') (e, tp) ->
-                                    let (e', calls') = M calls' e
-                                    let tp' = AbsTypeToType tvtab tp
-                                    (es_tps@[(e', tp')], calls')
-                                  ) ([], calls') es_tps
-      (Apply (fname', [], es_tps', p), calls')
+      match Map.tryFind (fname, var_tps') (AddBuiltInFuns calls) with
+      | Some (fname', _) ->
+        let (es_tps', calls') = List.fold (fun (es_tps, calls') (e, tp) ->
+                                            let (e', calls') = M calls' e
+                                            let tp' = AbsTypeToType tvtab tp
+                                            (es_tps@[(e', tp')], calls')
+                                          ) ([], calls) es_tps      
+        (Apply (fname', [], es_tps', p), calls')
+
+      | None ->
+        let fname' = newfname fname
+        let var_tps' = List.map (AbsTypeToType tvtab) var_tps
+        let ftvtab = Map.ofList (List.zip tpvars var_tps') 
+        let calls' = Map.add (fname, var_tps') (fname', ftvtab) calls
+        let (es_tps', calls') = List.fold (fun (es_tps, calls') (e, tp) ->
+                                      let (e', calls') = M calls' e
+                                      let tp' = AbsTypeToType tvtab tp
+                                      (es_tps@[(e', tp')], calls')
+                                    ) ([], calls') es_tps
+        (Apply (fname', [], es_tps', p), calls')
 
   | TupleEntry (e, t, i, p) ->
     let (e', calls') = M calls e
@@ -215,16 +228,20 @@ and monomorphizeFunArg (calls : FunToNewFun)
                        : (MonomorphizedFunArg * FunToNewFun) =
   match farg with
   | FunName (fname, var_tps) ->
-    let (FunDec (fname, tpvars, rettype, parms, body, pos)) = match SymTab.lookup fname ftab with Some f -> f | None -> failwith "ftab should contain all functions declared. Non-declared functions called should have been caught in Type Checker."
-    let var_tps' = List.map (AbsTypeToType tvtab) var_tps
-    match Map.tryFind (fname, var_tps') calls with
-    | Some (fname', _) -> (FunName (fname', []), calls)
-    | None ->
-      let fname' = newfname fname
+    match fname with
+    | "chr" | "ord" -> 
+      (FunName (fname, []), calls)
+    | _ ->
+      let (FunDec (fname, tpvars, rettype, parms, body, pos)) = match SymTab.lookup fname ftab with Some f -> f | None -> failwith "ftab should contain all functions declared. Non-declared functions called should have been caught in Type Checker."
       let var_tps' = List.map (AbsTypeToType tvtab) var_tps
-      let ftvtab = Map.ofList (List.zip tpvars var_tps') 
-      let calls' = Map.add (fname, var_tps') (fname', ftvtab) calls
-      (FunName (fname', []), calls')
+      match Map.tryFind (fname, var_tps') (AddBuiltInFuns calls) with
+      | Some (fname', _) -> (FunName (fname', []), calls)
+      | None ->
+        let fname' = newfname fname
+        let var_tps' = List.map (AbsTypeToType tvtab) var_tps
+        let ftvtab = Map.ofList (List.zip tpvars var_tps') 
+        let calls' = Map.add (fname, var_tps') (fname', ftvtab) calls
+        (FunName (fname', []), calls')
   | Lambda (rettype, parms, body, p) ->
     let rettype' = AbsTypeToType tvtab rettype
     let parms' = List.map (AbsTypeParamToTypeParam tvtab) parms
@@ -251,6 +268,7 @@ let monomorphizeFunDec (absftab : AbsFunTable)
 
 let MonomorphizeProg (prog : TypedProg) : MonomorphizedProg =
   let absftab = SymTab.fromList (List.map2 (fun (FunDec (fname, _, _, _, _, _)) f -> (fname, f)) prog prog)
+  
 
   let (mainf, calls) = match SymTab.lookup "main" absftab with
                         | None   -> raise (MyError("Could not find the main function", (0,0)))
