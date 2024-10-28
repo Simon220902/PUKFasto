@@ -67,13 +67,13 @@ let rec typeMatch (tpval : Type * Value) : bool =
       // | (TypeVar _, _) -> true // ??
       | (_, _) -> false
 
-let rec AbsTypeToType tvtab abstp : Type option =
+let rec absTypeToType tvtab abstp : Type option =
   match abstp with
   | AbsBase btp -> Some (Base btp)
-  | AbsTuple abstps -> List.map (AbsTypeToType tvtab) abstps
+  | AbsTuple abstps -> List.map (absTypeToType tvtab) abstps
                        |> List.fold (Option.map2 (fun lst tp -> lst@[tp])) (Some [])
                        |> Option.map (fun tps -> Tuple tps)
-  | AbsArray abstp -> AbsTypeToType tvtab abstp |> Option.map (fun tp -> Array tp)
+  | AbsArray abstp -> absTypeToType tvtab abstp |> Option.map (fun tp -> Array tp)
   | TypeVar s -> SymTab.lookup s tvtab
 
 let reportBadType (str : string)
@@ -105,7 +105,7 @@ let reportNonArray str v pos = reportBadType str "an array" v pos
 let reportNonTuple str v pos = reportBadType str "a tuple" v pos
 
 let getRetTypeOfFunArg tvtab abs_farg_ret_type pcall = 
-  match AbsTypeToType tvtab abs_farg_ret_type with
+  match absTypeToType tvtab abs_farg_ret_type with
   | Some tp -> tp
   | None -> raise (MyError ((sprintf "Return type %s uses an unbound type variable." (ppAbsType abs_farg_ret_type)), pcall))
 
@@ -152,7 +152,7 @@ let rec bindParams (fargs : Param<AbsType> list)
               ) names_num
     // Check types of arguments and types of values match
     List.iter (fun (Param (pat, absfatp), v) ->
-                match AbsTypeToType tvtab absfatp with
+                match absTypeToType tvtab absfatp with
                 | Some fatp ->
                   if not (typeMatch(fatp, v)) then
                     reportWrongType ("argument " + (ppPat 0 pat) + " of function " + fid)
@@ -515,13 +515,13 @@ and callFunWithVtable (fundec   : UntypedFunDec
           raise (MyError ("Length of variable types doesn't match length of type variables for ", pcall))
         
         let tvtab' = List.fold2 (fun tvtab tpvar var_tp ->
-                                  match AbsTypeToType tvtab var_tp with
+                                  match absTypeToType tvtab var_tp with
                                   | Some tp -> SymTab.bind tpvar tp tvtab
                                   | None -> raise (MyError ((sprintf "Trying to bind unbound type variable '%s to a type %s with an unbound type variable." tpvar (ppAbsType var_tp)), pcall))
                                 ) tvtab tpvars var_tps
         let vtab' = SymTab.combine (bindParams fargs tvtab' aargs fid pdcl pcall) vtab
         let res  = evalExp (body, vtab', ftab, tvtab')
-        let rtp = match AbsTypeToType tvtab' absrtp with
+        let rtp = match absTypeToType tvtab' absrtp with
                   | Some tp -> tp
                   | None -> raise (MyError ((sprintf "Return type %s uses an unbound type variable." (ppAbsType absrtp)), pcall))
         if typeMatch (rtp, res)

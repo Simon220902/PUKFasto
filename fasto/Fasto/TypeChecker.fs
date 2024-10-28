@@ -75,11 +75,11 @@ let reportUnknownId kind name pos =
 
 let reportOther msg pos = reportError msg pos
 
-let rec TypeToAbsType (tp : Type) : AbsType =
+let rec typeToAbsType (tp : Type) : AbsType =
   match tp with
   | Base btp -> AbsBase btp
-  | Tuple tps -> AbsTuple (List.map TypeToAbsType tps)
-  | Array tp -> AbsArray (TypeToAbsType tp)
+  | Tuple tps -> AbsTuple (List.map typeToAbsType tps)
+  | Array tp -> AbsArray (typeToAbsType tp)
 
 
 (* Type-check the two operands to a binary operator - they must both be
@@ -108,7 +108,7 @@ and checkExp  (ftab : FunTable)
               (exp  : UntypedExp)
             : (AbsType * TypedExp) =
     match exp with
-    | Constant  (v, pos) -> (TypeToAbsType (valueType v), Constant (v, pos))
+    | Constant  (v, pos) -> (typeToAbsType (valueType v), Constant (v, pos))
     | StringLit (s, pos) -> (AbsArray (AbsBase Char), StringLit (s, pos))
     | ArrayLit  ([], _, pos) -> reportOther "Impossible empty array" pos
     | ArrayLit  (exp::exps, _, pos) ->
