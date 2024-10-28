@@ -81,6 +81,14 @@ let rec typeToAbsType (tp : Type) : AbsType =
   | Tuple tps -> AbsTuple (List.map typeToAbsType tps)
   | Array tp -> AbsArray (typeToAbsType tp)
 
+let containsTypeVar tps =
+  let rec containsTypeVarHelper tp =
+    match tp with
+    | AbsBase tp -> false
+    | AbsTuple tps -> List.fold (fun b tp -> b || (containsTypeVarHelper tp)) false tps
+    | AbsArray tp -> containsTypeVarHelper tp
+    | TypeVar s -> true 
+  List.fold (fun b tp -> b && (containsTypeVarHelper tp)) false tps
 
 (* Type-check the two operands to a binary operator - they must both be
    of type 't'. Returns the decorated operands on success. *)
@@ -192,6 +200,9 @@ and checkExp  (ftab : FunTable)
         let (args, _) = List.unzip args_tps
         let nargs = List.length args
         let ntypes =  List.length expected_arg_types
+
+        if containsTypeVar var_tps then 
+          reportError (sprintf "The type arguments for the expression %s contains unbound type variables." (ppExp ppAbsType 0 (Apply (f, var_tps, args_tps, pos)))) pos
 
         if (List.length tp_vars) <> (List.length var_tps) then
           reportError (sprintf "Function %s expects %i type variables to be set but %i were set." f (List.length tp_vars) (List.length var_tps)) pos
