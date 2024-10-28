@@ -67,14 +67,16 @@ let rec typeMatch (tpval : Type * Value) : bool =
       // | (TypeVar _, _) -> true // ??
       | (_, _) -> false
 
-let rec absTypeToType tvtab abstp : Type option =
+let rec absTypeToType tvtab abstp pos : Type =
   match abstp with
-  | AbsBase btp -> Some (Base btp)
-  | AbsTuple abstps -> List.map (absTypeToType tvtab) abstps
-                       |> List.fold (Option.map2 (fun lst tp -> lst@[tp])) (Some [])
-                       |> Option.map (fun tps -> Tuple tps)
-  | AbsArray abstp -> absTypeToType tvtab abstp |> Option.map (fun tp -> Array tp)
-  | TypeVar s -> SymTab.lookup s tvtab
+  | AbsBase btp -> Base btp
+  | AbsTuple abstps -> Tuple (List.map (fun abstp -> absTypeToType tvtab abstp pos) abstps)
+  | AbsArray abstp -> absTypeToType tvtab abstp pos
+  | TypeVar s -> 
+    match SymTab.lookup s tvtab with
+    | Some tp -> tp
+    | _ -> raise (MyError("Unbound type variabe is being used.", pos))
+
 
 let reportBadType (str : string)
                   (want : string)
@@ -103,13 +105,6 @@ let reportWrongType str tp v pos = reportBadType str (ppType tp) v pos
 let reportNonArray str v pos = reportBadType str "an array" v pos
 
 let reportNonTuple str v pos = reportBadType str "a tuple" v pos
-
-let getRetTypeOfFunArg tvtab abs_farg_ret_type pcall = 
-  match absTypeToType tvtab abs_farg_ret_type with
-  | Some tp -> tp
-  | None -> raise (MyError ((sprintf "Return type %s uses an unbound type variable." (ppAbsType abs_farg_ret_type)), pcall))
-
-
 
 let rec bindPattern (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) : VarTable =
   match pat with
@@ -152,13 +147,10 @@ let rec bindParams (fargs : Param<AbsType> list)
               ) names_num
     // Check types of arguments and types of values match
     List.iter (fun (Param (pat, absfatp), v) ->
-                match absTypeToType tvtab absfatp with
-                | Some fatp ->
-                  if not (typeMatch(fatp, v)) then
-                    reportWrongType ("argument " + (ppPat 0 pat) + " of function " + fid)
-                                    fatp v pcall
-                | None ->
-                  raise (MyError ((sprintf "Trying to bind %s to a type %s with an unbound type variable." (ppPat 0 pat) (ppAbsType absfatp)), pcall))
+                let fatp = absTypeToType tvtab absfatp pcall
+                if not (typeMatch(fatp, v)) then
+                  reportWrongType ("argument " + (ppPat 0 pat) + " of function " + fid)
+                                  fatp v pcall
               ) (List.zip fargs aargs)
     List.fold2 (bindPattern pcall) (SymTab.empty ()) pats aargs
 
@@ -339,14 +331,14 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable, tvtab : TypeV
           | _ -> reportNonArray "argument of \"length\"" arr pos
   | Map (farg, arrexp, _, _, pos) ->
         let arr  = evalExp(arrexp, vtab, ftab, tvtab)
-        let farg_ret_type = getRetTypeOfFunArg tvtab (rtpFunArg farg ftab pos) pos
+        let farg_ret_type = absTypeToType tvtab (rtpFunArg farg ftab pos) pos
         match arr with
           | ArrayVal (lst,tp1) ->
                let mlst = List.map (fun x -> evalFunArg (farg, vtab, ftab, tvtab, pos, [x])) lst
                ArrayVal (mlst, farg_ret_type)
           | otherwise -> reportNonArray "2nd argument of \"map\"" arr pos
   | Reduce (farg, ne, arrexp, tp, pos) ->
-        let farg_ret_type = getRetTypeOfFunArg tvtab (rtpFunArg farg ftab pos) pos
+        let farg_ret_type = absTypeToType tvtab (rtpFunArg farg ftab pos) pos
         let arr  = evalExp(arrexp, vtab, ftab, tvtab)
         let nel  = evalExp(ne, vtab, ftab, tvtab)
         match arr with
@@ -374,7 +366,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable, tvtab : TypeV
                ArrayVal (flst,tp1)
           | otherwise -> reportNonArray "2nd argument of \"filter\"" arr pos
   | Scan (farg, ne, arrexp, _, pos) ->
-        let farg_ret_type = getRetTypeOfFunArg tvtab (rtpFunArg farg ftab pos) pos
+        let farg_ret_type = absTypeToType tvtab (rtpFunArg farg ftab pos) pos
         let arr  = evalExp(arrexp, vtab, ftab, tvtab)
         let nel  = evalExp(ne, vtab, ftab, tvtab)
         match arr with
@@ -514,16 +506,10 @@ and callFunWithVtable (fundec   : UntypedFunDec
         if var_tps.Length <> tpvars.Length then
           raise (MyError ("Length of variable types doesn't match length of type variables for ", pcall))
         
-        let tvtab' = List.fold2 (fun tvtab tpvar var_tp ->
-                                  match absTypeToType tvtab var_tp with
-                                  | Some tp -> SymTab.bind tpvar tp tvtab
-                                  | None -> raise (MyError ((sprintf "Trying to bind unbound type variable '%s to a type %s with an unbound type variable." tpvar (ppAbsType var_tp)), pcall))
-                                ) tvtab tpvars var_tps
+        let tvtab' = List.fold2 (fun tvtab tpvar var_tp -> SymTab.bind tpvar (absTypeToType tvtab var_tp pcall) tvtab) tvtab tpvars var_tps
         let vtab' = SymTab.combine (bindParams fargs tvtab' aargs fid pdcl pcall) vtab
         let res  = evalExp (body, vtab', ftab, tvtab')
-        let rtp = match absTypeToType tvtab' absrtp with
-                  | Some tp -> tp
-                  | None -> raise (MyError ((sprintf "Return type %s uses an unbound type variable." (ppAbsType absrtp)), pcall))
+        let rtp = absTypeToType tvtab' absrtp pcall
         if typeMatch (rtp, res)
         then res
         else reportWrongType ("result of function \"" + fid + "\"") rtp res pcall
