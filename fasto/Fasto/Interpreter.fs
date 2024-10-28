@@ -62,14 +62,8 @@ let rec typeMatch (tpval : Type * Value) : bool =
       | ( Base Char, CharVal _) -> true
       | ( Array t, ArrayVal (vals, tp) ) ->
         (t = tp) && (List.map (fun value -> typeMatch (t, value)) vals |> List.fold (&&) true)
-      | (Tuple t, TupleVal vs) ->
-        match t with
-          | [] ->
-            // If tuple type is unit
-            vs = []
-          | _ ->
-            // Else
-            List.fold2 (fun b t v -> b || (typeMatch (t, v))) false t vs
+      | (Tuple t, TupleVal vs) when t.Length = vs.Length ->
+        List.fold2 (fun b t v -> b && (typeMatch (t, v))) true t vs
       // | (TypeVar _, _) -> true // ??
       | (_, _) -> false
 
