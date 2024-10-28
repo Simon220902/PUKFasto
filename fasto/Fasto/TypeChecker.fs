@@ -202,11 +202,11 @@ and checkExp  (ftab : FunTable)
                        " argument(s), but got " + string nargs) pos
         
         let tvtab : TypeVarTable = SymTab.fromList (List.zip tp_vars var_tps) // We know the two lists are of the same length because of the if-statement above
-        let rec renameTypeVars abstp =
+        let rec substituteTypeVars abstp =
           match abstp with
           | AbsBase btp -> AbsBase btp
-          | AbsArray abstp -> AbsArray (renameTypeVars abstp)
-          | AbsTuple asbtps -> AbsTuple (List.map renameTypeVars asbtps)
+          | AbsArray abstp -> AbsArray (substituteTypeVars abstp)
+          | AbsTuple asbtps -> AbsTuple (List.map substituteTypeVars asbtps)
           | TypeVar s ->
             match SymTab.lookup s tvtab with
             | Some abstp -> abstp
@@ -215,15 +215,15 @@ and checkExp  (ftab : FunTable)
         let (tps_args, args_dec) =
             List.mapi2 (fun i ti ai ->
                           let (ti', ai') = checkExp ftab vtab ai
-                          let renamed_ti = renameTypeVars ti
+                          let renamed_ti = substituteTypeVars ti
                           if ti' <> renamed_ti then
                             reportTypeWrong ("function argument #"+string (i+1))
                                             renamed_ti ti' pos
                           (ti', ai'))
                        expected_arg_types args
             |> List.unzip
-        let renamed_result_type = renameTypeVars result_type
-        (renamed_result_type, Apply (f, var_tps, (List.zip args_dec tps_args), pos))
+        let substitued_result_type = substituteTypeVars result_type
+        (substitued_result_type, Apply (f, var_tps, (List.zip args_dec tps_args), pos))
     // | Apply _ -> failwith "Apply for functions with type variables not implemented yet."
     | Let (pat, exp, _, exp_body, pos) ->
       // Check that none of the variables in the pattern have the same name
