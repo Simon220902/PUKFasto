@@ -17,7 +17,7 @@ This also requires retyping of expressions but that should be "relatively" simpl
 
 type AbsFunTable = SymTab.SymTab<TypedFunDec>
 type VarTable = SymTab.SymTab<AbsType>
-type TypeVarTable = Map<char, Type>
+type TypeVarTable = SymTab.SymTab<Type>
 
 type FunToNewFun = Map<(string*(Type list)), (string*TypeVarTable)>
 
@@ -34,9 +34,9 @@ let rec AbsTypeToType tvtab abstp : Type = // We know they will be bound since w
   | AbsBase btp -> Base btp
   | AbsTuple abstps -> Tuple (List.map (AbsTypeToType tvtab) abstps)
   | AbsArray abstp -> Array (AbsTypeToType tvtab abstp)
-  | TypeVar c -> match Map.tryFind c tvtab with
+  | TypeVar s -> match SymTab.lookup s tvtab with
                  | Some tp -> tp
-                 | None -> failwith (sprintf "TYPEVAR '%c NOT PRESENT IN tvtab." c)
+                 | None -> failwith (sprintf "TYPEVAR '%s NOT PRESENT IN tvtab." s)
 
 let rec AbsTypeParamToTypeParam tvtab (Param (pat, abstp)) = Param (pat, AbsTypeToType tvtab abstp)
 
@@ -157,7 +157,7 @@ let rec monomorphizeExp (ftab : AbsFunTable)
       | None ->
         let fname' = newfname fname
         let var_tps' = List.map (AbsTypeToType tvtab) var_tps
-        let ftvtab = Map.ofList (List.zip tpvars var_tps') 
+        let ftvtab = SymTab.fromList (List.zip tpvars var_tps') 
         let calls' = Map.add (fname, var_tps') (fname', ftvtab) calls
         let (es_tps', calls') = List.fold (fun (es_tps, calls') (e, tp) ->
                                       let (e', calls') = M calls' e
@@ -234,7 +234,7 @@ and monomorphizeFunArg (calls : FunToNewFun)
       | None ->
         let fname' = newfname fname
         let var_tps' = List.map (AbsTypeToType tvtab) var_tps
-        let ftvtab = Map.ofList (List.zip tpvars var_tps') 
+        let ftvtab = SymTab.fromList (List.zip tpvars var_tps') 
         let calls' = Map.add (fname, var_tps') (fname', ftvtab) calls
         (FunName (fname', []), calls')
   | Lambda (rettype, parms, body, p) ->
@@ -268,9 +268,9 @@ let MonomorphizeProg (prog : TypedProg) : MonomorphizedProg =
   let (mainf, calls) = match SymTab.lookup "main" absftab with
                         | None   -> raise (MyError("Could not find the main function", (0,0)))
                         | Some (FunDec (fname, tpvars, rettype, parms, body, fpos)) ->
-                          let (body', calls) = monomorphizeExp absftab Map.empty Map.empty body
-                          let rettype' = AbsTypeToType Map.empty rettype
-                          let parms' = List.map (AbsTypeParamToTypeParam (Map.empty)) parms
+                          let (body', calls) = monomorphizeExp absftab (SymTab.empty()) Map.empty body
+                          let rettype' = AbsTypeToType (SymTab.empty()) rettype
+                          let parms' = List.map (AbsTypeParamToTypeParam (SymTab.empty())) parms
                           (FunDec (fname, [], rettype', parms', body', fpos), calls)
 
   let rec monomorphizeFunCalls mono_fundecs calls : MonomorphizedProg =

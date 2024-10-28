@@ -74,7 +74,7 @@ type AbsType =
   | AbsBase of BaseType
   | AbsTuple of AbsType list
   | AbsArray of AbsType
-  | TypeVar of char
+  | TypeVar of string
 
 type Type =
   | Base of BaseType
@@ -145,7 +145,7 @@ let rec ppAbsType = function
   | AbsBase btp -> ppBaseType btp
   | AbsArray tp -> "[" + ppAbsType tp + "]"
   | AbsTuple tps -> "(" + String.concat ", " (List.map ppAbsType tps) + ")"
-  | TypeVar c -> sprintf "'%c" c
+  | TypeVar s -> "'" + s
 
 (* Parameter declaration *)
 type Param<'U> =
@@ -225,7 +225,7 @@ and FunArg<'T, 'U> =
 (v) function's body,
 (vi) Position. *)
 type FunDec<'T, 'U> =
-  FunDec of string * char list * 'U * Param<'U> list * Exp<'T, 'U> * Position
+  FunDec of string * string list * 'U * Param<'U> list * Exp<'T, 'U> * Position
 
 
 (* Functions for extracting function properties *)
@@ -330,7 +330,7 @@ let ppFun pp_tp d = function
   | FunDec(id, tp_vars,rtp, args, body, _) -> ( "fun " + pp_tp rtp + " " + id +
                                         match tp_vars with
                                         | [] -> ""
-                                        | _  -> "<<" + (String.concat ", " (List.map (sprintf "'%c") tp_vars)) + ">>"
+                                        | _  -> "<<" + (String.concat ", " (List.map (sprintf "'%s") tp_vars)) + ">>"
                                         +
                                         "(" + ppParams pp_tp args + ") =" +
                                         indent (d+1) + ppExp pp_tp (d+1) body )

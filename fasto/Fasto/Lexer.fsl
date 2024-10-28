@@ -91,7 +91,7 @@ rule Token = parse
   | '\'' ['a'-'z']        {
                             let str0 = Encoding.UTF8.GetString(lexbuf.Lexeme)
                             let str1 = str0.Substring (1, (String.length str0) - 1)
-                            Parser.TYPEVAR (str1.Chars(0), (getPos lexbuf))
+                            Parser.TYPEVAR (str1, (getPos lexbuf))
                           }
   | '_'                   { Parser.UNDERSCORE (getPos lexbuf) }
   | '+'                   { Parser.PLUS   (getPos lexbuf) }

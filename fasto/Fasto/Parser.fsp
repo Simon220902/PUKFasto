@@ -106,8 +106,8 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 
 //information-carrying tokens
 %token <int * Position> NUM
-%token <char * Position> CHARLIT TYPEVAR
-%token <string * Position> ID STRINGLIT
+%token <char * Position> CHARLIT
+%token <string * Position> ID STRINGLIT TYPEVAR
 //keywords
 %token <Position> BOOL CHAR ELSE FN FUN IF IN INT LET THEN TRUE FALSE
 //specials

@@ -20,9 +20,9 @@ open AbSyn
 (* An exception for reporting type errors. *)
 exception MyError of string * Position
 //                     number of typevaribles, ..., ..., ...
-type FunTable = SymTab.SymTab<(char list * AbsType * AbsType list * Position)>
+type FunTable = SymTab.SymTab<(string list * AbsType * AbsType list * Position)>
 type VarTable = SymTab.SymTab<AbsType>
-type TypeVarTable = Map<char, AbsType>
+type TypeVarTable = SymTab.SymTab<AbsType>
 
 
 (* Table of predefined conversion functions *)
@@ -201,15 +201,14 @@ and checkExp  (ftab : FunTable)
           reportOther ("Arity mismatch: expected " + string ntypes +
                        " argument(s), but got " + string nargs) pos
         
-
-        let tvtab : TypeVarTable = Map.ofList (List.zip tp_vars var_tps) // We know the two lists are of the same length because of the if-statement above
+        let tvtab : TypeVarTable = SymTab.fromList (List.zip tp_vars var_tps) // We know the two lists are of the same length because of the if-statement above
         let rec renameTypeVars abstp =
           match abstp with
           | AbsBase btp -> AbsBase btp
           | AbsArray abstp -> AbsArray (renameTypeVars abstp)
           | AbsTuple asbtps -> AbsTuple (List.map renameTypeVars asbtps)
-          | TypeVar c ->
-            match Map.tryFind c tvtab with
+          | TypeVar s ->
+            match SymTab.lookup s tvtab with
             | Some abstp -> abstp
             | None -> failwith "Type variable not bound to type. Should have been caught by above if-statement."
         
@@ -462,17 +461,17 @@ let checkFun  (ftab   : FunTable)
             : TypedFunDec =
     let (FunDec (fname, tp_vars, rettype, parms, _, funpos)) = fundec
     // Check that there are no repeat type variables
-    let typeVarsString tp_vars = String.concat ", " (Set.map (sprintf "'%c") tp_vars)
-    let tp_vars_set = List.fold (fun s c ->
-                                  if Set.contains c s then
-                                    reportError (sprintf "Function %s contains the type variable '%c multiple times within <<...>>." fname c) funpos
-                                  else Set.add c s) Set.empty tp_vars
+    let typeVarsString tp_vars = String.concat ", " (Set.map (sprintf "'%s") tp_vars)
+    let tp_vars_set = List.fold (fun tp_var_set tp_var ->
+                                  if Set.contains tp_var tp_var_set then
+                                    reportError (sprintf "Function %s contains the type variable '%s multiple times within <<...>>." fname tp_var) funpos
+                                  else Set.add tp_var tp_var_set) Set.empty tp_vars
     // Check that all type variables are used in the type of the function
     let rec collectTypeVars = function
       | AbsBase btp -> Set.empty
       | AbsArray abstp -> collectTypeVars abstp
       | AbsTuple abstps -> List.fold (fun s abstp -> Set.union s (collectTypeVars abstp)) Set.empty abstps
-      | TypeVar c -> Set.singleton c
+      | TypeVar s -> Set.singleton s
 
     let fun_types_tp_vars_set = collectTypeVars (AbsTuple (rettype::(List.map (fun (Param (_, abstp)) -> abstp) parms)))
     

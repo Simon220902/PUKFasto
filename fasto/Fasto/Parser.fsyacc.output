@@ -51,8 +51,8 @@ state 0:  items:    _startProg ->  . Prog
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -110,8 +110,8 @@ state 1:  items:    _startProg -> Prog .
     action 'FALSE' (noprec):   accept
     action 'ID' (noprec):   accept
     action 'STRINGLIT' (noprec):   accept
-    action 'CHARLIT' (noprec):   accept
     action 'TYPEVAR' (noprec):   accept
+    action 'CHARLIT' (noprec):   accept
     action 'NUM' (noprec):   accept
     action 'error' (noprec):   accept
     action '#' (noprec):   accept
@@ -167,8 +167,8 @@ state 1:  items:    _startProg -> Prog .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -224,8 +224,8 @@ state 1:  items:    _startProg -> Prog .
     action 'FALSE' (noprec):   reduce Prog --> FunDecs 'EOF'
     action 'ID' (noprec):   reduce Prog --> FunDecs 'EOF'
     action 'STRINGLIT' (noprec):   reduce Prog --> FunDecs 'EOF'
-    action 'CHARLIT' (noprec):   reduce Prog --> FunDecs 'EOF'
     action 'TYPEVAR' (noprec):   reduce Prog --> FunDecs 'EOF'
+    action 'CHARLIT' (noprec):   reduce Prog --> FunDecs 'EOF'
     action 'NUM' (noprec):   reduce Prog --> FunDecs 'EOF'
     action 'error' (noprec):   reduce Prog --> FunDecs 'EOF'
     action '#' (noprec):   reduce Prog --> FunDecs 'EOF'
@@ -282,8 +282,8 @@ state 1:  items:    _startProg -> Prog .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   shift 35
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -343,8 +343,8 @@ state 5:  items:    FunDecs -> 'FUN' Fun . FunDecs
     action 'FALSE' (noprec):   reduce FunDecs --> 'FUN' Fun
     action 'ID' (noprec):   reduce FunDecs --> 'FUN' Fun
     action 'STRINGLIT' (noprec):   reduce FunDecs --> 'FUN' Fun
-    action 'CHARLIT' (noprec):   reduce FunDecs --> 'FUN' Fun
     action 'TYPEVAR' (noprec):   reduce FunDecs --> 'FUN' Fun
+    action 'CHARLIT' (noprec):   reduce FunDecs --> 'FUN' Fun
     action 'NUM' (noprec):   reduce FunDecs --> 'FUN' Fun
     action 'error' (noprec):   reduce FunDecs --> 'FUN' Fun
     action '#' (noprec):   reduce FunDecs --> 'FUN' Fun
@@ -401,8 +401,8 @@ state 6:  items:    FunDecs -> 'FUN' Fun FunDecs .
     action 'FALSE' (noprec):   reduce FunDecs --> 'FUN' Fun FunDecs
     action 'ID' (noprec):   reduce FunDecs --> 'FUN' Fun FunDecs
     action 'STRINGLIT' (noprec):   reduce FunDecs --> 'FUN' Fun FunDecs
-    action 'CHARLIT' (noprec):   reduce FunDecs --> 'FUN' Fun FunDecs
     action 'TYPEVAR' (noprec):   reduce FunDecs --> 'FUN' Fun FunDecs
+    action 'CHARLIT' (noprec):   reduce FunDecs --> 'FUN' Fun FunDecs
     action 'NUM' (noprec):   reduce FunDecs --> 'FUN' Fun FunDecs
     action 'error' (noprec):   reduce FunDecs --> 'FUN' Fun FunDecs
     action '#' (noprec):   reduce FunDecs --> 'FUN' Fun FunDecs
@@ -459,8 +459,8 @@ state 6:  items:    FunDecs -> 'FUN' Fun FunDecs .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   shift 8
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -517,8 +517,8 @@ state 6:  items:    FunDecs -> 'FUN' Fun FunDecs .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -574,8 +574,8 @@ state 6:  items:    FunDecs -> 'FUN' Fun FunDecs .
     action 'FALSE' (noprec):   reduce TypeVars --> 
     action 'ID' (noprec):   reduce TypeVars --> 
     action 'STRINGLIT' (noprec):   reduce TypeVars --> 
-    action 'CHARLIT' (noprec):   reduce TypeVars --> 
     action 'TYPEVAR' (noprec):   shift 22
+    action 'CHARLIT' (noprec):   reduce TypeVars --> 
     action 'NUM' (noprec):   reduce TypeVars --> 
     action 'error' (noprec):   reduce TypeVars --> 
     action '#' (noprec):   reduce TypeVars --> 
@@ -632,8 +632,8 @@ state 10:  items:    Fun -> AbsType 'ID' 'LDBLBRACKET' TypeVars . 'RDBLBRACKET' 
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -689,8 +689,8 @@ state 10:  items:    Fun -> AbsType 'ID' 'LDBLBRACKET' TypeVars . 'RDBLBRACKET' 
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -746,8 +746,8 @@ state 10:  items:    Fun -> AbsType 'ID' 'LDBLBRACKET' TypeVars . 'RDBLBRACKET' 
     action 'FALSE' (noprec):   reduce Params --> 
     action 'ID' (noprec):   reduce Params --> 
     action 'STRINGLIT' (noprec):   reduce Params --> 
-    action 'CHARLIT' (noprec):   reduce Params --> 
     action 'TYPEVAR' (noprec):   shift 35
+    action 'CHARLIT' (noprec):   reduce Params --> 
     action 'NUM' (noprec):   reduce Params --> 
     action 'error' (noprec):   reduce Params --> 
     action '#' (noprec):   reduce Params --> 
@@ -806,8 +806,8 @@ state 13:  items:    Fun -> AbsType 'ID' 'LDBLBRACKET' TypeVars 'RDBLBRACKET' 'L
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -863,8 +863,8 @@ state 13:  items:    Fun -> AbsType 'ID' 'LDBLBRACKET' TypeVars 'RDBLBRACKET' 'L
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -920,8 +920,8 @@ state 13:  items:    Fun -> AbsType 'ID' 'LDBLBRACKET' TypeVars 'RDBLBRACKET' 'L
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -990,8 +990,8 @@ state 16:  items:    Fun -> AbsType 'ID' 'LDBLBRACKET' TypeVars 'RDBLBRACKET' 'L
     action 'FALSE' (noprec):   reduce Fun --> AbsType 'ID' 'LDBLBRACKET' TypeVars 'RDBLBRACKET' 'LPAR' Params 'RPAR' 'EQ' Exp
     action 'ID' (noprec):   reduce Fun --> AbsType 'ID' 'LDBLBRACKET' TypeVars 'RDBLBRACKET' 'LPAR' Params 'RPAR' 'EQ' Exp
     action 'STRINGLIT' (noprec):   reduce Fun --> AbsType 'ID' 'LDBLBRACKET' TypeVars 'RDBLBRACKET' 'LPAR' Params 'RPAR' 'EQ' Exp
-    action 'CHARLIT' (noprec):   reduce Fun --> AbsType 'ID' 'LDBLBRACKET' TypeVars 'RDBLBRACKET' 'LPAR' Params 'RPAR' 'EQ' Exp
     action 'TYPEVAR' (noprec):   reduce Fun --> AbsType 'ID' 'LDBLBRACKET' TypeVars 'RDBLBRACKET' 'LPAR' Params 'RPAR' 'EQ' Exp
+    action 'CHARLIT' (noprec):   reduce Fun --> AbsType 'ID' 'LDBLBRACKET' TypeVars 'RDBLBRACKET' 'LPAR' Params 'RPAR' 'EQ' Exp
     action 'NUM' (noprec):   reduce Fun --> AbsType 'ID' 'LDBLBRACKET' TypeVars 'RDBLBRACKET' 'LPAR' Params 'RPAR' 'EQ' Exp
     action 'error' (noprec):   reduce Fun --> AbsType 'ID' 'LDBLBRACKET' TypeVars 'RDBLBRACKET' 'LPAR' Params 'RPAR' 'EQ' Exp
     action '#' (noprec):   reduce Fun --> AbsType 'ID' 'LDBLBRACKET' TypeVars 'RDBLBRACKET' 'LPAR' Params 'RPAR' 'EQ' Exp
@@ -1047,8 +1047,8 @@ state 16:  items:    Fun -> AbsType 'ID' 'LDBLBRACKET' TypeVars 'RDBLBRACKET' 'L
     action 'FALSE' (noprec):   reduce Params --> 
     action 'ID' (noprec):   reduce Params --> 
     action 'STRINGLIT' (noprec):   reduce Params --> 
-    action 'CHARLIT' (noprec):   reduce Params --> 
     action 'TYPEVAR' (noprec):   shift 35
+    action 'CHARLIT' (noprec):   reduce Params --> 
     action 'NUM' (noprec):   reduce Params --> 
     action 'error' (noprec):   reduce Params --> 
     action '#' (noprec):   reduce Params --> 
@@ -1107,8 +1107,8 @@ state 18:  items:    Fun -> AbsType 'ID' 'LPAR' Params . 'RPAR' 'EQ' Exp
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -1164,8 +1164,8 @@ state 18:  items:    Fun -> AbsType 'ID' 'LPAR' Params . 'RPAR' 'EQ' Exp
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -1221,8 +1221,8 @@ state 18:  items:    Fun -> AbsType 'ID' 'LPAR' Params . 'RPAR' 'EQ' Exp
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -1291,8 +1291,8 @@ state 21:  items:    Fun -> AbsType 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp .
     action 'FALSE' (noprec):   reduce Fun --> AbsType 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp
     action 'ID' (noprec):   reduce Fun --> AbsType 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp
     action 'STRINGLIT' (noprec):   reduce Fun --> AbsType 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp
-    action 'CHARLIT' (noprec):   reduce Fun --> AbsType 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp
     action 'TYPEVAR' (noprec):   reduce Fun --> AbsType 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp
+    action 'CHARLIT' (noprec):   reduce Fun --> AbsType 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp
     action 'NUM' (noprec):   reduce Fun --> AbsType 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp
     action 'error' (noprec):   reduce Fun --> AbsType 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp
     action '#' (noprec):   reduce Fun --> AbsType 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp
@@ -1349,8 +1349,8 @@ state 21:  items:    Fun -> AbsType 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp .
     action 'FALSE' (noprec):   reduce TypeVars --> 'TYPEVAR'
     action 'ID' (noprec):   reduce TypeVars --> 'TYPEVAR'
     action 'STRINGLIT' (noprec):   reduce TypeVars --> 'TYPEVAR'
-    action 'CHARLIT' (noprec):   reduce TypeVars --> 'TYPEVAR'
     action 'TYPEVAR' (noprec):   reduce TypeVars --> 'TYPEVAR'
+    action 'CHARLIT' (noprec):   reduce TypeVars --> 'TYPEVAR'
     action 'NUM' (noprec):   reduce TypeVars --> 'TYPEVAR'
     action 'error' (noprec):   reduce TypeVars --> 'TYPEVAR'
     action '#' (noprec):   reduce TypeVars --> 'TYPEVAR'
@@ -1406,8 +1406,8 @@ state 21:  items:    Fun -> AbsType 'ID' 'LPAR' Params 'RPAR' 'EQ' Exp .
     action 'FALSE' (noprec):   reduce TypeVars --> 
     action 'ID' (noprec):   reduce TypeVars --> 
     action 'STRINGLIT' (noprec):   reduce TypeVars --> 
-    action 'CHARLIT' (noprec):   reduce TypeVars --> 
     action 'TYPEVAR' (noprec):   shift 22
+    action 'CHARLIT' (noprec):   reduce TypeVars --> 
     action 'NUM' (noprec):   reduce TypeVars --> 
     action 'error' (noprec):   reduce TypeVars --> 
     action '#' (noprec):   reduce TypeVars --> 
@@ -1464,8 +1464,8 @@ state 24:  items:    TypeVars -> 'TYPEVAR' 'COMMA' TypeVars .
     action 'FALSE' (noprec):   reduce TypeVars --> 'TYPEVAR' 'COMMA' TypeVars
     action 'ID' (noprec):   reduce TypeVars --> 'TYPEVAR' 'COMMA' TypeVars
     action 'STRINGLIT' (noprec):   reduce TypeVars --> 'TYPEVAR' 'COMMA' TypeVars
-    action 'CHARLIT' (noprec):   reduce TypeVars --> 'TYPEVAR' 'COMMA' TypeVars
     action 'TYPEVAR' (noprec):   reduce TypeVars --> 'TYPEVAR' 'COMMA' TypeVars
+    action 'CHARLIT' (noprec):   reduce TypeVars --> 'TYPEVAR' 'COMMA' TypeVars
     action 'NUM' (noprec):   reduce TypeVars --> 'TYPEVAR' 'COMMA' TypeVars
     action 'error' (noprec):   reduce TypeVars --> 'TYPEVAR' 'COMMA' TypeVars
     action '#' (noprec):   reduce TypeVars --> 'TYPEVAR' 'COMMA' TypeVars
@@ -1521,8 +1521,8 @@ state 24:  items:    TypeVars -> 'TYPEVAR' 'COMMA' TypeVars .
     action 'FALSE' (noprec):   reduce BaseType --> 'INT'
     action 'ID' (noprec):   reduce BaseType --> 'INT'
     action 'STRINGLIT' (noprec):   reduce BaseType --> 'INT'
-    action 'CHARLIT' (noprec):   reduce BaseType --> 'INT'
     action 'TYPEVAR' (noprec):   reduce BaseType --> 'INT'
+    action 'CHARLIT' (noprec):   reduce BaseType --> 'INT'
     action 'NUM' (noprec):   reduce BaseType --> 'INT'
     action 'error' (noprec):   reduce BaseType --> 'INT'
     action '#' (noprec):   reduce BaseType --> 'INT'
@@ -1578,8 +1578,8 @@ state 24:  items:    TypeVars -> 'TYPEVAR' 'COMMA' TypeVars .
     action 'FALSE' (noprec):   reduce BaseType --> 'CHAR'
     action 'ID' (noprec):   reduce BaseType --> 'CHAR'
     action 'STRINGLIT' (noprec):   reduce BaseType --> 'CHAR'
-    action 'CHARLIT' (noprec):   reduce BaseType --> 'CHAR'
     action 'TYPEVAR' (noprec):   reduce BaseType --> 'CHAR'
+    action 'CHARLIT' (noprec):   reduce BaseType --> 'CHAR'
     action 'NUM' (noprec):   reduce BaseType --> 'CHAR'
     action 'error' (noprec):   reduce BaseType --> 'CHAR'
     action '#' (noprec):   reduce BaseType --> 'CHAR'
@@ -1635,8 +1635,8 @@ state 24:  items:    TypeVars -> 'TYPEVAR' 'COMMA' TypeVars .
     action 'FALSE' (noprec):   reduce BaseType --> 'BOOL'
     action 'ID' (noprec):   reduce BaseType --> 'BOOL'
     action 'STRINGLIT' (noprec):   reduce BaseType --> 'BOOL'
-    action 'CHARLIT' (noprec):   reduce BaseType --> 'BOOL'
     action 'TYPEVAR' (noprec):   reduce BaseType --> 'BOOL'
+    action 'CHARLIT' (noprec):   reduce BaseType --> 'BOOL'
     action 'NUM' (noprec):   reduce BaseType --> 'BOOL'
     action 'error' (noprec):   reduce BaseType --> 'BOOL'
     action '#' (noprec):   reduce BaseType --> 'BOOL'
@@ -1692,8 +1692,8 @@ state 24:  items:    TypeVars -> 'TYPEVAR' 'COMMA' TypeVars .
     action 'FALSE' (noprec):   reduce AbsType --> BaseType
     action 'ID' (noprec):   reduce AbsType --> BaseType
     action 'STRINGLIT' (noprec):   reduce AbsType --> BaseType
-    action 'CHARLIT' (noprec):   reduce AbsType --> BaseType
     action 'TYPEVAR' (noprec):   reduce AbsType --> BaseType
+    action 'CHARLIT' (noprec):   reduce AbsType --> BaseType
     action 'NUM' (noprec):   reduce AbsType --> BaseType
     action 'error' (noprec):   reduce AbsType --> BaseType
     action '#' (noprec):   reduce AbsType --> BaseType
@@ -1749,8 +1749,8 @@ state 24:  items:    TypeVars -> 'TYPEVAR' 'COMMA' TypeVars .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   shift 35
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -1808,8 +1808,8 @@ state 30:  items:    AbsType -> 'LBRACKET' AbsType . 'RBRACKET'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -1865,8 +1865,8 @@ state 30:  items:    AbsType -> 'LBRACKET' AbsType . 'RBRACKET'
     action 'FALSE' (noprec):   reduce AbsType --> 'LBRACKET' AbsType 'RBRACKET'
     action 'ID' (noprec):   reduce AbsType --> 'LBRACKET' AbsType 'RBRACKET'
     action 'STRINGLIT' (noprec):   reduce AbsType --> 'LBRACKET' AbsType 'RBRACKET'
-    action 'CHARLIT' (noprec):   reduce AbsType --> 'LBRACKET' AbsType 'RBRACKET'
     action 'TYPEVAR' (noprec):   reduce AbsType --> 'LBRACKET' AbsType 'RBRACKET'
+    action 'CHARLIT' (noprec):   reduce AbsType --> 'LBRACKET' AbsType 'RBRACKET'
     action 'NUM' (noprec):   reduce AbsType --> 'LBRACKET' AbsType 'RBRACKET'
     action 'error' (noprec):   reduce AbsType --> 'LBRACKET' AbsType 'RBRACKET'
     action '#' (noprec):   reduce AbsType --> 'LBRACKET' AbsType 'RBRACKET'
@@ -1922,8 +1922,8 @@ state 30:  items:    AbsType -> 'LBRACKET' AbsType . 'RBRACKET'
     action 'FALSE' (noprec):   reduce AbsTypes --> 
     action 'ID' (noprec):   reduce AbsTypes --> 
     action 'STRINGLIT' (noprec):   reduce AbsTypes --> 
-    action 'CHARLIT' (noprec):   reduce AbsTypes --> 
     action 'TYPEVAR' (noprec):   shift 35
+    action 'CHARLIT' (noprec):   reduce AbsTypes --> 
     action 'NUM' (noprec):   reduce AbsTypes --> 
     action 'error' (noprec):   reduce AbsTypes --> 
     action '#' (noprec):   reduce AbsTypes --> 
@@ -1982,8 +1982,8 @@ state 33:  items:    AbsType -> 'LPAR' AbsTypes . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -2039,8 +2039,8 @@ state 33:  items:    AbsType -> 'LPAR' AbsTypes . 'RPAR'
     action 'FALSE' (noprec):   reduce AbsType --> 'LPAR' AbsTypes 'RPAR'
     action 'ID' (noprec):   reduce AbsType --> 'LPAR' AbsTypes 'RPAR'
     action 'STRINGLIT' (noprec):   reduce AbsType --> 'LPAR' AbsTypes 'RPAR'
-    action 'CHARLIT' (noprec):   reduce AbsType --> 'LPAR' AbsTypes 'RPAR'
     action 'TYPEVAR' (noprec):   reduce AbsType --> 'LPAR' AbsTypes 'RPAR'
+    action 'CHARLIT' (noprec):   reduce AbsType --> 'LPAR' AbsTypes 'RPAR'
     action 'NUM' (noprec):   reduce AbsType --> 'LPAR' AbsTypes 'RPAR'
     action 'error' (noprec):   reduce AbsType --> 'LPAR' AbsTypes 'RPAR'
     action '#' (noprec):   reduce AbsType --> 'LPAR' AbsTypes 'RPAR'
@@ -2096,8 +2096,8 @@ state 33:  items:    AbsType -> 'LPAR' AbsTypes . 'RPAR'
     action 'FALSE' (noprec):   reduce AbsType --> 'TYPEVAR'
     action 'ID' (noprec):   reduce AbsType --> 'TYPEVAR'
     action 'STRINGLIT' (noprec):   reduce AbsType --> 'TYPEVAR'
-    action 'CHARLIT' (noprec):   reduce AbsType --> 'TYPEVAR'
     action 'TYPEVAR' (noprec):   reduce AbsType --> 'TYPEVAR'
+    action 'CHARLIT' (noprec):   reduce AbsType --> 'TYPEVAR'
     action 'NUM' (noprec):   reduce AbsType --> 'TYPEVAR'
     action 'error' (noprec):   reduce AbsType --> 'TYPEVAR'
     action '#' (noprec):   reduce AbsType --> 'TYPEVAR'
@@ -2154,8 +2154,8 @@ state 33:  items:    AbsType -> 'LPAR' AbsTypes . 'RPAR'
     action 'FALSE' (noprec):   reduce AbsTypes --> AbsType
     action 'ID' (noprec):   reduce AbsTypes --> AbsType
     action 'STRINGLIT' (noprec):   reduce AbsTypes --> AbsType
-    action 'CHARLIT' (noprec):   reduce AbsTypes --> AbsType
     action 'TYPEVAR' (noprec):   reduce AbsTypes --> AbsType
+    action 'CHARLIT' (noprec):   reduce AbsTypes --> AbsType
     action 'NUM' (noprec):   reduce AbsTypes --> AbsType
     action 'error' (noprec):   reduce AbsTypes --> AbsType
     action '#' (noprec):   reduce AbsTypes --> AbsType
@@ -2211,8 +2211,8 @@ state 33:  items:    AbsType -> 'LPAR' AbsTypes . 'RPAR'
     action 'FALSE' (noprec):   reduce AbsTypes --> 
     action 'ID' (noprec):   reduce AbsTypes --> 
     action 'STRINGLIT' (noprec):   reduce AbsTypes --> 
-    action 'CHARLIT' (noprec):   reduce AbsTypes --> 
     action 'TYPEVAR' (noprec):   shift 35
+    action 'CHARLIT' (noprec):   reduce AbsTypes --> 
     action 'NUM' (noprec):   reduce AbsTypes --> 
     action 'error' (noprec):   reduce AbsTypes --> 
     action '#' (noprec):   reduce AbsTypes --> 
@@ -2271,8 +2271,8 @@ state 38:  items:    AbsTypes -> AbsType 'COMMA' AbsTypes .
     action 'FALSE' (noprec):   reduce AbsTypes --> AbsType 'COMMA' AbsTypes
     action 'ID' (noprec):   reduce AbsTypes --> AbsType 'COMMA' AbsTypes
     action 'STRINGLIT' (noprec):   reduce AbsTypes --> AbsType 'COMMA' AbsTypes
-    action 'CHARLIT' (noprec):   reduce AbsTypes --> AbsType 'COMMA' AbsTypes
     action 'TYPEVAR' (noprec):   reduce AbsTypes --> AbsType 'COMMA' AbsTypes
+    action 'CHARLIT' (noprec):   reduce AbsTypes --> AbsType 'COMMA' AbsTypes
     action 'NUM' (noprec):   reduce AbsTypes --> AbsType 'COMMA' AbsTypes
     action 'error' (noprec):   reduce AbsTypes --> AbsType 'COMMA' AbsTypes
     action '#' (noprec):   reduce AbsTypes --> AbsType 'COMMA' AbsTypes
@@ -2329,8 +2329,8 @@ state 38:  items:    AbsTypes -> AbsType 'COMMA' AbsTypes .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   shift 166
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -2388,8 +2388,8 @@ state 40:  items:    Params -> AbsType Pat . 'COMMA' Params
     action 'FALSE' (noprec):   reduce Params --> AbsType Pat
     action 'ID' (noprec):   reduce Params --> AbsType Pat
     action 'STRINGLIT' (noprec):   reduce Params --> AbsType Pat
-    action 'CHARLIT' (noprec):   reduce Params --> AbsType Pat
     action 'TYPEVAR' (noprec):   reduce Params --> AbsType Pat
+    action 'CHARLIT' (noprec):   reduce Params --> AbsType Pat
     action 'NUM' (noprec):   reduce Params --> AbsType Pat
     action 'error' (noprec):   reduce Params --> AbsType Pat
     action '#' (noprec):   reduce Params --> AbsType Pat
@@ -2445,8 +2445,8 @@ state 40:  items:    Params -> AbsType Pat . 'COMMA' Params
     action 'FALSE' (noprec):   reduce Params --> 
     action 'ID' (noprec):   reduce Params --> 
     action 'STRINGLIT' (noprec):   reduce Params --> 
-    action 'CHARLIT' (noprec):   reduce Params --> 
     action 'TYPEVAR' (noprec):   shift 35
+    action 'CHARLIT' (noprec):   reduce Params --> 
     action 'NUM' (noprec):   reduce Params --> 
     action 'error' (noprec):   reduce Params --> 
     action '#' (noprec):   reduce Params --> 
@@ -2505,8 +2505,8 @@ state 42:  items:    Params -> AbsType Pat 'COMMA' Params .
     action 'FALSE' (noprec):   reduce Params --> AbsType Pat 'COMMA' Params
     action 'ID' (noprec):   reduce Params --> AbsType Pat 'COMMA' Params
     action 'STRINGLIT' (noprec):   reduce Params --> AbsType Pat 'COMMA' Params
-    action 'CHARLIT' (noprec):   reduce Params --> AbsType Pat 'COMMA' Params
     action 'TYPEVAR' (noprec):   reduce Params --> AbsType Pat 'COMMA' Params
+    action 'CHARLIT' (noprec):   reduce Params --> AbsType Pat 'COMMA' Params
     action 'NUM' (noprec):   reduce Params --> AbsType Pat 'COMMA' Params
     action 'error' (noprec):   reduce Params --> AbsType Pat 'COMMA' Params
     action '#' (noprec):   reduce Params --> AbsType Pat 'COMMA' Params
@@ -2562,8 +2562,8 @@ state 42:  items:    Params -> AbsType Pat 'COMMA' Params .
     action 'FALSE' (noprec):   reduce Exp --> ConstantVal
     action 'ID' (noprec):   reduce Exp --> ConstantVal
     action 'STRINGLIT' (noprec):   reduce Exp --> ConstantVal
-    action 'CHARLIT' (noprec):   reduce Exp --> ConstantVal
     action 'TYPEVAR' (noprec):   reduce Exp --> ConstantVal
+    action 'CHARLIT' (noprec):   reduce Exp --> ConstantVal
     action 'NUM' (noprec):   reduce Exp --> ConstantVal
     action 'error' (noprec):   reduce Exp --> ConstantVal
     action '#' (noprec):   reduce Exp --> ConstantVal
@@ -2621,8 +2621,8 @@ state 42:  items:    Params -> AbsType Pat 'COMMA' Params .
     action 'FALSE' (noprec):   reduce Exp --> ConstantVal
     action 'ID' (noprec):   reduce Exp --> ConstantVal
     action 'STRINGLIT' (noprec):   reduce Exp --> ConstantVal
-    action 'CHARLIT' (noprec):   reduce Exp --> ConstantVal
     action 'TYPEVAR' (noprec):   reduce Exp --> ConstantVal
+    action 'CHARLIT' (noprec):   reduce Exp --> ConstantVal
     action 'NUM' (noprec):   reduce Exp --> ConstantVal
     action 'error' (noprec):   reduce Exp --> ConstantVal
     action '#' (noprec):   reduce Exp --> ConstantVal
@@ -2679,8 +2679,8 @@ state 42:  items:    Params -> AbsType Pat 'COMMA' Params .
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   reduce ConstantVals --> 
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   reduce ConstantVals --> 
     action '#' (noprec):   reduce ConstantVals --> 
@@ -2741,8 +2741,8 @@ state 46:  items:    Exp -> 'LCURLY' ArrExps . 'RCURLY'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -2798,8 +2798,8 @@ state 46:  items:    Exp -> 'LCURLY' ArrExps . 'RCURLY'
     action 'FALSE' (noprec):   reduce Exp --> 'LCURLY' ArrExps 'RCURLY'
     action 'ID' (noprec):   reduce Exp --> 'LCURLY' ArrExps 'RCURLY'
     action 'STRINGLIT' (noprec):   reduce Exp --> 'LCURLY' ArrExps 'RCURLY'
-    action 'CHARLIT' (noprec):   reduce Exp --> 'LCURLY' ArrExps 'RCURLY'
     action 'TYPEVAR' (noprec):   reduce Exp --> 'LCURLY' ArrExps 'RCURLY'
+    action 'CHARLIT' (noprec):   reduce Exp --> 'LCURLY' ArrExps 'RCURLY'
     action 'NUM' (noprec):   reduce Exp --> 'LCURLY' ArrExps 'RCURLY'
     action 'error' (noprec):   reduce Exp --> 'LCURLY' ArrExps 'RCURLY'
     action '#' (noprec):   reduce Exp --> 'LCURLY' ArrExps 'RCURLY'
@@ -2856,8 +2856,8 @@ state 46:  items:    Exp -> 'LCURLY' ArrExps . 'RCURLY'
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   reduce Exps --> 
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   reduce Exps --> 
     action '#' (noprec):   reduce Exps --> 
@@ -2917,8 +2917,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -2974,8 +2974,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   reduce Exp --> 'LPAR' Exps 'RPAR'
     action 'ID' (noprec):   reduce Exp --> 'LPAR' Exps 'RPAR'
     action 'STRINGLIT' (noprec):   reduce Exp --> 'LPAR' Exps 'RPAR'
-    action 'CHARLIT' (noprec):   reduce Exp --> 'LPAR' Exps 'RPAR'
     action 'TYPEVAR' (noprec):   reduce Exp --> 'LPAR' Exps 'RPAR'
+    action 'CHARLIT' (noprec):   reduce Exp --> 'LPAR' Exps 'RPAR'
     action 'NUM' (noprec):   reduce Exp --> 'LPAR' Exps 'RPAR'
     action 'error' (noprec):   reduce Exp --> 'LPAR' Exps 'RPAR'
     action '#' (noprec):   reduce Exp --> 'LPAR' Exps 'RPAR'
@@ -3033,8 +3033,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   reduce Exp --> 'ID'
     action 'ID' (noprec):   reduce Exp --> 'ID'
     action 'STRINGLIT' (noprec):   reduce Exp --> 'ID'
-    action 'CHARLIT' (noprec):   reduce Exp --> 'ID'
     action 'TYPEVAR' (noprec):   reduce Exp --> 'ID'
+    action 'CHARLIT' (noprec):   reduce Exp --> 'ID'
     action 'NUM' (noprec):   reduce Exp --> 'ID'
     action 'error' (noprec):   reduce Exp --> 'ID'
     action '#' (noprec):   reduce Exp --> 'ID'
@@ -3100,8 +3100,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (explicit left 9997):   reduce Exp --> Exp 'PLUS' Exp
     action 'ID' (explicit left 9997):   reduce Exp --> Exp 'PLUS' Exp
     action 'STRINGLIT' (explicit left 9997):   reduce Exp --> Exp 'PLUS' Exp
-    action 'CHARLIT' (explicit left 9997):   reduce Exp --> Exp 'PLUS' Exp
     action 'TYPEVAR' (explicit left 9997):   reduce Exp --> Exp 'PLUS' Exp
+    action 'CHARLIT' (explicit left 9997):   reduce Exp --> Exp 'PLUS' Exp
     action 'NUM' (explicit left 9997):   reduce Exp --> Exp 'PLUS' Exp
     action 'error' (explicit left 9997):   reduce Exp --> Exp 'PLUS' Exp
     action '#' (explicit left 9997):   reduce Exp --> Exp 'PLUS' Exp
@@ -3167,8 +3167,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (explicit left 9997):   reduce Exp --> Exp 'MINUS' Exp
     action 'ID' (explicit left 9997):   reduce Exp --> Exp 'MINUS' Exp
     action 'STRINGLIT' (explicit left 9997):   reduce Exp --> Exp 'MINUS' Exp
-    action 'CHARLIT' (explicit left 9997):   reduce Exp --> Exp 'MINUS' Exp
     action 'TYPEVAR' (explicit left 9997):   reduce Exp --> Exp 'MINUS' Exp
+    action 'CHARLIT' (explicit left 9997):   reduce Exp --> Exp 'MINUS' Exp
     action 'NUM' (explicit left 9997):   reduce Exp --> Exp 'MINUS' Exp
     action 'error' (explicit left 9997):   reduce Exp --> Exp 'MINUS' Exp
     action '#' (explicit left 9997):   reduce Exp --> Exp 'MINUS' Exp
@@ -3234,8 +3234,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (explicit left 9998):   reduce Exp --> Exp 'TIMES' Exp
     action 'ID' (explicit left 9998):   reduce Exp --> Exp 'TIMES' Exp
     action 'STRINGLIT' (explicit left 9998):   reduce Exp --> Exp 'TIMES' Exp
-    action 'CHARLIT' (explicit left 9998):   reduce Exp --> Exp 'TIMES' Exp
     action 'TYPEVAR' (explicit left 9998):   reduce Exp --> Exp 'TIMES' Exp
+    action 'CHARLIT' (explicit left 9998):   reduce Exp --> Exp 'TIMES' Exp
     action 'NUM' (explicit left 9998):   reduce Exp --> Exp 'TIMES' Exp
     action 'error' (explicit left 9998):   reduce Exp --> Exp 'TIMES' Exp
     action '#' (explicit left 9998):   reduce Exp --> Exp 'TIMES' Exp
@@ -3301,8 +3301,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (explicit left 9998):   reduce Exp --> Exp 'DIV' Exp
     action 'ID' (explicit left 9998):   reduce Exp --> Exp 'DIV' Exp
     action 'STRINGLIT' (explicit left 9998):   reduce Exp --> Exp 'DIV' Exp
-    action 'CHARLIT' (explicit left 9998):   reduce Exp --> Exp 'DIV' Exp
     action 'TYPEVAR' (explicit left 9998):   reduce Exp --> Exp 'DIV' Exp
+    action 'CHARLIT' (explicit left 9998):   reduce Exp --> Exp 'DIV' Exp
     action 'NUM' (explicit left 9998):   reduce Exp --> Exp 'DIV' Exp
     action 'error' (explicit left 9998):   reduce Exp --> Exp 'DIV' Exp
     action '#' (explicit left 9998):   reduce Exp --> Exp 'DIV' Exp
@@ -3368,8 +3368,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (explicit nonassoc 9999):   reduce Exp --> 'NEG' Exp
     action 'ID' (explicit nonassoc 9999):   reduce Exp --> 'NEG' Exp
     action 'STRINGLIT' (explicit nonassoc 9999):   reduce Exp --> 'NEG' Exp
-    action 'CHARLIT' (explicit nonassoc 9999):   reduce Exp --> 'NEG' Exp
     action 'TYPEVAR' (explicit nonassoc 9999):   reduce Exp --> 'NEG' Exp
+    action 'CHARLIT' (explicit nonassoc 9999):   reduce Exp --> 'NEG' Exp
     action 'NUM' (explicit nonassoc 9999):   reduce Exp --> 'NEG' Exp
     action 'error' (explicit nonassoc 9999):   reduce Exp --> 'NEG' Exp
     action '#' (explicit nonassoc 9999):   reduce Exp --> 'NEG' Exp
@@ -3435,8 +3435,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (explicit left 9996):   reduce Exp --> Exp 'DEQ' Exp
     action 'ID' (explicit left 9996):   reduce Exp --> Exp 'DEQ' Exp
     action 'STRINGLIT' (explicit left 9996):   reduce Exp --> Exp 'DEQ' Exp
-    action 'CHARLIT' (explicit left 9996):   reduce Exp --> Exp 'DEQ' Exp
     action 'TYPEVAR' (explicit left 9996):   reduce Exp --> Exp 'DEQ' Exp
+    action 'CHARLIT' (explicit left 9996):   reduce Exp --> Exp 'DEQ' Exp
     action 'NUM' (explicit left 9996):   reduce Exp --> Exp 'DEQ' Exp
     action 'error' (explicit left 9996):   reduce Exp --> Exp 'DEQ' Exp
     action '#' (explicit left 9996):   reduce Exp --> Exp 'DEQ' Exp
@@ -3502,8 +3502,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (explicit left 9996):   reduce Exp --> Exp 'LTH' Exp
     action 'ID' (explicit left 9996):   reduce Exp --> Exp 'LTH' Exp
     action 'STRINGLIT' (explicit left 9996):   reduce Exp --> Exp 'LTH' Exp
-    action 'CHARLIT' (explicit left 9996):   reduce Exp --> Exp 'LTH' Exp
     action 'TYPEVAR' (explicit left 9996):   reduce Exp --> Exp 'LTH' Exp
+    action 'CHARLIT' (explicit left 9996):   reduce Exp --> Exp 'LTH' Exp
     action 'NUM' (explicit left 9996):   reduce Exp --> Exp 'LTH' Exp
     action 'error' (explicit left 9996):   reduce Exp --> Exp 'LTH' Exp
     action '#' (explicit left 9996):   reduce Exp --> Exp 'LTH' Exp
@@ -3569,8 +3569,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (explicit left 9994):   reduce Exp --> Exp 'AND' Exp
     action 'ID' (explicit left 9994):   reduce Exp --> Exp 'AND' Exp
     action 'STRINGLIT' (explicit left 9994):   reduce Exp --> Exp 'AND' Exp
-    action 'CHARLIT' (explicit left 9994):   reduce Exp --> Exp 'AND' Exp
     action 'TYPEVAR' (explicit left 9994):   reduce Exp --> Exp 'AND' Exp
+    action 'CHARLIT' (explicit left 9994):   reduce Exp --> Exp 'AND' Exp
     action 'NUM' (explicit left 9994):   reduce Exp --> Exp 'AND' Exp
     action 'error' (explicit left 9994):   reduce Exp --> Exp 'AND' Exp
     action '#' (explicit left 9994):   reduce Exp --> Exp 'AND' Exp
@@ -3636,8 +3636,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (explicit left 9993):   reduce Exp --> Exp 'OR' Exp
     action 'ID' (explicit left 9993):   reduce Exp --> Exp 'OR' Exp
     action 'STRINGLIT' (explicit left 9993):   reduce Exp --> Exp 'OR' Exp
-    action 'CHARLIT' (explicit left 9993):   reduce Exp --> Exp 'OR' Exp
     action 'TYPEVAR' (explicit left 9993):   reduce Exp --> Exp 'OR' Exp
+    action 'CHARLIT' (explicit left 9993):   reduce Exp --> Exp 'OR' Exp
     action 'NUM' (explicit left 9993):   reduce Exp --> Exp 'OR' Exp
     action 'error' (explicit left 9993):   reduce Exp --> Exp 'OR' Exp
     action '#' (explicit left 9993):   reduce Exp --> Exp 'OR' Exp
@@ -3703,8 +3703,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (explicit nonassoc 9995):   reduce Exp --> 'NOT' Exp
     action 'ID' (explicit nonassoc 9995):   reduce Exp --> 'NOT' Exp
     action 'STRINGLIT' (explicit nonassoc 9995):   reduce Exp --> 'NOT' Exp
-    action 'CHARLIT' (explicit nonassoc 9995):   reduce Exp --> 'NOT' Exp
     action 'TYPEVAR' (explicit nonassoc 9995):   reduce Exp --> 'NOT' Exp
+    action 'CHARLIT' (explicit nonassoc 9995):   reduce Exp --> 'NOT' Exp
     action 'NUM' (explicit nonassoc 9995):   reduce Exp --> 'NOT' Exp
     action 'error' (explicit nonassoc 9995):   reduce Exp --> 'NOT' Exp
     action '#' (explicit nonassoc 9995):   reduce Exp --> 'NOT' Exp
@@ -3770,8 +3770,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -3837,8 +3837,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -3904,8 +3904,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (explicit nonassoc 9992):   reduce Exp --> 'IF' Exp 'THEN' Exp 'ELSE' Exp
     action 'ID' (explicit nonassoc 9992):   reduce Exp --> 'IF' Exp 'THEN' Exp 'ELSE' Exp
     action 'STRINGLIT' (explicit nonassoc 9992):   reduce Exp --> 'IF' Exp 'THEN' Exp 'ELSE' Exp
-    action 'CHARLIT' (explicit nonassoc 9992):   reduce Exp --> 'IF' Exp 'THEN' Exp 'ELSE' Exp
     action 'TYPEVAR' (explicit nonassoc 9992):   reduce Exp --> 'IF' Exp 'THEN' Exp 'ELSE' Exp
+    action 'CHARLIT' (explicit nonassoc 9992):   reduce Exp --> 'IF' Exp 'THEN' Exp 'ELSE' Exp
     action 'NUM' (explicit nonassoc 9992):   reduce Exp --> 'IF' Exp 'THEN' Exp 'ELSE' Exp
     action 'error' (explicit nonassoc 9992):   reduce Exp --> 'IF' Exp 'THEN' Exp 'ELSE' Exp
     action '#' (explicit nonassoc 9992):   reduce Exp --> 'IF' Exp 'THEN' Exp 'ELSE' Exp
@@ -3971,8 +3971,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -4038,8 +4038,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -4105,8 +4105,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -4172,8 +4172,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -4239,8 +4239,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -4306,8 +4306,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -4373,8 +4373,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -4440,8 +4440,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -4507,8 +4507,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -4574,8 +4574,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -4643,8 +4643,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   reduce Exps --> Exp
     action 'ID' (noprec):   reduce Exps --> Exp
     action 'STRINGLIT' (noprec):   reduce Exps --> Exp
-    action 'CHARLIT' (noprec):   reduce Exps --> Exp
     action 'TYPEVAR' (noprec):   reduce Exps --> Exp
+    action 'CHARLIT' (noprec):   reduce Exps --> Exp
     action 'NUM' (noprec):   reduce Exps --> Exp
     action 'error' (noprec):   reduce Exps --> Exp
     action '#' (noprec):   reduce Exps --> Exp
@@ -4710,8 +4710,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -4778,8 +4778,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -4845,8 +4845,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (explicit nonassoc 9992):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
     action 'ID' (explicit nonassoc 9992):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
     action 'STRINGLIT' (explicit nonassoc 9992):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
-    action 'CHARLIT' (explicit nonassoc 9992):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
     action 'TYPEVAR' (explicit nonassoc 9992):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
+    action 'CHARLIT' (explicit nonassoc 9992):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
     action 'NUM' (explicit nonassoc 9992):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
     action 'error' (explicit nonassoc 9992):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
     action '#' (explicit nonassoc 9992):   reduce Decs --> Pat 'EQ' Exp 'IN' Exp
@@ -4913,8 +4913,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -4981,8 +4981,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -5048,8 +5048,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -5116,8 +5116,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   reduce Exps --> Exp
     action 'ID' (noprec):   reduce Exps --> Exp
     action 'STRINGLIT' (noprec):   reduce Exps --> Exp
-    action 'CHARLIT' (noprec):   reduce Exps --> Exp
     action 'TYPEVAR' (noprec):   reduce Exps --> Exp
+    action 'CHARLIT' (noprec):   reduce Exps --> Exp
     action 'NUM' (noprec):   reduce Exps --> Exp
     action 'error' (noprec):   reduce Exps --> Exp
     action '#' (noprec):   reduce Exps --> Exp
@@ -5184,8 +5184,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   reduce ArrExps --> Exp
     action 'ID' (noprec):   reduce ArrExps --> Exp
     action 'STRINGLIT' (noprec):   reduce ArrExps --> Exp
-    action 'CHARLIT' (noprec):   reduce ArrExps --> Exp
     action 'TYPEVAR' (noprec):   reduce ArrExps --> Exp
+    action 'CHARLIT' (noprec):   reduce ArrExps --> Exp
     action 'NUM' (noprec):   reduce ArrExps --> Exp
     action 'error' (noprec):   reduce ArrExps --> Exp
     action '#' (noprec):   reduce ArrExps --> Exp
@@ -5251,8 +5251,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   reduce FunArg --> 'FN' AbsType 'LPAR' Params 'RPAR' 'ARROW' Exp
     action 'ID' (noprec):   reduce FunArg --> 'FN' AbsType 'LPAR' Params 'RPAR' 'ARROW' Exp
     action 'STRINGLIT' (noprec):   reduce FunArg --> 'FN' AbsType 'LPAR' Params 'RPAR' 'ARROW' Exp
-    action 'CHARLIT' (noprec):   reduce FunArg --> 'FN' AbsType 'LPAR' Params 'RPAR' 'ARROW' Exp
     action 'TYPEVAR' (noprec):   reduce FunArg --> 'FN' AbsType 'LPAR' Params 'RPAR' 'ARROW' Exp
+    action 'CHARLIT' (noprec):   reduce FunArg --> 'FN' AbsType 'LPAR' Params 'RPAR' 'ARROW' Exp
     action 'NUM' (noprec):   reduce FunArg --> 'FN' AbsType 'LPAR' Params 'RPAR' 'ARROW' Exp
     action 'error' (noprec):   reduce FunArg --> 'FN' AbsType 'LPAR' Params 'RPAR' 'ARROW' Exp
     action '#' (noprec):   reduce FunArg --> 'FN' AbsType 'LPAR' Params 'RPAR' 'ARROW' Exp
@@ -5308,8 +5308,8 @@ state 49:  items:    Exp -> 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -5368,8 +5368,8 @@ state 86:  items:    Exp -> Exp 'MINUS' . Exp
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -5428,8 +5428,8 @@ state 87:  items:    Exp -> Exp 'TIMES' . Exp
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -5488,8 +5488,8 @@ state 88:  items:    Exp -> Exp 'DIV' . Exp
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -5548,8 +5548,8 @@ state 89:  items:    Exp -> 'NEG' . Exp
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -5608,8 +5608,8 @@ state 90:  items:    Exp -> Exp 'DEQ' . Exp
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -5668,8 +5668,8 @@ state 91:  items:    Exp -> Exp 'LTH' . Exp
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -5728,8 +5728,8 @@ state 92:  items:    Exp -> Exp 'AND' . Exp
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -5788,8 +5788,8 @@ state 93:  items:    Exp -> Exp 'OR' . Exp
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -5848,8 +5848,8 @@ state 94:  items:    Exp -> 'NOT' . Exp
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -5908,8 +5908,8 @@ state 95:  items:    Exp -> 'IF' . Exp 'THEN' Exp 'ELSE' Exp
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -5968,8 +5968,8 @@ state 96:  items:    Exp -> 'IF' Exp 'THEN' . Exp 'ELSE' Exp
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -6028,8 +6028,8 @@ state 97:  items:    Exp -> 'IF' Exp 'THEN' Exp 'ELSE' . Exp
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -6088,8 +6088,8 @@ state 98:  items:    Exp -> 'ID' 'LPAR' . Exps 'RPAR'
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   reduce Exps --> 
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   reduce Exps --> 
     action '#' (noprec):   reduce Exps --> 
@@ -6149,8 +6149,8 @@ state 99:  items:    Exp -> 'ID' 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -6206,8 +6206,8 @@ state 99:  items:    Exp -> 'ID' 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'
     action 'ID' (noprec):   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'
     action 'STRINGLIT' (noprec):   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'
-    action 'CHARLIT' (noprec):   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'
     action 'TYPEVAR' (noprec):   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'
+    action 'CHARLIT' (noprec):   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'
     action 'NUM' (noprec):   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'
     action 'error' (noprec):   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'
     action '#' (noprec):   reduce Exp --> 'ID' 'LPAR' Exps 'RPAR'
@@ -6263,8 +6263,8 @@ state 99:  items:    Exp -> 'ID' 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   reduce AbsTypes --> 
     action 'ID' (noprec):   reduce AbsTypes --> 
     action 'STRINGLIT' (noprec):   reduce AbsTypes --> 
-    action 'CHARLIT' (noprec):   reduce AbsTypes --> 
     action 'TYPEVAR' (noprec):   shift 35
+    action 'CHARLIT' (noprec):   reduce AbsTypes --> 
     action 'NUM' (noprec):   reduce AbsTypes --> 
     action 'error' (noprec):   reduce AbsTypes --> 
     action '#' (noprec):   reduce AbsTypes --> 
@@ -6323,8 +6323,8 @@ state 102:  items:    Exp -> 'ID' 'LDBLBRACKET' AbsTypes . 'RDBLBRACKET' 'LPAR' 
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -6380,8 +6380,8 @@ state 102:  items:    Exp -> 'ID' 'LDBLBRACKET' AbsTypes . 'RDBLBRACKET' 'LPAR' 
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -6437,8 +6437,8 @@ state 102:  items:    Exp -> 'ID' 'LDBLBRACKET' AbsTypes . 'RDBLBRACKET' 'LPAR' 
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   reduce Exps --> 
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   reduce Exps --> 
     action '#' (noprec):   reduce Exps --> 
@@ -6498,8 +6498,8 @@ state 105:  items:    Exp -> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET' 'LPAR' Ex
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -6555,8 +6555,8 @@ state 105:  items:    Exp -> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET' 'LPAR' Ex
     action 'FALSE' (noprec):   reduce Exp --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET' 'LPAR' Exps 'RPAR'
     action 'ID' (noprec):   reduce Exp --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET' 'LPAR' Exps 'RPAR'
     action 'STRINGLIT' (noprec):   reduce Exp --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET' 'LPAR' Exps 'RPAR'
-    action 'CHARLIT' (noprec):   reduce Exp --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET' 'LPAR' Exps 'RPAR'
     action 'TYPEVAR' (noprec):   reduce Exp --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET' 'LPAR' Exps 'RPAR'
+    action 'CHARLIT' (noprec):   reduce Exp --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET' 'LPAR' Exps 'RPAR'
     action 'NUM' (noprec):   reduce Exp --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET' 'LPAR' Exps 'RPAR'
     action 'error' (noprec):   reduce Exp --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET' 'LPAR' Exps 'RPAR'
     action '#' (noprec):   reduce Exp --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET' 'LPAR' Exps 'RPAR'
@@ -6612,8 +6612,8 @@ state 105:  items:    Exp -> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET' 'LPAR' Ex
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -6669,8 +6669,8 @@ state 105:  items:    Exp -> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET' 'LPAR' Ex
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -6727,8 +6727,8 @@ state 109:  items:    Exp -> 'READ' 'LPAR' BaseType . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -6784,8 +6784,8 @@ state 109:  items:    Exp -> 'READ' 'LPAR' BaseType . 'RPAR'
     action 'FALSE' (noprec):   reduce Exp --> 'READ' 'LPAR' BaseType 'RPAR'
     action 'ID' (noprec):   reduce Exp --> 'READ' 'LPAR' BaseType 'RPAR'
     action 'STRINGLIT' (noprec):   reduce Exp --> 'READ' 'LPAR' BaseType 'RPAR'
-    action 'CHARLIT' (noprec):   reduce Exp --> 'READ' 'LPAR' BaseType 'RPAR'
     action 'TYPEVAR' (noprec):   reduce Exp --> 'READ' 'LPAR' BaseType 'RPAR'
+    action 'CHARLIT' (noprec):   reduce Exp --> 'READ' 'LPAR' BaseType 'RPAR'
     action 'NUM' (noprec):   reduce Exp --> 'READ' 'LPAR' BaseType 'RPAR'
     action 'error' (noprec):   reduce Exp --> 'READ' 'LPAR' BaseType 'RPAR'
     action '#' (noprec):   reduce Exp --> 'READ' 'LPAR' BaseType 'RPAR'
@@ -6841,8 +6841,8 @@ state 109:  items:    Exp -> 'READ' 'LPAR' BaseType . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -6898,8 +6898,8 @@ state 109:  items:    Exp -> 'READ' 'LPAR' BaseType . 'RPAR'
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   reduce Exps --> 
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   reduce Exps --> 
     action '#' (noprec):   reduce Exps --> 
@@ -6959,8 +6959,8 @@ state 113:  items:    Exp -> 'WRITE' 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -7016,8 +7016,8 @@ state 113:  items:    Exp -> 'WRITE' 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
     action 'ID' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
     action 'STRINGLIT' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
-    action 'CHARLIT' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
     action 'TYPEVAR' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
+    action 'CHARLIT' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
     action 'NUM' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
     action 'error' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
     action '#' (noprec):   reduce Exp --> 'WRITE' 'LPAR' Exps 'RPAR'
@@ -7073,8 +7073,8 @@ state 113:  items:    Exp -> 'WRITE' 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -7130,8 +7130,8 @@ state 113:  items:    Exp -> 'WRITE' 'LPAR' Exps . 'RPAR'
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -7190,8 +7190,8 @@ state 117:  items:    Exp -> 'IOTA' 'LPAR' Exp 'RPAR' .
     action 'FALSE' (noprec):   reduce Exp --> 'IOTA' 'LPAR' Exp 'RPAR'
     action 'ID' (noprec):   reduce Exp --> 'IOTA' 'LPAR' Exp 'RPAR'
     action 'STRINGLIT' (noprec):   reduce Exp --> 'IOTA' 'LPAR' Exp 'RPAR'
-    action 'CHARLIT' (noprec):   reduce Exp --> 'IOTA' 'LPAR' Exp 'RPAR'
     action 'TYPEVAR' (noprec):   reduce Exp --> 'IOTA' 'LPAR' Exp 'RPAR'
+    action 'CHARLIT' (noprec):   reduce Exp --> 'IOTA' 'LPAR' Exp 'RPAR'
     action 'NUM' (noprec):   reduce Exp --> 'IOTA' 'LPAR' Exp 'RPAR'
     action 'error' (noprec):   reduce Exp --> 'IOTA' 'LPAR' Exp 'RPAR'
     action '#' (noprec):   reduce Exp --> 'IOTA' 'LPAR' Exp 'RPAR'
@@ -7247,8 +7247,8 @@ state 117:  items:    Exp -> 'IOTA' 'LPAR' Exp 'RPAR' .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -7304,8 +7304,8 @@ state 117:  items:    Exp -> 'IOTA' 'LPAR' Exp 'RPAR' .
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -7364,8 +7364,8 @@ state 120:  items:    Exp -> 'LENGTH' 'LPAR' Exp 'RPAR' .
     action 'FALSE' (noprec):   reduce Exp --> 'LENGTH' 'LPAR' Exp 'RPAR'
     action 'ID' (noprec):   reduce Exp --> 'LENGTH' 'LPAR' Exp 'RPAR'
     action 'STRINGLIT' (noprec):   reduce Exp --> 'LENGTH' 'LPAR' Exp 'RPAR'
-    action 'CHARLIT' (noprec):   reduce Exp --> 'LENGTH' 'LPAR' Exp 'RPAR'
     action 'TYPEVAR' (noprec):   reduce Exp --> 'LENGTH' 'LPAR' Exp 'RPAR'
+    action 'CHARLIT' (noprec):   reduce Exp --> 'LENGTH' 'LPAR' Exp 'RPAR'
     action 'NUM' (noprec):   reduce Exp --> 'LENGTH' 'LPAR' Exp 'RPAR'
     action 'error' (noprec):   reduce Exp --> 'LENGTH' 'LPAR' Exp 'RPAR'
     action '#' (noprec):   reduce Exp --> 'LENGTH' 'LPAR' Exp 'RPAR'
@@ -7421,8 +7421,8 @@ state 120:  items:    Exp -> 'LENGTH' 'LPAR' Exp 'RPAR' .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -7478,8 +7478,8 @@ state 120:  items:    Exp -> 'LENGTH' 'LPAR' Exp 'RPAR' .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   shift 199
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -7536,8 +7536,8 @@ state 123:  items:    Exp -> 'MAP' 'LPAR' FunArg . 'COMMA' Exp 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -7593,8 +7593,8 @@ state 123:  items:    Exp -> 'MAP' 'LPAR' FunArg . 'COMMA' Exp 'RPAR'
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -7653,8 +7653,8 @@ state 125:  items:    Exp -> 'MAP' 'LPAR' FunArg 'COMMA' Exp 'RPAR' .
     action 'FALSE' (noprec):   reduce Exp --> 'MAP' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
     action 'ID' (noprec):   reduce Exp --> 'MAP' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
     action 'STRINGLIT' (noprec):   reduce Exp --> 'MAP' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
-    action 'CHARLIT' (noprec):   reduce Exp --> 'MAP' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
     action 'TYPEVAR' (noprec):   reduce Exp --> 'MAP' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
+    action 'CHARLIT' (noprec):   reduce Exp --> 'MAP' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
     action 'NUM' (noprec):   reduce Exp --> 'MAP' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
     action 'error' (noprec):   reduce Exp --> 'MAP' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
     action '#' (noprec):   reduce Exp --> 'MAP' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
@@ -7710,8 +7710,8 @@ state 125:  items:    Exp -> 'MAP' 'LPAR' FunArg 'COMMA' Exp 'RPAR' .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -7767,8 +7767,8 @@ state 125:  items:    Exp -> 'MAP' 'LPAR' FunArg 'COMMA' Exp 'RPAR' .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   shift 199
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -7825,8 +7825,8 @@ state 128:  items:    Exp -> 'REDUCE' 'LPAR' FunArg . 'COMMA' Exp 'COMMA' Exp 'R
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -7882,8 +7882,8 @@ state 128:  items:    Exp -> 'REDUCE' 'LPAR' FunArg . 'COMMA' Exp 'COMMA' Exp 'R
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -7942,8 +7942,8 @@ state 130:  items:    Exp -> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' . Exp 'R
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -8002,8 +8002,8 @@ state 131:  items:    Exp -> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPA
     action 'FALSE' (noprec):   reduce Exp --> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action 'ID' (noprec):   reduce Exp --> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action 'STRINGLIT' (noprec):   reduce Exp --> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
-    action 'CHARLIT' (noprec):   reduce Exp --> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action 'TYPEVAR' (noprec):   reduce Exp --> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
+    action 'CHARLIT' (noprec):   reduce Exp --> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action 'NUM' (noprec):   reduce Exp --> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action 'error' (noprec):   reduce Exp --> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action '#' (noprec):   reduce Exp --> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
@@ -8059,8 +8059,8 @@ state 131:  items:    Exp -> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPA
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -8116,8 +8116,8 @@ state 131:  items:    Exp -> 'REDUCE' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPA
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -8176,8 +8176,8 @@ state 134:  items:    Exp -> 'REPLICATE' 'LPAR' Exp 'COMMA' . Exp 'RPAR'
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -8236,8 +8236,8 @@ state 135:  items:    Exp -> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp 'RPAR' .
     action 'FALSE' (noprec):   reduce Exp --> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp 'RPAR'
     action 'ID' (noprec):   reduce Exp --> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp 'RPAR'
     action 'STRINGLIT' (noprec):   reduce Exp --> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp 'RPAR'
-    action 'CHARLIT' (noprec):   reduce Exp --> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp 'RPAR'
     action 'TYPEVAR' (noprec):   reduce Exp --> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp 'RPAR'
+    action 'CHARLIT' (noprec):   reduce Exp --> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp 'RPAR'
     action 'NUM' (noprec):   reduce Exp --> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp 'RPAR'
     action 'error' (noprec):   reduce Exp --> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp 'RPAR'
     action '#' (noprec):   reduce Exp --> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp 'RPAR'
@@ -8293,8 +8293,8 @@ state 135:  items:    Exp -> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp 'RPAR' .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -8350,8 +8350,8 @@ state 135:  items:    Exp -> 'REPLICATE' 'LPAR' Exp 'COMMA' Exp 'RPAR' .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   shift 199
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -8408,8 +8408,8 @@ state 138:  items:    Exp -> 'FILTER' 'LPAR' FunArg . 'COMMA' Exp 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -8465,8 +8465,8 @@ state 138:  items:    Exp -> 'FILTER' 'LPAR' FunArg . 'COMMA' Exp 'RPAR'
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -8525,8 +8525,8 @@ state 140:  items:    Exp -> 'FILTER' 'LPAR' FunArg 'COMMA' Exp 'RPAR' .
     action 'FALSE' (noprec):   reduce Exp --> 'FILTER' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
     action 'ID' (noprec):   reduce Exp --> 'FILTER' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
     action 'STRINGLIT' (noprec):   reduce Exp --> 'FILTER' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
-    action 'CHARLIT' (noprec):   reduce Exp --> 'FILTER' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
     action 'TYPEVAR' (noprec):   reduce Exp --> 'FILTER' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
+    action 'CHARLIT' (noprec):   reduce Exp --> 'FILTER' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
     action 'NUM' (noprec):   reduce Exp --> 'FILTER' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
     action 'error' (noprec):   reduce Exp --> 'FILTER' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
     action '#' (noprec):   reduce Exp --> 'FILTER' 'LPAR' FunArg 'COMMA' Exp 'RPAR'
@@ -8582,8 +8582,8 @@ state 140:  items:    Exp -> 'FILTER' 'LPAR' FunArg 'COMMA' Exp 'RPAR' .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -8639,8 +8639,8 @@ state 140:  items:    Exp -> 'FILTER' 'LPAR' FunArg 'COMMA' Exp 'RPAR' .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   shift 199
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -8697,8 +8697,8 @@ state 143:  items:    Exp -> 'SCAN' 'LPAR' FunArg . 'COMMA' Exp 'COMMA' Exp 'RPA
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -8754,8 +8754,8 @@ state 143:  items:    Exp -> 'SCAN' 'LPAR' FunArg . 'COMMA' Exp 'COMMA' Exp 'RPA
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -8814,8 +8814,8 @@ state 145:  items:    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' . Exp 'RPA
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -8874,8 +8874,8 @@ state 146:  items:    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action 'FALSE' (noprec):   reduce Exp --> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action 'ID' (noprec):   reduce Exp --> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action 'STRINGLIT' (noprec):   reduce Exp --> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
-    action 'CHARLIT' (noprec):   reduce Exp --> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action 'TYPEVAR' (noprec):   reduce Exp --> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
+    action 'CHARLIT' (noprec):   reduce Exp --> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action 'NUM' (noprec):   reduce Exp --> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action 'error' (noprec):   reduce Exp --> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action '#' (noprec):   reduce Exp --> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
@@ -8931,8 +8931,8 @@ state 146:  items:    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action 'FALSE' (noprec):   reduce Exp --> 'LPAR' Exp 'RPAR'
     action 'ID' (noprec):   reduce Exp --> 'LPAR' Exp 'RPAR'
     action 'STRINGLIT' (noprec):   reduce Exp --> 'LPAR' Exp 'RPAR'
-    action 'CHARLIT' (noprec):   reduce Exp --> 'LPAR' Exp 'RPAR'
     action 'TYPEVAR' (noprec):   reduce Exp --> 'LPAR' Exp 'RPAR'
+    action 'CHARLIT' (noprec):   reduce Exp --> 'LPAR' Exp 'RPAR'
     action 'NUM' (noprec):   reduce Exp --> 'LPAR' Exp 'RPAR'
     action 'error' (noprec):   reduce Exp --> 'LPAR' Exp 'RPAR'
     action '#' (noprec):   reduce Exp --> 'LPAR' Exp 'RPAR'
@@ -8988,8 +8988,8 @@ state 146:  items:    Exp -> 'SCAN' 'LPAR' FunArg 'COMMA' Exp 'COMMA' Exp 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   shift 166
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -9047,8 +9047,8 @@ state 149:  items:    Exp -> 'LET' Decs .
     action 'FALSE' (noprec):   reduce Exp --> 'LET' Decs
     action 'ID' (noprec):   reduce Exp --> 'LET' Decs
     action 'STRINGLIT' (noprec):   reduce Exp --> 'LET' Decs
-    action 'CHARLIT' (noprec):   reduce Exp --> 'LET' Decs
     action 'TYPEVAR' (noprec):   reduce Exp --> 'LET' Decs
+    action 'CHARLIT' (noprec):   reduce Exp --> 'LET' Decs
     action 'NUM' (noprec):   reduce Exp --> 'LET' Decs
     action 'error' (noprec):   reduce Exp --> 'LET' Decs
     action '#' (noprec):   reduce Exp --> 'LET' Decs
@@ -9104,8 +9104,8 @@ state 149:  items:    Exp -> 'LET' Decs .
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -9164,8 +9164,8 @@ state 151:  items:    Exp -> Exp 'LBRACKET' Exp 'RBRACKET' .
     action 'FALSE' (noprec):   reduce Exp --> Exp 'LBRACKET' Exp 'RBRACKET'
     action 'ID' (noprec):   reduce Exp --> Exp 'LBRACKET' Exp 'RBRACKET'
     action 'STRINGLIT' (noprec):   reduce Exp --> Exp 'LBRACKET' Exp 'RBRACKET'
-    action 'CHARLIT' (noprec):   reduce Exp --> Exp 'LBRACKET' Exp 'RBRACKET'
     action 'TYPEVAR' (noprec):   reduce Exp --> Exp 'LBRACKET' Exp 'RBRACKET'
+    action 'CHARLIT' (noprec):   reduce Exp --> Exp 'LBRACKET' Exp 'RBRACKET'
     action 'NUM' (noprec):   reduce Exp --> Exp 'LBRACKET' Exp 'RBRACKET'
     action 'error' (noprec):   reduce Exp --> Exp 'LBRACKET' Exp 'RBRACKET'
     action '#' (noprec):   reduce Exp --> Exp 'LBRACKET' Exp 'RBRACKET'
@@ -9221,8 +9221,8 @@ state 151:  items:    Exp -> Exp 'LBRACKET' Exp 'RBRACKET' .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   shift 153
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -9278,8 +9278,8 @@ state 151:  items:    Exp -> Exp 'LBRACKET' Exp 'RBRACKET' .
     action 'FALSE' (noprec):   reduce Exp --> Exp 'DOT' 'NUM'
     action 'ID' (noprec):   reduce Exp --> Exp 'DOT' 'NUM'
     action 'STRINGLIT' (noprec):   reduce Exp --> Exp 'DOT' 'NUM'
-    action 'CHARLIT' (noprec):   reduce Exp --> Exp 'DOT' 'NUM'
     action 'TYPEVAR' (noprec):   reduce Exp --> Exp 'DOT' 'NUM'
+    action 'CHARLIT' (noprec):   reduce Exp --> Exp 'DOT' 'NUM'
     action 'NUM' (noprec):   reduce Exp --> Exp 'DOT' 'NUM'
     action 'error' (noprec):   reduce Exp --> Exp 'DOT' 'NUM'
     action '#' (noprec):   reduce Exp --> Exp 'DOT' 'NUM'
@@ -9335,8 +9335,8 @@ state 151:  items:    Exp -> Exp 'LBRACKET' Exp 'RBRACKET' .
     action 'FALSE' (noprec):   reduce Exp --> Compreh
     action 'ID' (noprec):   reduce Exp --> Compreh
     action 'STRINGLIT' (noprec):   reduce Exp --> Compreh
-    action 'CHARLIT' (noprec):   reduce Exp --> Compreh
     action 'TYPEVAR' (noprec):   reduce Exp --> Compreh
+    action 'CHARLIT' (noprec):   reduce Exp --> Compreh
     action 'NUM' (noprec):   reduce Exp --> Compreh
     action 'error' (noprec):   reduce Exp --> Compreh
     action '#' (noprec):   reduce Exp --> Compreh
@@ -9392,8 +9392,8 @@ state 151:  items:    Exp -> Exp 'LBRACKET' Exp 'RBRACKET' .
     action 'FALSE' (noprec):   reduce ConstantVal --> 'NUM'
     action 'ID' (noprec):   reduce ConstantVal --> 'NUM'
     action 'STRINGLIT' (noprec):   reduce ConstantVal --> 'NUM'
-    action 'CHARLIT' (noprec):   reduce ConstantVal --> 'NUM'
     action 'TYPEVAR' (noprec):   reduce ConstantVal --> 'NUM'
+    action 'CHARLIT' (noprec):   reduce ConstantVal --> 'NUM'
     action 'NUM' (noprec):   reduce ConstantVal --> 'NUM'
     action 'error' (noprec):   reduce ConstantVal --> 'NUM'
     action '#' (noprec):   reduce ConstantVal --> 'NUM'
@@ -9449,8 +9449,8 @@ state 151:  items:    Exp -> Exp 'LBRACKET' Exp 'RBRACKET' .
     action 'FALSE' (noprec):   reduce ConstantVal --> 'CHARLIT'
     action 'ID' (noprec):   reduce ConstantVal --> 'CHARLIT'
     action 'STRINGLIT' (noprec):   reduce ConstantVal --> 'CHARLIT'
-    action 'CHARLIT' (noprec):   reduce ConstantVal --> 'CHARLIT'
     action 'TYPEVAR' (noprec):   reduce ConstantVal --> 'CHARLIT'
+    action 'CHARLIT' (noprec):   reduce ConstantVal --> 'CHARLIT'
     action 'NUM' (noprec):   reduce ConstantVal --> 'CHARLIT'
     action 'error' (noprec):   reduce ConstantVal --> 'CHARLIT'
     action '#' (noprec):   reduce ConstantVal --> 'CHARLIT'
@@ -9506,8 +9506,8 @@ state 151:  items:    Exp -> Exp 'LBRACKET' Exp 'RBRACKET' .
     action 'FALSE' (noprec):   reduce ConstantVal --> 'STRINGLIT'
     action 'ID' (noprec):   reduce ConstantVal --> 'STRINGLIT'
     action 'STRINGLIT' (noprec):   reduce ConstantVal --> 'STRINGLIT'
-    action 'CHARLIT' (noprec):   reduce ConstantVal --> 'STRINGLIT'
     action 'TYPEVAR' (noprec):   reduce ConstantVal --> 'STRINGLIT'
+    action 'CHARLIT' (noprec):   reduce ConstantVal --> 'STRINGLIT'
     action 'NUM' (noprec):   reduce ConstantVal --> 'STRINGLIT'
     action 'error' (noprec):   reduce ConstantVal --> 'STRINGLIT'
     action '#' (noprec):   reduce ConstantVal --> 'STRINGLIT'
@@ -9563,8 +9563,8 @@ state 151:  items:    Exp -> Exp 'LBRACKET' Exp 'RBRACKET' .
     action 'FALSE' (noprec):   reduce ConstantVal --> 'TRUE'
     action 'ID' (noprec):   reduce ConstantVal --> 'TRUE'
     action 'STRINGLIT' (noprec):   reduce ConstantVal --> 'TRUE'
-    action 'CHARLIT' (noprec):   reduce ConstantVal --> 'TRUE'
     action 'TYPEVAR' (noprec):   reduce ConstantVal --> 'TRUE'
+    action 'CHARLIT' (noprec):   reduce ConstantVal --> 'TRUE'
     action 'NUM' (noprec):   reduce ConstantVal --> 'TRUE'
     action 'error' (noprec):   reduce ConstantVal --> 'TRUE'
     action '#' (noprec):   reduce ConstantVal --> 'TRUE'
@@ -9620,8 +9620,8 @@ state 151:  items:    Exp -> Exp 'LBRACKET' Exp 'RBRACKET' .
     action 'FALSE' (noprec):   reduce ConstantVal --> 'FALSE'
     action 'ID' (noprec):   reduce ConstantVal --> 'FALSE'
     action 'STRINGLIT' (noprec):   reduce ConstantVal --> 'FALSE'
-    action 'CHARLIT' (noprec):   reduce ConstantVal --> 'FALSE'
     action 'TYPEVAR' (noprec):   reduce ConstantVal --> 'FALSE'
+    action 'CHARLIT' (noprec):   reduce ConstantVal --> 'FALSE'
     action 'NUM' (noprec):   reduce ConstantVal --> 'FALSE'
     action 'error' (noprec):   reduce ConstantVal --> 'FALSE'
     action '#' (noprec):   reduce ConstantVal --> 'FALSE'
@@ -9677,8 +9677,8 @@ state 151:  items:    Exp -> Exp 'LBRACKET' Exp 'RBRACKET' .
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   reduce ConstantVals --> 
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   reduce ConstantVals --> 
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   reduce ConstantVals --> 
     action '#' (noprec):   reduce ConstantVals --> 
@@ -9736,8 +9736,8 @@ state 161:  items:    ConstantVal -> 'LCURLY' ConstantVals . 'RCURLY'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -9793,8 +9793,8 @@ state 161:  items:    ConstantVal -> 'LCURLY' ConstantVals . 'RCURLY'
     action 'FALSE' (noprec):   reduce ConstantVal --> 'LCURLY' ConstantVals 'RCURLY'
     action 'ID' (noprec):   reduce ConstantVal --> 'LCURLY' ConstantVals 'RCURLY'
     action 'STRINGLIT' (noprec):   reduce ConstantVal --> 'LCURLY' ConstantVals 'RCURLY'
-    action 'CHARLIT' (noprec):   reduce ConstantVal --> 'LCURLY' ConstantVals 'RCURLY'
     action 'TYPEVAR' (noprec):   reduce ConstantVal --> 'LCURLY' ConstantVals 'RCURLY'
+    action 'CHARLIT' (noprec):   reduce ConstantVal --> 'LCURLY' ConstantVals 'RCURLY'
     action 'NUM' (noprec):   reduce ConstantVal --> 'LCURLY' ConstantVals 'RCURLY'
     action 'error' (noprec):   reduce ConstantVal --> 'LCURLY' ConstantVals 'RCURLY'
     action '#' (noprec):   reduce ConstantVal --> 'LCURLY' ConstantVals 'RCURLY'
@@ -9851,8 +9851,8 @@ state 161:  items:    ConstantVal -> 'LCURLY' ConstantVals . 'RCURLY'
     action 'FALSE' (noprec):   reduce ConstantVals --> ConstantVal
     action 'ID' (noprec):   reduce ConstantVals --> ConstantVal
     action 'STRINGLIT' (noprec):   reduce ConstantVals --> ConstantVal
-    action 'CHARLIT' (noprec):   reduce ConstantVals --> ConstantVal
     action 'TYPEVAR' (noprec):   reduce ConstantVals --> ConstantVal
+    action 'CHARLIT' (noprec):   reduce ConstantVals --> ConstantVal
     action 'NUM' (noprec):   reduce ConstantVals --> ConstantVal
     action 'error' (noprec):   reduce ConstantVals --> ConstantVal
     action '#' (noprec):   reduce ConstantVals --> ConstantVal
@@ -9908,8 +9908,8 @@ state 161:  items:    ConstantVal -> 'LCURLY' ConstantVals . 'RCURLY'
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   reduce ConstantVals --> 
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   reduce ConstantVals --> 
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   reduce ConstantVals --> 
     action '#' (noprec):   reduce ConstantVals --> 
@@ -9967,8 +9967,8 @@ state 165:  items:    ConstantVals -> ConstantVal 'COMMA' ConstantVals .
     action 'FALSE' (noprec):   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals
     action 'ID' (noprec):   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals
     action 'STRINGLIT' (noprec):   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals
-    action 'CHARLIT' (noprec):   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals
     action 'TYPEVAR' (noprec):   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals
+    action 'CHARLIT' (noprec):   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals
     action 'NUM' (noprec):   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals
     action 'error' (noprec):   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals
     action '#' (noprec):   reduce ConstantVals --> ConstantVal 'COMMA' ConstantVals
@@ -10024,8 +10024,8 @@ state 165:  items:    ConstantVals -> ConstantVal 'COMMA' ConstantVals .
     action 'FALSE' (noprec):   reduce Pat --> 'ID'
     action 'ID' (noprec):   reduce Pat --> 'ID'
     action 'STRINGLIT' (noprec):   reduce Pat --> 'ID'
-    action 'CHARLIT' (noprec):   reduce Pat --> 'ID'
     action 'TYPEVAR' (noprec):   reduce Pat --> 'ID'
+    action 'CHARLIT' (noprec):   reduce Pat --> 'ID'
     action 'NUM' (noprec):   reduce Pat --> 'ID'
     action 'error' (noprec):   reduce Pat --> 'ID'
     action '#' (noprec):   reduce Pat --> 'ID'
@@ -10081,8 +10081,8 @@ state 165:  items:    ConstantVals -> ConstantVal 'COMMA' ConstantVals .
     action 'FALSE' (noprec):   reduce Pat --> 'UNDERSCORE'
     action 'ID' (noprec):   reduce Pat --> 'UNDERSCORE'
     action 'STRINGLIT' (noprec):   reduce Pat --> 'UNDERSCORE'
-    action 'CHARLIT' (noprec):   reduce Pat --> 'UNDERSCORE'
     action 'TYPEVAR' (noprec):   reduce Pat --> 'UNDERSCORE'
+    action 'CHARLIT' (noprec):   reduce Pat --> 'UNDERSCORE'
     action 'NUM' (noprec):   reduce Pat --> 'UNDERSCORE'
     action 'error' (noprec):   reduce Pat --> 'UNDERSCORE'
     action '#' (noprec):   reduce Pat --> 'UNDERSCORE'
@@ -10138,8 +10138,8 @@ state 165:  items:    ConstantVals -> ConstantVal 'COMMA' ConstantVals .
     action 'FALSE' (noprec):   reduce Pats --> 
     action 'ID' (noprec):   shift 166
     action 'STRINGLIT' (noprec):   reduce Pats --> 
-    action 'CHARLIT' (noprec):   reduce Pats --> 
     action 'TYPEVAR' (noprec):   reduce Pats --> 
+    action 'CHARLIT' (noprec):   reduce Pats --> 
     action 'NUM' (noprec):   reduce Pats --> 
     action 'error' (noprec):   reduce Pats --> 
     action '#' (noprec):   reduce Pats --> 
@@ -10197,8 +10197,8 @@ state 169:  items:    Pat -> 'LPAR' Pats . 'RPAR'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -10254,8 +10254,8 @@ state 169:  items:    Pat -> 'LPAR' Pats . 'RPAR'
     action 'FALSE' (noprec):   reduce Pat --> 'LPAR' Pats 'RPAR'
     action 'ID' (noprec):   reduce Pat --> 'LPAR' Pats 'RPAR'
     action 'STRINGLIT' (noprec):   reduce Pat --> 'LPAR' Pats 'RPAR'
-    action 'CHARLIT' (noprec):   reduce Pat --> 'LPAR' Pats 'RPAR'
     action 'TYPEVAR' (noprec):   reduce Pat --> 'LPAR' Pats 'RPAR'
+    action 'CHARLIT' (noprec):   reduce Pat --> 'LPAR' Pats 'RPAR'
     action 'NUM' (noprec):   reduce Pat --> 'LPAR' Pats 'RPAR'
     action 'error' (noprec):   reduce Pat --> 'LPAR' Pats 'RPAR'
     action '#' (noprec):   reduce Pat --> 'LPAR' Pats 'RPAR'
@@ -10312,8 +10312,8 @@ state 169:  items:    Pat -> 'LPAR' Pats . 'RPAR'
     action 'FALSE' (noprec):   reduce Pats --> Pat
     action 'ID' (noprec):   reduce Pats --> Pat
     action 'STRINGLIT' (noprec):   reduce Pats --> Pat
-    action 'CHARLIT' (noprec):   reduce Pats --> Pat
     action 'TYPEVAR' (noprec):   reduce Pats --> Pat
+    action 'CHARLIT' (noprec):   reduce Pats --> Pat
     action 'NUM' (noprec):   reduce Pats --> Pat
     action 'error' (noprec):   reduce Pats --> Pat
     action '#' (noprec):   reduce Pats --> Pat
@@ -10369,8 +10369,8 @@ state 169:  items:    Pat -> 'LPAR' Pats . 'RPAR'
     action 'FALSE' (noprec):   reduce Pats --> 
     action 'ID' (noprec):   shift 166
     action 'STRINGLIT' (noprec):   reduce Pats --> 
-    action 'CHARLIT' (noprec):   reduce Pats --> 
     action 'TYPEVAR' (noprec):   reduce Pats --> 
+    action 'CHARLIT' (noprec):   reduce Pats --> 
     action 'NUM' (noprec):   reduce Pats --> 
     action 'error' (noprec):   reduce Pats --> 
     action '#' (noprec):   reduce Pats --> 
@@ -10428,8 +10428,8 @@ state 173:  items:    Pats -> Pat 'COMMA' Pats .
     action 'FALSE' (noprec):   reduce Pats --> Pat 'COMMA' Pats
     action 'ID' (noprec):   reduce Pats --> Pat 'COMMA' Pats
     action 'STRINGLIT' (noprec):   reduce Pats --> Pat 'COMMA' Pats
-    action 'CHARLIT' (noprec):   reduce Pats --> Pat 'COMMA' Pats
     action 'TYPEVAR' (noprec):   reduce Pats --> Pat 'COMMA' Pats
+    action 'CHARLIT' (noprec):   reduce Pats --> Pat 'COMMA' Pats
     action 'NUM' (noprec):   reduce Pats --> Pat 'COMMA' Pats
     action 'error' (noprec):   reduce Pats --> Pat 'COMMA' Pats
     action '#' (noprec):   reduce Pats --> Pat 'COMMA' Pats
@@ -10486,8 +10486,8 @@ state 173:  items:    Pats -> Pat 'COMMA' Pats .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -10544,8 +10544,8 @@ state 173:  items:    Pats -> Pat 'COMMA' Pats .
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -10604,8 +10604,8 @@ state 176:  items:    Decs -> Pat 'EQ' Exp 'IN' . Exp
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -10664,8 +10664,8 @@ state 177:  items:    Decs -> Pat 'EQ' Exp 'SEMICOLON' . Decs
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   shift 166
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -10723,8 +10723,8 @@ state 178:  items:    Decs -> Pat 'EQ' Exp 'SEMICOLON' Decs .
     action 'FALSE' (noprec):   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs
     action 'ID' (noprec):   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs
     action 'STRINGLIT' (noprec):   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs
-    action 'CHARLIT' (noprec):   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs
     action 'TYPEVAR' (noprec):   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs
+    action 'CHARLIT' (noprec):   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs
     action 'NUM' (noprec):   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs
     action 'error' (noprec):   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs
     action '#' (noprec):   reduce Decs --> Pat 'EQ' Exp 'SEMICOLON' Decs
@@ -10781,8 +10781,8 @@ state 178:  items:    Decs -> Pat 'EQ' Exp 'SEMICOLON' Decs .
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   shift 35
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -10841,8 +10841,8 @@ state 180:  items:    Compreh -> 'LBRACKET' AbsType . Exp 'BAR' CphInps 'SEMICOL
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -10902,8 +10902,8 @@ state 181:  items:    Compreh -> 'LBRACKET' AbsType Exp 'BAR' . CphInps 'SEMICOL
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   shift 190
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -10961,8 +10961,8 @@ state 182:  items:    Compreh -> 'LBRACKET' AbsType Exp 'BAR' CphInps . 'SEMICOL
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -11019,8 +11019,8 @@ state 182:  items:    Compreh -> 'LBRACKET' AbsType Exp 'BAR' CphInps . 'SEMICOL
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   shift 35
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -11079,8 +11079,8 @@ state 184:  items:    Compreh -> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   shift 185
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -11137,8 +11137,8 @@ state 184:  items:    Compreh -> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -11195,8 +11195,8 @@ state 184:  items:    Compreh -> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -11255,8 +11255,8 @@ state 187:  items:    Compreh -> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON
     action 'FALSE' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'RBRACKET'
     action 'ID' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'RBRACKET'
     action 'STRINGLIT' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'RBRACKET'
-    action 'CHARLIT' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'RBRACKET'
     action 'TYPEVAR' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'RBRACKET'
+    action 'CHARLIT' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'RBRACKET'
     action 'NUM' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'RBRACKET'
     action 'error' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'RBRACKET'
     action '#' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'RBRACKET'
@@ -11312,8 +11312,8 @@ state 187:  items:    Compreh -> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -11372,8 +11372,8 @@ state 189:  items:    Compreh -> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON
     action 'FALSE' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
     action 'ID' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
     action 'STRINGLIT' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
-    action 'CHARLIT' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
     action 'TYPEVAR' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
+    action 'CHARLIT' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
     action 'NUM' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
     action 'error' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
     action '#' (noprec):   reduce Compreh --> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON' AbsType 'ID' 'EQ' Exp 'SEMICOLON' Exp 'RBRACKET'
@@ -11430,8 +11430,8 @@ state 189:  items:    Compreh -> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -11488,8 +11488,8 @@ state 189:  items:    Compreh -> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   shift 192
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -11546,8 +11546,8 @@ state 189:  items:    Compreh -> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON
     action 'FALSE' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
     action 'ID' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
     action 'STRINGLIT' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
-    action 'CHARLIT' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
     action 'TYPEVAR' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
+    action 'CHARLIT' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
     action 'NUM' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
     action 'error' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
     action '#' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID'
@@ -11603,8 +11603,8 @@ state 189:  items:    Compreh -> 'LBRACKET' AbsType Exp 'BAR' CphInps 'SEMICOLON
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   shift 190
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -11661,8 +11661,8 @@ state 194:  items:    CphInps -> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps .
     action 'FALSE' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps
     action 'ID' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps
     action 'STRINGLIT' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps
-    action 'CHARLIT' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps
     action 'TYPEVAR' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps
+    action 'CHARLIT' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps
     action 'NUM' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps
     action 'error' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps
     action '#' (noprec):   reduce CphInps --> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps
@@ -11718,8 +11718,8 @@ state 194:  items:    CphInps -> 'ID' 'BACKARROW' 'ID' 'COMMA' CphInps .
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   reduce Exps --> 
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   reduce Exps --> 
     action '#' (noprec):   reduce Exps --> 
@@ -11779,8 +11779,8 @@ state 196:  items:    Exps -> Exp 'COMMA' Exps .
     action 'FALSE' (noprec):   reduce Exps --> Exp 'COMMA' Exps
     action 'ID' (noprec):   reduce Exps --> Exp 'COMMA' Exps
     action 'STRINGLIT' (noprec):   reduce Exps --> Exp 'COMMA' Exps
-    action 'CHARLIT' (noprec):   reduce Exps --> Exp 'COMMA' Exps
     action 'TYPEVAR' (noprec):   reduce Exps --> Exp 'COMMA' Exps
+    action 'CHARLIT' (noprec):   reduce Exps --> Exp 'COMMA' Exps
     action 'NUM' (noprec):   reduce Exps --> Exp 'COMMA' Exps
     action 'error' (noprec):   reduce Exps --> Exp 'COMMA' Exps
     action '#' (noprec):   reduce Exps --> Exp 'COMMA' Exps
@@ -11836,8 +11836,8 @@ state 196:  items:    Exps -> Exp 'COMMA' Exps .
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -11897,8 +11897,8 @@ state 198:  items:    ArrExps -> Exp 'COMMA' ArrExps .
     action 'FALSE' (noprec):   reduce ArrExps --> Exp 'COMMA' ArrExps
     action 'ID' (noprec):   reduce ArrExps --> Exp 'COMMA' ArrExps
     action 'STRINGLIT' (noprec):   reduce ArrExps --> Exp 'COMMA' ArrExps
-    action 'CHARLIT' (noprec):   reduce ArrExps --> Exp 'COMMA' ArrExps
     action 'TYPEVAR' (noprec):   reduce ArrExps --> Exp 'COMMA' ArrExps
+    action 'CHARLIT' (noprec):   reduce ArrExps --> Exp 'COMMA' ArrExps
     action 'NUM' (noprec):   reduce ArrExps --> Exp 'COMMA' ArrExps
     action 'error' (noprec):   reduce ArrExps --> Exp 'COMMA' ArrExps
     action '#' (noprec):   reduce ArrExps --> Exp 'COMMA' ArrExps
@@ -11955,8 +11955,8 @@ state 198:  items:    ArrExps -> Exp 'COMMA' ArrExps .
     action 'FALSE' (noprec):   reduce FunArg --> 'ID'
     action 'ID' (noprec):   reduce FunArg --> 'ID'
     action 'STRINGLIT' (noprec):   reduce FunArg --> 'ID'
-    action 'CHARLIT' (noprec):   reduce FunArg --> 'ID'
     action 'TYPEVAR' (noprec):   reduce FunArg --> 'ID'
+    action 'CHARLIT' (noprec):   reduce FunArg --> 'ID'
     action 'NUM' (noprec):   reduce FunArg --> 'ID'
     action 'error' (noprec):   reduce FunArg --> 'ID'
     action '#' (noprec):   reduce FunArg --> 'ID'
@@ -12012,8 +12012,8 @@ state 198:  items:    ArrExps -> Exp 'COMMA' ArrExps .
     action 'FALSE' (noprec):   reduce AbsTypes --> 
     action 'ID' (noprec):   reduce AbsTypes --> 
     action 'STRINGLIT' (noprec):   reduce AbsTypes --> 
-    action 'CHARLIT' (noprec):   reduce AbsTypes --> 
     action 'TYPEVAR' (noprec):   shift 35
+    action 'CHARLIT' (noprec):   reduce AbsTypes --> 
     action 'NUM' (noprec):   reduce AbsTypes --> 
     action 'error' (noprec):   reduce AbsTypes --> 
     action '#' (noprec):   reduce AbsTypes --> 
@@ -12072,8 +12072,8 @@ state 201:  items:    FunArg -> 'ID' 'LDBLBRACKET' AbsTypes . 'RDBLBRACKET'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -12129,8 +12129,8 @@ state 201:  items:    FunArg -> 'ID' 'LDBLBRACKET' AbsTypes . 'RDBLBRACKET'
     action 'FALSE' (noprec):   reduce FunArg --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET'
     action 'ID' (noprec):   reduce FunArg --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET'
     action 'STRINGLIT' (noprec):   reduce FunArg --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET'
-    action 'CHARLIT' (noprec):   reduce FunArg --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET'
     action 'TYPEVAR' (noprec):   reduce FunArg --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET'
+    action 'CHARLIT' (noprec):   reduce FunArg --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET'
     action 'NUM' (noprec):   reduce FunArg --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET'
     action 'error' (noprec):   reduce FunArg --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET'
     action '#' (noprec):   reduce FunArg --> 'ID' 'LDBLBRACKET' AbsTypes 'RDBLBRACKET'
@@ -12186,8 +12186,8 @@ state 201:  items:    FunArg -> 'ID' 'LDBLBRACKET' AbsTypes . 'RDBLBRACKET'
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   shift 35
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -12245,8 +12245,8 @@ state 204:  items:    FunArg -> 'FN' AbsType . 'LPAR' Params 'RPAR' 'ARROW' Exp
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -12302,8 +12302,8 @@ state 204:  items:    FunArg -> 'FN' AbsType . 'LPAR' Params 'RPAR' 'ARROW' Exp
     action 'FALSE' (noprec):   reduce Params --> 
     action 'ID' (noprec):   reduce Params --> 
     action 'STRINGLIT' (noprec):   reduce Params --> 
-    action 'CHARLIT' (noprec):   reduce Params --> 
     action 'TYPEVAR' (noprec):   shift 35
+    action 'CHARLIT' (noprec):   reduce Params --> 
     action 'NUM' (noprec):   reduce Params --> 
     action 'error' (noprec):   reduce Params --> 
     action '#' (noprec):   reduce Params --> 
@@ -12362,8 +12362,8 @@ state 206:  items:    FunArg -> 'FN' AbsType 'LPAR' Params . 'RPAR' 'ARROW' Exp
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -12419,8 +12419,8 @@ state 206:  items:    FunArg -> 'FN' AbsType 'LPAR' Params . 'RPAR' 'ARROW' Exp
     action 'FALSE' (noprec):   error
     action 'ID' (noprec):   error
     action 'STRINGLIT' (noprec):   error
-    action 'CHARLIT' (noprec):   error
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   error
     action 'NUM' (noprec):   error
     action 'error' (noprec):   error
     action '#' (noprec):   error
@@ -12476,8 +12476,8 @@ state 206:  items:    FunArg -> 'FN' AbsType 'LPAR' Params . 'RPAR' 'ARROW' Exp
     action 'FALSE' (noprec):   shift 159
     action 'ID' (noprec):   shift 51
     action 'STRINGLIT' (noprec):   shift 157
-    action 'CHARLIT' (noprec):   shift 156
     action 'TYPEVAR' (noprec):   error
+    action 'CHARLIT' (noprec):   shift 156
     action 'NUM' (noprec):   shift 155
     action 'error' (noprec):   error
     action '#' (noprec):   error

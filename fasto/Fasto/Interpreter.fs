@@ -30,7 +30,7 @@ exception MyError of string * Position
 
 type FunTable = SymTab.SymTab<UntypedFunDec>
 type VarTable = SymTab.SymTab<Value>
-type TypeVarTable = Map<char, Type> // A type var needs to bind to some CONCRETE Type. (Basically the transitive closure)
+type TypeVarTable = SymTab.SymTab<Type> // A type var needs to bind to some CONCRETE Type. (Basically the transitive closure)
 
 
 (* Build a function table, which associates a function names with function
@@ -74,7 +74,7 @@ let rec AbsTypeToType tvtab abstp : Type option =
                        |> List.fold (Option.map2 (fun lst tp -> lst@[tp])) (Some [])
                        |> Option.map (fun tps -> Tuple tps)
   | AbsArray abstp -> AbsTypeToType tvtab abstp |> Option.map (fun tp -> Array tp)
-  | TypeVar c -> Map.tryFind c tvtab
+  | TypeVar s -> SymTab.lookup s tvtab
 
 let reportBadType (str : string)
                   (want : string)
@@ -516,8 +516,8 @@ and callFunWithVtable (fundec   : UntypedFunDec
         
         let tvtab' = List.fold2 (fun tvtab tpvar var_tp ->
                                   match AbsTypeToType tvtab var_tp with
-                                  | Some tp -> Map.add tpvar tp tvtab
-                                  | None -> raise (MyError ((sprintf "Trying to bind unbound type variable '%c to a type %s with an unbound type variable." tpvar (ppAbsType var_tp)), pcall))
+                                  | Some tp -> SymTab.bind tpvar tp tvtab
+                                  | None -> raise (MyError ((sprintf "Trying to bind unbound type variable '%s to a type %s with an unbound type variable." tpvar (ppAbsType var_tp)), pcall))
                                 ) tvtab tpvars var_tps
         let vtab' = SymTab.combine (bindParams fargs tvtab' aargs fid pdcl pcall) vtab
         let res  = evalExp (body, vtab', ftab, tvtab')
@@ -539,5 +539,5 @@ and evalProg (prog : UntypedProg) : Value =
       | None   -> raise (MyError("Could not find the main function", (0,0)))
       | Some m ->
           match getFunArgs m with
-            | [] -> callFunWithVtable(m, [], SymTab.empty(), ftab, Map.empty , [], (0,0))
+            | [] -> callFunWithVtable(m, [], SymTab.empty(), ftab, SymTab.empty() , [], (0,0))
             | _  -> raise (MyError("The main function is not allowed to have parameters", getFunPos m))
