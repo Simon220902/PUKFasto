@@ -28,6 +28,15 @@ let newfname name =
   i <- i + 1
   name'
 
+let typedFname (name : string) (tps : Type list) : string =
+  let rec typedFnameHelper (tp: Type) : string =
+    match tp with
+    | Base Int  -> "I"
+    | Base Char -> "C"
+    | Base Bool -> "B"
+    | Array tp  -> "A" + typedFnameHelper tp
+    | Tuple tps -> (sprintf "T%i" tps.Length) + List.fold (fun s tp -> s + typedFnameHelper tp) "" tps
+  name + List.fold (fun s tp -> s + typedFnameHelper tp) "" tps
 
 let rec absTypeToType tvtab abstp : Type = // We know they will be bound since we checked it in the type checker.
   match abstp with
@@ -155,16 +164,17 @@ let rec monomorphizeExp (ftab : AbsFunTable)
         (Apply (fname', [], es_tps', p), calls')
 
       | None ->
-        let fname' = newfname fname
+        //let fname' = newfname fname
         let var_tps' = List.map (absTypeToType tvtab) var_tps
+        let typed_fname = typedFname fname var_tps'
         let ftvtab = SymTab.fromList (List.zip tpvars var_tps') 
-        let calls' = Map.add (fname, var_tps') (fname', ftvtab) calls
+        let calls' = Map.add (fname, var_tps') (typed_fname, ftvtab) calls
         let (es_tps', calls') = List.fold (fun (es_tps, calls') (e, tp) ->
                                       let (e', calls') = M calls' e
                                       let tp' = absTypeToType tvtab tp
                                       (es_tps@[(e', tp')], calls')
                                     ) ([], calls') es_tps
-        (Apply (fname', [], es_tps', p), calls')
+        (Apply (typed_fname, [], es_tps', p), calls')
 
   | TupleEntry (e, t, i, p) ->
     let (e', calls') = M calls e
