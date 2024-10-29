@@ -71,7 +71,7 @@ let rec absTypeToType tvtab abstp pos : Type =
   match abstp with
   | AbsBase btp -> Base btp
   | AbsTuple abstps -> Tuple (List.map (fun abstp -> absTypeToType tvtab abstp pos) abstps)
-  | AbsArray abstp -> absTypeToType tvtab abstp pos
+  | AbsArray abstp -> Array (absTypeToType tvtab abstp pos)
   | TypeVar s -> 
     match SymTab.lookup s tvtab with
     | Some tp -> tp
