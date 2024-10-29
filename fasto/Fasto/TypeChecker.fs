@@ -28,8 +28,8 @@ type TypeVarTable = SymTab.SymTab<AbsType>
 (* Table of predefined conversion functions *)
 let initFunctionTable : FunTable =
     SymTab.fromList
-        [("chr", ([], AbsBase Char, [AbsBase Int], (0,0)));
-         ("ord", ([], AbsBase Int, [AbsBase Char], (0,0)))
+        [("chr", ([], Base Char, [Base Int], (0,0)));
+         ("ord", ([], Base Int, [Base Char], (0,0)))
         ]
 
 (* Pretty-printer for function types, for error messages *)
@@ -77,9 +77,10 @@ let reportOther msg pos = reportError msg pos
 
 let rec typeToAbsType (tp : Type) : AbsType =
   match tp with
-  | Base btp -> AbsBase btp
-  | Tuple tps -> AbsTuple (List.map typeToAbsType tps)
-  | Array tp -> AbsArray (typeToAbsType tp)
+  | Base btp -> Base btp
+  | Tuple tps -> Tuple (List.map typeToAbsType tps)
+  | Array tp -> Array (typeToAbsType tp)
+  | TypeVar e -> TypeVar (impossible e)
 
 (* Type-check the two operands to a binary operator - they must both be
    of type 't'. Returns the decorated operands on success. *)
@@ -108,7 +109,7 @@ and checkExp  (ftab : FunTable)
             : (AbsType * TypedExp) =
     match exp with
     | Constant  (v, pos) -> (typeToAbsType (valueType v), Constant (v, pos))
-    | StringLit (s, pos) -> (AbsArray (AbsBase Char), StringLit (s, pos))
+    | StringLit (s, pos) -> (Array (Base Char), StringLit (s, pos))
     | ArrayLit  ([], _, pos) -> reportOther "Impossible empty array" pos
     | ArrayLit  (exp::exps, _, pos) ->
       let (type_exp, exp_dec) = checkExp ftab vtab exp
@@ -119,46 +120,46 @@ and checkExp  (ftab : FunTable)
                                                    type_exp ti pos
                             ei')
                  exps
-      (AbsArray type_exp, ArrayLit (exp_dec :: exps_dec, type_exp, pos))
+      (Array type_exp, ArrayLit (exp_dec :: exps_dec, type_exp, pos))
     | TupleLit (exps, _, pos) ->
       let (tps, exps) = (List.map (checkExp ftab vtab) exps) |> List.unzip
-      (AbsTuple tps, TupleLit (exps, AbsTuple tps, pos))
+      (Tuple tps, TupleLit (exps, Tuple tps, pos))
     | Var (s, pos) ->
         match SymTab.lookup s vtab with
           | None   -> reportUnknownId "variable" s pos
           | Some t -> (t, Var (s, pos))
     | Plus (e1, e2, pos) ->
-        let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, AbsBase Int, e1, e2)
-        (AbsBase Int, Plus (e1_dec, e2_dec, pos))
+        let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, Base Int, e1, e2)
+        (Base Int, Plus (e1_dec, e2_dec, pos))
     | Minus (e1, e2, pos) ->
-        let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, AbsBase Int, e1, e2)
-        (AbsBase Int, Minus (e1_dec, e2_dec, pos))
+        let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, Base Int, e1, e2)
+        (Base Int, Minus (e1_dec, e2_dec, pos))
     | Times (e1, e2, pos) ->
-        let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, AbsBase Int, e1, e2)
-        (AbsBase Int, Times (e1_dec, e2_dec, pos))
+        let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, Base Int, e1, e2)
+        (Base Int, Times (e1_dec, e2_dec, pos))
     | Divide (e1, e2, pos) ->
-        let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, AbsBase Int, e1, e2)
-        (AbsBase Int, Divide (e1_dec, e2_dec, pos))
+        let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, Base Int, e1, e2)
+        (Base Int, Divide (e1_dec, e2_dec, pos))
     | And (e1, e2, pos) ->
-        let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, AbsBase Bool, e1, e2)
-        (AbsBase Bool, And (e1_dec, e2_dec, pos))
+        let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, Base Bool, e1, e2)
+        (Base Bool, And (e1_dec, e2_dec, pos))
     | Or (e1, e2, pos) ->
-        let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, AbsBase Bool, e1, e2)
-        (AbsBase Bool, Or (e1_dec, e2_dec, pos))
+        let (e1_dec, e2_dec) = checkBinOp ftab vtab (pos, Base Bool, e1, e2)
+        (Base Bool, Or (e1_dec, e2_dec, pos))
     | Not (e, pos) ->
         let (t, e') = checkExp ftab vtab e
-        if t = AbsBase Bool then (AbsBase Bool, Not (e', pos))
-        else reportTypeWrong "argument to not" (AbsBase Bool) t pos
+        if t = Base Bool then (Base Bool, Not (e', pos))
+        else reportTypeWrong "argument to not" (Base Bool) t pos
     | Negate (e, pos) ->
         let (t, e') = checkExp ftab vtab e
-        if t = AbsBase Int then (AbsBase Int, Negate (e', pos))
-        else reportTypeWrong "argument to negate" (AbsBase Int) t pos
+        if t = Base Int then (Base Int, Negate (e', pos))
+        else reportTypeWrong "argument to negate" (Base Int) t pos
     (* The types for e1, e2 must be the same. The result is always a Bool. *)
     | Equal (e1, e2, _, pos) ->
         let  (t1, e1') = checkExp ftab vtab e1
         let  (t2, e2') = checkExp ftab vtab e2
         if t1 = t2 then
-          (AbsBase Bool, Equal (e1', e2', t1, pos))
+          (Base Bool, Equal (e1', e2', t1, pos))
         else
           reportTypesDifferent "arguments of == " t1 t2 pos
     | Less (e1, e2, pos) ->
@@ -166,9 +167,9 @@ and checkExp  (ftab : FunTable)
         let  (t2, e2') = checkExp ftab vtab e2
         match (t1 = t2, t1) with
           | (false, _) -> reportTypesDifferent "arguments of < " t1 t2 pos
-          | (true, AbsArray _) -> reportTypeWrongKind "arguments of < " "base" t1 pos
-          | (true, AbsTuple _) -> reportTypeWrongKind "arguments of == " "TUPLES NOT IMPLEMENTED YET" t1 pos
-          | _ -> (AbsBase Bool, Less (e1', e2', pos))
+          | (true, Array _) -> reportTypeWrongKind "arguments of < " "base" t1 pos
+          | (true, Tuple _) -> reportTypeWrongKind "arguments of == " "TUPLES NOT IMPLEMENTED YET" t1 pos
+          | _ -> (Base Bool, Less (e1', e2', pos))
     | If (pred, e1, e2, pos) ->
         let (pred_t, pred') = checkExp ftab vtab pred
         let (t1, e1') = checkExp ftab vtab e1
@@ -177,8 +178,8 @@ and checkExp  (ftab : FunTable)
                           else reportTypesDifferent "branches of conditional"
                                                     t1 t2 pos
         match pred_t with
-          | AbsBase Bool -> (target_type, If (pred', e1', e2', pos))
-          | _ -> reportTypeWrong "predicate in conditional" (AbsBase Bool) pred_t pos
+          | Base Bool -> (target_type, If (pred', e1', e2', pos))
+          | _ -> reportTypeWrong "predicate in conditional" (Base Bool) pred_t pos
     (* Look up f in function table, get a list of expected types for each
        function argument and an expected type for the return value. Check
        each actual argument.  Ensure that each actual argument type has the
@@ -203,9 +204,9 @@ and checkExp  (ftab : FunTable)
         let tvtab : TypeVarTable = SymTab.fromList (List.zip tp_vars var_tps) // We know the two lists are of the same length because of the if-statement above
         let rec substituteTypeVars abstp =
           match abstp with
-          | AbsBase btp -> AbsBase btp
-          | AbsArray abstp -> AbsArray (substituteTypeVars abstp)
-          | AbsTuple asbtps -> AbsTuple (List.map substituteTypeVars asbtps)
+          | Base btp -> Base btp
+          | Array abstp -> Array (substituteTypeVars abstp)
+          | Tuple asbtps -> Tuple (List.map substituteTypeVars asbtps)
           | TypeVar s ->
             match SymTab.lookup s tvtab with
             | Some abstp -> abstp
@@ -237,7 +238,7 @@ and checkExp  (ftab : FunTable)
 
       let rec bindPatToType pat' tp vtab =
         match (pat', tp) with
-          | (TuplePat pats, AbsTuple tps) when pats.Length = tps.Length ->
+          | (TuplePat pats, Tuple tps) when pats.Length = tps.Length ->
             List.fold2 (fun vtab' pat' tp -> bindPatToType pat' tp vtab') vtab pats tps
           | (Wildcard, _) -> vtab
           | (Variable name, tp) -> SymTab.bind name tp vtab
@@ -253,49 +254,49 @@ and checkExp  (ftab : FunTable)
             // : (Type * TypedExp) =
     | Read (t, pos) ->
         match t with
-          | Int | Char ->  (AbsBase t, Read (t, pos))
-          | _ -> reportTypeWrongKind "argument of read" "int or char" (AbsBase t) pos
+          | Int | Char ->  (Base t, Read (t, pos))
+          | _ -> reportTypeWrongKind "argument of read" "int or char" (Base t) pos
     | Write (ets, pos) ->
         let tes = List.map (fun (e, _ ) -> checkExp ftab vtab e) (ets)
         let ets' = List.map (fun (a, b) -> (b, a)) tes
         match List.unzip ets' with
           | (_, [t]) -> (t, Write (ets', pos))
-          | (_, ts) -> (AbsTuple ts, Write (ets', pos))
+          | (_, ts) -> (Tuple ts, Write (ets', pos))
     | Index (a_exp, i_exp, _, pos) ->
         let (a_type, a_exp_dec) = checkExp ftab vtab a_exp
         let (i_type, i_exp_dec) = checkExp ftab vtab i_exp
-        if i_type <> AbsBase Int then
-          reportTypeWrong "indexing expression" (AbsBase Int) i_type pos
+        if i_type <> Base Int then
+          reportTypeWrong "indexing expression" (Base Int) i_type pos
         let elem_type =
           match a_type with
-            | AbsArray t -> t
+            | Array t -> t
             | other -> reportTypeWrongKind ("indexed array expression (" + (ppExp ppAbsType 0 a_exp) + ")") "array" other pos
         (elem_type, Index (a_exp_dec, i_exp_dec, elem_type, pos))
     | TupleEntry (t_exp, _, i, pos) ->
       let (t_type, t_exp_dec) = checkExp ftab vtab t_exp
       // Chech that the expression has an i'th entry
       match t_type with
-        | AbsTuple tps when (List.length tps) > i ->
+        | Tuple tps when (List.length tps) > i ->
           (tps.[i], TupleEntry (t_exp_dec, t_type, i, pos))
-        | AbsTuple tps ->
+        | Tuple tps ->
           reportWrongTupleSize "tuple entry" (i+1) (List.length tps) pos
         | _ ->
           reportNotTupleType "tuple entry" t_type pos
     | Iota (n_exp, pos) ->
         let  (e_type, n_exp_dec) = checkExp ftab vtab n_exp
-        if e_type <> AbsBase Int then
-          reportTypeWrong "argument of iota" (AbsBase Int) e_type pos
-        (AbsArray (AbsBase Int), Iota (n_exp_dec, pos))
+        if e_type <> Base Int then
+          reportTypeWrong "argument of iota" (Base Int) e_type pos
+        (Array (Base Int), Iota (n_exp_dec, pos))
     | Length (arr_exp, (), pos) ->
         let  (arr_type, arr_exp_dec) = checkExp ftab vtab arr_exp
         match arr_type with
-          | AbsArray t -> (AbsBase Int, Length(arr_exp_dec, t, pos))
+          | Array t -> (Base Int, Length(arr_exp_dec, t, pos))
           | _ -> reportTypeWrongKind "argument of length" "array" arr_type pos
     | Map (f, arr_exp, _, _, pos) ->
         let (arr_type, arr_exp_dec) = checkExp ftab vtab arr_exp
         let elem_type =
             match arr_type with
-              | AbsArray t -> t
+              | Array t -> t
               | _ -> reportTypeWrongKind "second argument of map" "array" arr_type pos
         let (f', f_res_type, f_arg_type) =
             match checkFunArg ftab vtab pos f with
@@ -305,14 +306,14 @@ and checkExp  (ftab : FunTable)
         if elem_type <> f_arg_type then
           reportTypesDifferent "function-argument and array-element types in map"
                                f_arg_type elem_type pos
-        (AbsArray f_res_type, Map (f', arr_exp_dec, elem_type, f_res_type, pos))
+        (Array f_res_type, Map (f', arr_exp_dec, elem_type, f_res_type, pos))
 
     | Reduce (f, e_exp, arr_exp, _, pos) ->
         let (e_type  , e_dec  ) = checkExp ftab vtab e_exp
         let (arr_type, arr_dec) = checkExp ftab vtab arr_exp
         let elem_type =
             match arr_type with
-              | AbsArray t -> t
+              | Array t -> t
               | _ -> reportTypeWrongKind "third argument of reduce" "array" arr_type pos
         let (f', f_argres_type) =
             match checkFunArg ftab vtab pos f with
@@ -337,19 +338,19 @@ and checkExp  (ftab : FunTable)
     | Replicate (ne, ae, _, pos) ->
         let (ne_type, ne_dec) = checkExp ftab vtab ne
         let (ae_type, ae_dec) = checkExp ftab vtab ae
-        if ne_type = AbsBase Int then
-          (AbsArray ae_type, Replicate (ne_dec, ae_dec, ae_type, pos))
-        else reportTypeWrong "first argument \"replicate\"" (AbsBase Int) ne_type pos
+        if ne_type = Base Int then
+          (Array ae_type, Replicate (ne_dec, ae_dec, ae_type, pos))
+        else reportTypeWrong "first argument \"replicate\"" (Base Int) ne_type pos
 
     | Filter (f, arr_exp, _, pos) ->
         let (arr_type, arr_exp_dec) = checkExp ftab vtab arr_exp
         let elem_type =
             match arr_type with
-              | AbsArray t -> t
+              | Array t -> t
               | _ -> reportTypeWrongKind "third argument of filter" "array" arr_type pos
         let (f', f_res_type, f_arg_type) =
             match checkFunArg ftab vtab pos f with
-              | (f', AbsBase Bool, [a1]) -> (f', AbsBase Bool, a1)
+              | (f', Base Bool, [a1]) -> (f', Base Bool, a1)
               | (_, res, [a1]) -> reportTypeWrongKind "return type of function in filter" "bool" res pos
               | (_, res, args) ->
                 reportArityWrong "first argument of map" 1 (args,res) pos
@@ -363,7 +364,7 @@ and checkExp  (ftab : FunTable)
         let (arr_type, arr_dec) = checkExp ftab vtab arr_exp
         let elem_type =
           match arr_type with
-            | AbsArray t -> t
+            | Array t -> t
             | _ -> reportTypeWrongKind "third argument of scan" "array" arr_type pos
         let (f', f_argres_type) =
           match (checkFunArg ftab vtab pos f) with
@@ -425,7 +426,7 @@ and checkFunWithVtable  (ftab : FunTable)
               | Some _ -> reportOther ("Multiple parameters named " + pname)
                                       funpos
               | None   -> SymTab.bind pname ty ptable
-        | (TuplePat pats, AbsTuple tys) when (List.length pats) = (List.length tys) ->
+        | (TuplePat pats, Tuple tys) when (List.length pats) = (List.length tys) ->
           List.fold2 addParam ptable pats tys
         | (TuplePat pats, _) ->
           reportTypePatternWrong "parameter-pattern" ty pat pos
@@ -467,12 +468,12 @@ let checkFun  (ftab   : FunTable)
                                   else Set.add tp_var tp_var_set) Set.empty tp_vars
     // Check that all type variables are used in the type of the function
     let rec collectTypeVars = function
-      | AbsBase btp -> Set.empty
-      | AbsArray abstp -> collectTypeVars abstp
-      | AbsTuple abstps -> List.fold (fun s abstp -> Set.union s (collectTypeVars abstp)) Set.empty abstps
+      | Base btp -> Set.empty
+      | Array abstp -> collectTypeVars abstp
+      | Tuple abstps -> List.fold (fun s abstp -> Set.union s (collectTypeVars abstp)) Set.empty abstps
       | TypeVar s -> Set.singleton s
 
-    let fun_types_tp_vars_set = collectTypeVars (AbsTuple (rettype::(List.map (fun (Param (_, abstp)) -> abstp) parms)))
+    let fun_types_tp_vars_set = collectTypeVars (Tuple (rettype::(List.map (fun (Param (_, abstp)) -> abstp) parms)))
     
     let unused_tp_vars = Set.difference tp_vars_set fun_types_tp_vars_set
     let undefined_tp_vars = Set.difference fun_types_tp_vars_set tp_vars_set

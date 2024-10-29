@@ -56,14 +56,14 @@ let make_final_map fist_pos cph_inps cph_res_id cph_res_exp result_type final_ex
   let index_name = find_unused_name cph_res_id cph_inps
   let index_var = Var (index_name, fist_pos)
   let iota = Iota ((product_of_cph_inps cph_inps), fist_pos)
-  let lambda_res = Lambda (result_type, [Param (Variable index_name, AbsBase Int)], (generate_cph_res_lets index_var cph_res_exp cph_inps), fist_pos)
+  let lambda_res = Lambda (result_type, [Param (Variable index_name, Base Int)], (generate_cph_res_lets index_var cph_res_exp cph_inps), fist_pos)
   let res = Map (lambda_res, iota, (), (), fist_pos)
   let lambda_final = Lambda (final_type, [Param (Variable (fst cph_res_id), result_type)], final_exp, fist_pos)
   let final_map = Map (lambda_final, res, (), (), fist_pos)
   final_map
 
 let make_filter last_pos cph_res_id cph_res_type cond_exp final_map =
-  let lambda_cond = Lambda (AbsBase Bool, [Param (Variable (fst cph_res_id), cph_res_type)], cond_exp, last_pos)
+  let lambda_cond = Lambda (Base Bool, [Param (Variable (fst cph_res_id), cph_res_type)], cond_exp, last_pos)
   Filter (lambda_cond, final_map, (), last_pos)
 
 let first (v, _, _) = v
@@ -152,11 +152,11 @@ BaseType :   INT                    { AbSyn.Int }
          |   BOOL                   { AbSyn.Bool }
 ;
 
-AbsType :   BaseType                  { AbSyn.AbsBase $1 }
-        |   LBRACKET AbsType RBRACKET { AbSyn.AbsArray $2 }
+AbsType :   BaseType                  { AbSyn.Base $1 }
+        |   LBRACKET AbsType RBRACKET { AbSyn.Array $2 }
         |   LPAR AbsTypez RPAR        { match $2 with
                                         | [tp] -> tp
-                                        | _ -> AbSyn.AbsTuple $2
+                                        | _ -> AbSyn.Tuple $2
                                       }
         |   TYPEVAR                   {AbSyn.TypeVar (fst $1)}
 ;

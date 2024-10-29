@@ -39,8 +39,8 @@ let rec buildFtab (fdecs : UntypedFunDec list) : FunTable =
   match fdecs with
   | [] -> let p  = (0, 0)
           let ch = 'a'
-          let fdec_chr = FunDec ("chr", [], AbsBase Char, [Param (Variable "n", AbsBase Int) ], Constant (CharVal ch, p), p)
-          let fdec_ord = FunDec ("ord", [], AbsBase Int,  [Param (Variable "c", AbsBase Char)], Constant (IntVal   1, p), p)
+          let fdec_chr = FunDec ("chr", [], Base Char, [Param (Variable "n", Base Int) ], Constant (CharVal ch, p), p)
+          let fdec_ord = FunDec ("ord", [], Base Int,  [Param (Variable "c", Base Char)], Constant (IntVal   1, p), p)
           SymTab.fromList [("chr", fdec_chr); ("ord", fdec_ord)]
   | ( fdcl::fs ) ->
     (* Bind the user-defined functions, in reverse order. *)
@@ -69,9 +69,9 @@ let rec typeMatch (tpval : Type * Value) : bool =
 
 let rec absTypeToType tvtab abstp pos : Type =
   match abstp with
-  | AbsBase btp -> Base btp
-  | AbsTuple abstps -> Tuple (List.map (fun abstp -> absTypeToType tvtab abstp pos) abstps)
-  | AbsArray abstp -> Array (absTypeToType tvtab abstp pos)
+  | Base btp -> Base btp
+  | Tuple abstps -> Tuple (List.map (fun abstp -> absTypeToType tvtab abstp pos) abstps)
+  | Array abstp -> Array (absTypeToType tvtab abstp pos)
   | TypeVar s -> 
     match SymTab.lookup s tvtab with
     | Some tp -> tp

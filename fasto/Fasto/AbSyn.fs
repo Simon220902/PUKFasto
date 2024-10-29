@@ -70,16 +70,28 @@ type BaseType =
   | Char
   | Bool
 
-type AbsType =
-  | AbsBase of BaseType
-  | AbsTuple of AbsType list
-  | AbsArray of AbsType
-  | TypeVar of string
-
-type Type =
+type GType<'V> =
   | Base of BaseType
-  | Array of Type
-  | Tuple of Type list
+  | Tuple of (GType<'V> list)
+  | Array of GType<'V>
+  | TypeVar of 'V
+
+type AbsType = GType<string>
+type empty = Empty of empty
+type Type = GType<empty>
+
+let rec impossible ((Empty e) : empty) : 'a = impossible e
+
+// type AbsType =
+//   | AbsBase of BaseType
+//   | AbsTuple of AbsType list
+//   | AbsArray of AbsType
+//   | TypeVar of string
+
+// type Type =
+//   | Base of BaseType
+//   | Array of Type
+//   | Tuple of Type list
 
 // type Type =
 //     Int
@@ -127,25 +139,33 @@ let rec valueType = function
   | (ArrayVal (_,tp))  -> Array tp
   | (TupleVal vals)    -> Tuple (List.map valueType vals)
 
-
+(* pretty printing types *)
 let ppBaseType = function
   | Int      -> "int"
   | Char     -> "char"
   | Bool     -> "bool"
 
-(* pretty printing types *)
-let rec ppType = function
+let rec ppGType (ppV : 'V -> string) (t : GType<'V>) =
+  match t with
   | Base btp      -> ppBaseType btp
-  | Array tp -> "[" + ppType tp + "]"
-  | Tuple tps -> "(" + String.concat ", " (List.map ppType tps) + ")"
+  | Array tp -> "[" + (ppGType ppV tp) + "]"
+  | Tuple tps -> "(" + String.concat ", " (List.map (ppGType ppV) tps) + ")"
+  | TypeVar v -> ppV v
+
+let rec ppType = ppGType impossible
+  // function
+  // | Base btp      -> ppBaseType btp
+  // | Array tp -> "[" + ppType tp + "]"
+  // | Tuple tps -> "(" + String.concat ", " (List.map ppType tps) + ")"
   // | TypeVar c -> $"'{c}"
   // | _ -> failwith "New types are not implemented yet"
-
-let rec ppAbsType = function
-  | AbsBase btp -> ppBaseType btp
-  | AbsArray tp -> "[" + ppAbsType tp + "]"
-  | AbsTuple tps -> "(" + String.concat ", " (List.map ppAbsType tps) + ")"
-  | TypeVar s -> "'" + s
+  
+let rec ppAbsType = ppGType (sprintf "'%s")
+  // function
+  // | AbsBase btp -> ppBaseType btp
+  // | AbsArray tp -> "[" + ppAbsType tp + "]"
+  // | AbsTuple tps -> "(" + String.concat ", " (List.map ppAbsType tps) + ")"
+  // | TypeVar s -> "'" + s
 
 (* Parameter declaration *)
 type Param<'U> =

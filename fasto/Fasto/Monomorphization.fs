@@ -30,13 +30,14 @@ let typedFname (name : string) (tps : Type list) : string =
     | Base Bool -> "B"
     | Array tp  -> "A" + typedFnameHelper tp
     | Tuple tps -> (sprintf "T%i" tps.Length) + List.fold (fun s tp -> s + typedFnameHelper tp) "" tps
+    | TypeVar e -> impossible e
   name + "_" + List.fold (fun s tp -> s + typedFnameHelper tp) "" tps
 
 let rec absTypeToType tvtab abstp : Type = // We know they will be bound since we checked it in the type checker.
   match abstp with
-  | AbsBase btp -> Base btp
-  | AbsTuple abstps -> Tuple (List.map (absTypeToType tvtab) abstps)
-  | AbsArray abstp -> Array (absTypeToType tvtab abstp)
+  | Base btp -> Base btp
+  | Tuple abstps -> Tuple (List.map (absTypeToType tvtab) abstps)
+  | Array abstp -> Array (absTypeToType tvtab abstp)
   | TypeVar s -> match SymTab.lookup s tvtab with
                  | Some tp -> tp
                  | None -> failwith (sprintf "TYPEVAR '%s NOT PRESENT IN tvtab." s)

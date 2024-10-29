@@ -43,6 +43,7 @@ let rec newRegTree (name : string) (tp : Type) : RegTree =
       Place (newReg name)
     | Tuple tps ->
       TupleReg (List.map (newRegTree name) tps)
+    | TypeVar e -> impossible e
 
 let unpackRegTreeSingle (rt: RegTree) : reg =   
   match rt with
@@ -492,6 +493,7 @@ let rec compileExp  (e          : MonomorphizedExp)
 
     let rec genWriteCodeCompositeTypes rt tp =
       match tp with
+        | TypeVar e -> impossible e
         | Base Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
         | Base Char ->
             [ LA (Ra0, "m.quote")
@@ -667,6 +669,7 @@ let rec compileExp  (e          : MonomorphizedExp)
             @ loop_header_code
             @ loop_equal_code
             @ loop_footer_code
+          | TypeVar e -> impossible e
 
 
       let place = unpackRegTreeSingle reg_tree
