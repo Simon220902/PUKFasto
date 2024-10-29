@@ -1,0 +1,4 @@
+fun 'a unused_tp_var<<'a,'b>>('a a) = a
+
+fun int main() =
+  unused_tp_var<<int, char>>(1)

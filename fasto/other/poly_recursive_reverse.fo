@@ -1,0 +1,22 @@
+
+fun ['a] append<<'a>>(['a] x, ['a] y) =
+    let lx = length(x) in
+    let ly = length(y) in
+    map(fn 'a (int i) =>
+            if i < lx  then x[i]
+            else y[i-lx],
+        iota(lx+ly))
+
+fun ['a] reverse<<'a>>(['a] xs) =
+    if 1 < length(xs)then
+        let rst = map(fn 'a (int i) => xs[i+1], iota(length(xs)-1)) in
+        let fst = {xs[0]} in
+        append<<'a>>(reverse<<'a>>(rst), fst)
+        //let rst_single_arrs = map(fn ['a] ('a elem) => {elem}, rst) in
+        //reduce(fn ['a] (['a] acc, ['a] elm) => append<<'a>>(elm, acc), fst, rst_single_arrs)
+    else xs
+    //map(fn 'a (int i) => xs[length(xs)-1-i], iota(length(xs)))
+
+fun [int] main() =
+    let lst = {1, 2, 3, 4, 5} in
+    write(reverse<<int>>(lst))  // Expected output: {5, 4, 3, 2, 1}

@@ -1,5 +1,5 @@
 module  AbSyn
-
+open System
 (*
  Types and utilities for the abstract syntax tree (AbSyn) of Fasto.
  Fasto er et funktionelt array-sprog til oversættelse, F-A-S-T-O.
@@ -65,6 +65,11 @@ let fromCString (s : string) : string =
 (* position: (line, column) *)
 type Position = int * int
 exception MyError of string * Position
+let printWarning s pos =
+  let (line, col) = pos
+  Console.ForegroundColor <- ConsoleColor.Yellow
+  printfn "WARNING: %s at line %d, column %d" s line col
+  Console.ResetColor()
 
 type BaseType =
   | Int

@@ -499,7 +499,8 @@ let checkFun  (ftab   : FunTable)
     let undefined_tp_vars = Set.difference fun_types_tp_vars_set tp_vars_set
 
     if unused_tp_vars <> Set.empty then 
-      reportError (sprintf "In function %s the following type variables are unused: %s" fname (typeVarsString unused_tp_vars)) funpos
+      // reportError (sprintf "In function %s the following type variables are unused: %s" fname (typeVarsString unused_tp_vars)) funpos
+      printWarning (sprintf "In function %s the following type variables are unused: %s" fname (typeVarsString unused_tp_vars)) funpos
     if undefined_tp_vars <> Set.empty then  
       reportError (sprintf "In function %s the following type variables are used but never declared: %s" fname (typeVarsString undefined_tp_vars)) funpos
 
