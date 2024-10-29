@@ -43,10 +43,10 @@ let rec rename (renametab : RenameTab)  (e : MonomorphizedExp) : MonomorphizedEx
     | And    (e1, e2, p) -> And ((rename_simple e1), (rename_simple e2), p)
     | Or     (e1, e2, p) -> Or ((rename_simple e1), (rename_simple e2), p)
     | If (cond, e1, e2, p) -> If ((rename_simple cond), (rename_simple e1), (rename_simple e2), p)
-    | Apply (func, [], es_tps, p) ->
+    | Apply (func, None, es_tps, p) ->
       let (es, tps) = List.unzip es_tps
-      Apply (func, [], (List.zip (List.map rename_simple es) tps), p)
-    | Apply _ -> failwith "Apply for functions with type vars not yet implemented."
+      Apply (func, None, (List.zip (List.map rename_simple es) tps), p)
+    | Apply _ -> failwith "After monomorphization we do not expect any Type Arguments to apply."
     | Index (a_e, i_e, t, p) ->
       Index ((rename_simple a_e), (rename_simple i_e), t, p)
     | TupleEntry (e, t, i, p) -> TupleEntry ((rename_simple e), t, i, p)
@@ -91,8 +91,8 @@ let rec rename (renametab : RenameTab)  (e : MonomorphizedExp) : MonomorphizedEx
 
 and renameFunArg (renametab : RenameTab) (fun_arg : MonomorphizedFunArg) : MonomorphizedFunArg =
   match fun_arg with
-    | FunName (s, []) -> FunName (s, [])
-    | FunName _ -> failwith "FunArgs for functions with type vars not yet implemented."
+    | FunName (s, None) -> FunName (s, None)
+    | FunName _ -> failwith "After monomorphization we expect no type arguments when calling functions."
     | Lambda (t, parms, e, p) ->
       let renameParameters parms renametab =
         let rec renamePattern renametab pat =

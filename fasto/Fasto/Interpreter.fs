@@ -39,8 +39,8 @@ let rec buildFtab (fdecs : UntypedFunDec list) : FunTable =
   match fdecs with
   | [] -> let p  = (0, 0)
           let ch = 'a'
-          let fdec_chr = FunDec ("chr", [], Base Char, [Param (Variable "n", Base Int) ], Constant (CharVal ch, p), p)
-          let fdec_ord = FunDec ("ord", [], Base Int,  [Param (Variable "c", Base Char)], Constant (IntVal   1, p), p)
+          let fdec_chr = FunDec ("chr", [], Type (Base Char), [Param (Variable "n", Type (Base Int)) ], Constant (CharVal ch, p), p)
+          let fdec_ord = FunDec ("ord", [], Type (Base Int),  [Param (Variable "c", Type (Base Char))], Constant (IntVal   1, p), p)
           SymTab.fromList [("chr", fdec_chr); ("ord", fdec_ord)]
   | ( fdcl::fs ) ->
     (* Bind the user-defined functions, in reverse order. *)
@@ -76,7 +76,6 @@ let rec absTypeToType tvtab abstp pos : Type =
     match SymTab.lookup s tvtab with
     | Some tp -> tp
     | _ -> raise (MyError("Unbound type variabe is being used.", pos))
-
 
 let reportBadType (str : string)
                   (want : string)
@@ -125,7 +124,7 @@ let rec bindPattern (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) :
 
 (* Bind the formal parameters of a function declaration to actual parameters in
    a new vtab. *)
-let rec bindParams (fargs : Param<AbsType> list)
+let rec bindParams (fargs : Param<Untype> list)
                    (tvtab : TypeVarTable)
                    (aargs : Value list)
                    (fid   : String)
@@ -147,6 +146,7 @@ let rec bindParams (fargs : Param<AbsType> list)
               ) names_num
     // Check types of arguments and types of values match
     List.iter (fun (Param (pat, absfatp), v) ->
+                let absfatp = untypeToAbsType absfatp pdec
                 let fatp = absTypeToType tvtab absfatp pcall
                 if not (typeMatch(fatp, v)) then
                   reportWrongType ("argument " + (ppPat 0 pat) + " of function " + fid)
@@ -302,7 +302,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable, tvtab : TypeV
                then lst.Item ind
                else let msg = sprintf "Array index out of bounds! Array length: %i, index: %i" len ind
                     raise (MyError( msg, pos ))
-          | (m, IntVal _) -> reportNonArray ("indexing into " + (ppExp ppAbsType 0 a_e)) m pos
+          | (m, IntVal _) -> reportNonArray ("indexing into " + (ppExp ppUntype 0 a_e)) m pos
           | (_, _) -> reportWrongType "indexing expression" (Base Int) indv pos
   | TupleEntry (e, e_tp, i, pos) ->
         let tup = evalExp(e, vtab, ftab, tvtab)
@@ -314,7 +314,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable, tvtab : TypeV
             else
               let msg = sprintf "Tuple index out of bounds! Tuple of length: %i, index: %i" len i
               raise (MyError( msg, pos ))
-          | m -> reportNonTuple ("indexing into "+ (ppExp ppAbsType 0 e)) m pos
+          | m -> reportNonTuple ("indexing into "+ (ppExp ppUntype 0 e)) m pos
   | Iota (e, pos) ->
         let sz = evalExp(e, vtab, ftab, tvtab)
         match sz with
@@ -331,14 +331,14 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable, tvtab : TypeV
           | _ -> reportNonArray "argument of \"length\"" arr pos
   | Map (farg, arrexp, _, _, pos) ->
         let arr  = evalExp(arrexp, vtab, ftab, tvtab)
-        let farg_ret_type = absTypeToType tvtab (rtpFunArg farg ftab pos) pos
+        let farg_ret_type = rtpFunArg farg ftab tvtab pos
         match arr with
           | ArrayVal (lst,tp1) ->
                let mlst = List.map (fun x -> evalFunArg (farg, vtab, ftab, tvtab, pos, [x])) lst
                ArrayVal (mlst, farg_ret_type)
           | otherwise -> reportNonArray "2nd argument of \"map\"" arr pos
   | Reduce (farg, ne, arrexp, tp, pos) ->
-        let farg_ret_type = absTypeToType tvtab (rtpFunArg farg ftab pos) pos
+        let farg_ret_type = rtpFunArg farg ftab tvtab pos
         let arr  = evalExp(arrexp, vtab, ftab, tvtab)
         let nel  = evalExp(ne, vtab, ftab, tvtab)
         match arr with
@@ -366,7 +366,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable, tvtab : TypeV
                ArrayVal (flst,tp1)
           | otherwise -> reportNonArray "2nd argument of \"filter\"" arr pos
   | Scan (farg, ne, arrexp, _, pos) ->
-        let farg_ret_type = absTypeToType tvtab (rtpFunArg farg ftab pos) pos
+        let farg_ret_type = rtpFunArg farg ftab tvtab pos
         let arr  = evalExp(arrexp, vtab, ftab, tvtab)
         let nel  = evalExp(ne, vtab, ftab, tvtab)
         match arr with
@@ -443,15 +443,28 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable, tvtab : TypeV
 (* finds the return type of a function argument *)
 and rtpFunArg  (funarg  : UntypedFunArg)
                (ftab    : FunTable)
+               (tvtab : TypeVarTable)
                (callpos : Position)
-             : AbsType =
+             : Type =
   match funarg with
-    | FunName (fid, []) ->
-        match SymTab.lookup fid ftab with
-          | None   -> raise (MyError("Unknown argument function "+fid, callpos))
-          | Some (FunDec (_, _, rettype, _, _, _)) -> rettype
-    | FunName _ -> failwith "FunArg with type variables not yet implemented."
-    | Lambda (rettype, _, _, _) -> rettype
+  | FunName (fid, var_tps_opt) ->
+    let (tpvars, rettype, decpos) =
+      match SymTab.lookup fid ftab with
+      | None   -> raise (MyError("Unknown argument function "+fid, callpos))
+      | Some (FunDec (_, tpvars, rettype, _, _, decpos)) -> (tpvars, rettype, decpos)
+    let absrettype = untypeToAbsType rettype decpos
+    let tvtab' =
+      match var_tps_opt with
+      | None -> tvtab
+      | Some var_tps ->
+        if var_tps.Length <> tpvars.Length then
+          raise (MyError ("Length of variable types doesn't match length of type variables for ", callpos))
+        else List.fold2 (fun tvtab tpvar var_tp -> SymTab.bind tpvar (absTypeToType tvtab var_tp callpos) tvtab) tvtab tpvars var_tps
+    absTypeToType tvtab' absrettype callpos
+  | Lambda (rettype, _, _, _) ->
+    match rettype with
+    | Unit -> failwith "Return type of function was Unit. This should not be possible after parsing."
+    | Type rtp -> absTypeToType tvtab rtp callpos
 
 (* evalFunArg takes as argument a FunArg, a vtable, an ftable, the
 position where the call is performed, and the list of actual arguments.
@@ -472,7 +485,7 @@ and evalFunArg  ( funarg  : UntypedFunArg
       | Some f -> callFunWithVtable(f, aargs, SymTab.empty(), ftab, tvtab, var_tps, callpos)
   | Lambda (rettype, parms, body, fpos) ->
     callFunWithVtable ( FunDec ("<anonymous>", [], rettype, parms, body, fpos)
-                      , aargs, vtab, ftab, tvtab, [], callpos )
+                      , aargs, vtab, ftab, tvtab, None, callpos )
 
 (* Interpreter for Fasto function calls:
     1. f is the function declaration.
@@ -487,7 +500,7 @@ and callFunWithVtable (fundec   : UntypedFunDec
                       , vtab    : VarTable
                       , ftab    : FunTable
                       , tvtab   : TypeVarTable
-                      , var_tps : AbsType list
+                      , var_tps_opt : (AbsType list) option
                       , pcall   : Position
                       ) : Value =
     let (FunDec (fid, tpvars, absrtp, fargs, body, pdcl)) = fundec
@@ -503,13 +516,16 @@ and callFunWithVtable (fundec   : UntypedFunDec
                     | [v] -> reportWrongType "argument of \"chr\"" (Base Int) v pcall
                     | _ -> raise (MyError ("Wrong argument count for \"chr\"", pcall))
       | _ ->
-        if var_tps.Length <> tpvars.Length then
-          raise (MyError ("Length of variable types doesn't match length of type variables for ", pcall))
-        
-        let tvtab' = List.fold2 (fun tvtab tpvar var_tp -> SymTab.bind tpvar (absTypeToType tvtab var_tp pcall) tvtab) tvtab tpvars var_tps
+        let tvtab' =
+          match var_tps_opt with
+          | None -> tvtab
+          | Some var_tps ->
+            if var_tps.Length <> tpvars.Length then
+              raise (MyError ("Length of variable types doesn't match length of type variables for ", pcall))
+            else List.fold2 (fun tvtab tpvar var_tp -> SymTab.bind tpvar (absTypeToType tvtab var_tp pcall) tvtab) tvtab tpvars var_tps
         let vtab' = SymTab.combine (bindParams fargs tvtab' aargs fid pdcl pcall) vtab
         let res  = evalExp (body, vtab', ftab, tvtab')
-        let rtp = absTypeToType tvtab' absrtp pcall
+        let rtp = absTypeToType tvtab' (untypeToAbsType absrtp pdcl) pcall
         if typeMatch (rtp, res)
         then res
         else reportWrongType ("result of function \"" + fid + "\"") rtp res pcall
@@ -525,5 +541,5 @@ and evalProg (prog : UntypedProg) : Value =
       | None   -> raise (MyError("Could not find the main function", (0,0)))
       | Some m ->
           match getFunArgs m with
-            | [] -> callFunWithVtable(m, [], SymTab.empty(), ftab, SymTab.empty() , [], (0,0))
+            | [] -> callFunWithVtable(m, [], SymTab.empty(), ftab, SymTab.empty() , None, (0,0))
             | _  -> raise (MyError("The main function is not allowed to have parameters", getFunPos m))

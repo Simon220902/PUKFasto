@@ -38,14 +38,14 @@ let rec inlineInExp (graph : CallGraph)
                 inlineInExp graph prog e2,
                 inlineInExp graph prog e3,
                 pos)
-        | Apply (fname, [], es_tps, pos) ->
+        | Apply (fname, None, es_tps, pos) ->
             let (es, tps) = List.unzip es_tps
             if calls fname fname graph then
                 (* Function is recursive - do not inline. *)
-                Apply (fname, [], (List.zip (List.map (inlineInExp graph prog) es) tps), pos)
+                Apply (fname, None, (List.zip (List.map (inlineInExp graph prog) es) tps), pos)
             else (* OK - inline. *)
             inlineFuncall fname graph prog es tps pos
-        | Apply _ -> failwith "Apply for functions with type variables not implemented yet."
+        | Apply _ -> failwith "After monomorphization we expect no type arguemtns in Apply."
         | Let (pats, e, tp, body, pos) ->
             Let (pats, 
                  inlineInExp graph prog e,
@@ -111,12 +111,12 @@ and inlineInFunArg (graph : CallGraph)
                    (prog  : MonomorphizedProg) = function
                        | Lambda (rettype, paramls, body, pos) ->
                            Lambda (rettype, paramls, inlineInExp graph prog body, pos)
-                       | FunName (fname, []) ->
+                       | FunName (fname, None) ->
                            match List.tryFind (fun (FunDec (x, _, _, _, _, _)) -> x = fname) prog with
-                               | None -> FunName (fname, [])
+                               | None -> FunName (fname, None)
                                | Some (FunDec (_, _, rettype, paramls, body, pos)) ->
                                    inlineInFunArg graph prog (Lambda (rettype, paramls, body, pos))
-                       | FunName _ -> failwith "FunArg for functions with type vars not implemented yet."
+                       | FunName _ -> failwith "After monomorhization we expect no typre arguments when calling a function."
 
 and inlineFuncall (fname : string)
                   (graph : CallGraph)
@@ -125,7 +125,7 @@ and inlineFuncall (fname : string)
                   (tps  : Type list)
                   (pos   : Position) =
     match List.tryFind (fun (FunDec(x, _, _, _, _, _)) -> x = fname) prog with
-        | None -> Apply (fname, [], (List.zip (List.map ( inlineInExp graph prog) args) tps), pos)
+        | None -> Apply (fname, None, (List.zip (List.map ( inlineInExp graph prog) args) tps), pos)
         | Some (FunDec (_, _, _, paramls, body, _)) ->
             let pats = List.map (fun (Param (pat, tp)) -> pat) paramls
             inlineInExp graph prog (Let (TuplePat pats,

@@ -184,24 +184,29 @@ and checkExp  (ftab : FunTable)
        function argument and an expected type for the return value. Check
        each actual argument.  Ensure that each actual argument type has the
        expected type. *)
-    | Apply (f, var_tps, args_tps, pos) ->
+    | Apply (f, var_tps_opt, args_tps, pos) ->
         let (tp_vars, result_type, expected_arg_types, _) =
             match SymTab.lookup f ftab with
-              | Some tup -> tup  (* 2-tuple *)
+              | Some tup -> tup
               | None     -> reportUnknownId "function" f pos
         let (args, _) = List.unzip args_tps
         let nargs = List.length args
         let ntypes =  List.length expected_arg_types
-
-        if (List.length tp_vars) <> (List.length var_tps) then
-          reportError (sprintf "Function %s expects %i type variables to be set but %i were set." f (List.length tp_vars) (List.length var_tps)) pos
-        
-
         if nargs <> ntypes then
           reportOther ("Arity mismatch: expected " + string ntypes +
                        " argument(s), but got " + string nargs) pos
         
-        let tvtab : TypeVarTable = SymTab.fromList (List.zip tp_vars var_tps) // We know the two lists are of the same length because of the if-statement above
+        let tvtab : TypeVarTable =
+          match var_tps_opt with
+          | Some var_tps ->
+            if (List.length tp_vars) <> (List.length var_tps)
+            then reportError (sprintf "Function %s expects %i type variables to be set but %i were set." f (List.length tp_vars) (List.length var_tps)) pos
+            else SymTab.fromList (List.zip tp_vars var_tps) // We know the two lists are of the same length because of the if-statement above
+          | None -> 
+            if tp_vars <> [] 
+            then reportError (sprintf "Function %s expects %i type variables to be set but none were set." f (List.length tp_vars)) pos // This needs to be changed if we implement type inference.
+            else  SymTab.empty()
+        
         let rec substituteTypeVars abstp =
           match abstp with
           | Base btp -> Base btp
@@ -223,8 +228,8 @@ and checkExp  (ftab : FunTable)
                        expected_arg_types args
             |> List.unzip
         let substitued_result_type = substituteTypeVars result_type
-        (substitued_result_type, Apply (f, var_tps, (List.zip args_dec tps_args), pos))
-    // | Apply _ -> failwith "Apply for functions with type variables not implemented yet."
+        (substitued_result_type, Apply (f, var_tps_opt, (List.zip args_dec tps_args), pos))
+
     | Let (pat, exp, _, exp_body, pos) ->
       // Check that none of the variables in the pattern have the same name
       let names_num = extractNamesFromPattern pat |> List.countBy id
@@ -270,7 +275,7 @@ and checkExp  (ftab : FunTable)
         let elem_type =
           match a_type with
             | Array t -> t
-            | other -> reportTypeWrongKind ("indexed array expression (" + (ppExp ppAbsType 0 a_exp) + ")") "array" other pos
+            | other -> reportTypeWrongKind ("indexed array expression (" + (ppExp ppUntype 0 a_exp) + ")") "array" other pos
         (elem_type, Index (a_exp_dec, i_exp_dec, elem_type, pos))
     | TupleEntry (t_exp, _, i, pos) ->
       let (t_type, t_exp_dec) = checkExp ftab vtab t_exp
@@ -287,7 +292,7 @@ and checkExp  (ftab : FunTable)
         if e_type <> Base Int then
           reportTypeWrong "argument of iota" (Base Int) e_type pos
         (Array (Base Int), Iota (n_exp_dec, pos))
-    | Length (arr_exp, (), pos) ->
+    | Length (arr_exp, _, pos) ->
         let  (arr_type, arr_exp_dec) = checkExp ftab vtab arr_exp
         match arr_type with
           | Array t -> (Base Int, Length(arr_exp_dec, t, pos))
@@ -392,20 +397,32 @@ and checkFunArg  (ftab : FunTable)
                  (ff   : UntypedFunArg)
                : (TypedFunArg * AbsType * AbsType list) =
   match ff with
-  | FunName (fname, var_tps) ->
+  | FunName (fname, var_tps_opt) ->
+    
     match SymTab.lookup fname ftab with
       | None -> reportUnknownId "parameter function" fname pos
       | Some (tp_vars, ret_type, arg_types, _) ->
-        if (List.length tp_vars) = (List.length var_tps) then
-          (FunName (fname, []), ret_type, arg_types)
-        else reportError (sprintf "Function %s expects %i type variables to be set but %i were set." fname (List.length tp_vars) (List.length var_tps)) pos
+        match var_tps_opt with
+        | Some var_tps ->
+          if (List.length tp_vars) = (List.length var_tps) 
+          then (FunName (fname, var_tps_opt), ret_type, arg_types)
+          else reportError (sprintf "Function %s expects %i type variables to be set but %i were set." fname (List.length tp_vars) (List.length var_tps)) pos
+        | None -> 
+          if tp_vars = []
+          then (FunName (fname, None), ret_type, arg_types)
+          else reportError (sprintf "Function %s expects %i type variables to be set but none were set." fname (List.length tp_vars)) pos
+  
+  
   | Lambda (rettype, parms, body, funpos) ->
     let lambda = FunDec ("<lambda>", [], rettype, parms, body, funpos)
     let (FunDec (_, _, _, _, body', _)) =
         checkFunWithVtable ftab vtab pos lambda
-    ( Lambda (rettype, parms, body', pos)
-    , rettype
-    , List.map (fun (Param (_, ty)) -> ty) parms)
+    let parms_tps = List.map (fun (Param (_, ty)) -> untypeToAbsType ty funpos) parms
+    let parms' = List.map2 (fun (Param (pat, _)) tp' -> Param (pat, tp')) parms parms_tps
+    let rettype' = untypeToAbsType rettype funpos
+    ( Lambda (rettype', parms', body', pos)
+    , rettype'
+    , parms_tps)
 
 
 (* Check a function declaration, but using a given vtable rather
@@ -431,12 +448,15 @@ and checkFunWithVtable  (ftab : FunTable)
         | (TuplePat pats, _) ->
           reportTypePatternWrong "parameter-pattern" ty pat pos
     let (pats, tys) = List.map (fun (Param (pat, ty)) -> (pat, ty)) parms |> List.unzip 
-    let paramtable = List.fold2 addParam (SymTab.empty()) pats tys
+    let tys' = (List.map (fun t -> untypeToAbsType t pos) tys)
+    let parms' = List.map Param (List.zip pats tys')
+    let paramtable = List.fold2 addParam (SymTab.empty()) pats tys'
     let vtab' = SymTab.combine paramtable vtab
     let (body_type, body') = checkExp ftab vtab' body
-    if body_type = rettype
-    then (FunDec (fname, tp_vars, rettype, parms, body', pos))
-    else reportTypeWrong "function body" rettype body_type funpos
+    let rettype' = untypeToAbsType rettype funpos
+    if body_type = rettype'
+    then (FunDec (fname, tp_vars, rettype', parms', body', pos))
+    else reportTypeWrong "function body" rettype' body_type funpos
 
 
 (* Convert a funDec into the (fname, ([arg types], result type),
@@ -447,10 +467,10 @@ let updateFunctionTable  (ftab   : FunTable)
                        : FunTable =
     let (FunDec (fname, tp_vars, ret_type, args, _, pos)) = fundec
     //if tp_vars <> [] then failwith "FunDec with Type variables not yet implemented."
-    let arg_types = List.map (fun (Param (_, ty)) -> ty) args
+    let arg_types = List.map (fun (Param (_, ty)) -> untypeToAbsType ty pos) args
     match SymTab.lookup fname ftab with
       | Some (_, _, _, old_pos) -> reportOther ("Duplicate function " + fname) pos
-      | None -> SymTab.bind fname (tp_vars, ret_type, arg_types, pos) ftab
+      | None -> SymTab.bind fname (tp_vars, untypeToAbsType ret_type pos, arg_types, pos) ftab
 
 (* Functions are guaranteed by syntax to have a known declared type.  This
    type is checked against the type of the function body, taking into
@@ -473,7 +493,7 @@ let checkFun  (ftab   : FunTable)
       | Tuple abstps -> List.fold (fun s abstp -> Set.union s (collectTypeVars abstp)) Set.empty abstps
       | TypeVar s -> Set.singleton s
 
-    let fun_types_tp_vars_set = collectTypeVars (Tuple (rettype::(List.map (fun (Param (_, abstp)) -> abstp) parms)))
+    let fun_types_tp_vars_set = collectTypeVars (Tuple ((untypeToAbsType rettype funpos)::(List.map (fun (Param (_, abstp)) -> untypeToAbsType abstp funpos) parms)))
     
     let unused_tp_vars = Set.difference tp_vars_set fun_types_tp_vars_set
     let undefined_tp_vars = Set.difference fun_types_tp_vars_set tp_vars_set

@@ -184,10 +184,10 @@ let rec copyConstPropFoldExp (vtable : VarTable)
                 copyConstPropFoldExp vtable e2,
                 copyConstPropFoldExp vtable e3,
                 pos)
-    | Apply (fname, [], es_tps, pos) ->
+    | Apply (fname, None, es_tps, pos) ->
         let (es, tps) = List.unzip es_tps
-        Apply (fname, [], (List.zip (List.map (copyConstPropFoldExp vtable) es) tps), pos)
-    | Apply _ -> failwith "Apply for functions with type vars not yet implemented."
+        Apply (fname, None, (List.zip (List.map (copyConstPropFoldExp vtable) es) tps), pos)
+    | Apply _ -> failwith "After monomorphization we do not expect any Type Arguments to apply."
     | Iota (en, pos) ->
         Iota (copyConstPropFoldExp vtable en, pos)
     | Length (ea, t, pos) ->
@@ -247,8 +247,8 @@ let rec copyConstPropFoldExp (vtable : VarTable)
 and copyConstPropFoldFunArg (vtable : VarTable)
                             (farg   : MonomorphizedFunArg) =
     match farg with
-    | FunName (fname, []) -> FunName (fname, [])
-    | FunName _ -> failwith "FunArgs not yet implemented for functions with type vars."
+    | FunName (fname, None) -> FunName (fname, None)
+    | FunName _ -> failwith "After monomorphization we expect no type arguments when calling functions."
     | Lambda (rettype, paramls, body, pos) ->
         (* Remove any bindings with the same names as the parameters. *)
         let param_names = List.collect (fun (Param (pat, _)) -> extractNamesFromPattern pat) paramls

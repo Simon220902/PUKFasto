@@ -456,7 +456,7 @@ let rec compileExp  (e          : MonomorphizedExp)
         [ J endLabel; LABEL elseLabel ] @
         code3 @ [LABEL endLabel]
 
-  | Apply (f, [], args_tps, pos) ->
+  | Apply (f, None, args_tps, pos) ->
       (* Convention: args in regs (minReg..maxCaller), result in Rrv *)
       let (args, tps) = List.unzip args_tps
       let compileArg arg tp =
@@ -466,7 +466,7 @@ let rec compileExp  (e          : MonomorphizedExp)
       let applyCode = applyRegs(f, arg_reg_trees, reg_tree, pos)
       List.concat argcode @  (* Evaluate args *)
                   applyCode  (* Jump to function and store result in reg_tree *)
-  | Apply _ -> failwith "Apply for functions with type vars not yet implemented."
+  | Apply _ -> failwith "After monomorphization we do not expect any Type Arguments to apply."
   (* dirty I/O. Read and Write: supported for basic types: Int, Char,
      via system calls. Write of Bool and Array(Chars) is also
      supported. The others are the user's responsibility.
@@ -1063,7 +1063,7 @@ and applyFunArg ( ff     : MonomorphizedFunArg
     | FunName (s, var_tps) -> // THESE NEED TO BE ABLE TO HANDLE TUPLES ALSO
           // let tmp_reg = newReg "tmp" 
           // applyRegs(s, args, (Place tmp_reg), pos) @ [MV((unpackRegTreeSingle place), tmp_reg)]
-      if var_tps <> [] then failwith "Type vars for applyRegs not yet implemented."    
+      if var_tps <> None then failwith "After monomorphization we expect no Type arguments when calling functions."    
       applyRegs(s, args, reg_tree, pos) //@ [MV((unpackRegTreeSingle place), tmp_reg)]
     // (int, int, (char, int)) (x, y, z)
     | Lambda (_, parms, body, lampos) ->

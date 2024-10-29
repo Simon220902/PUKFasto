@@ -172,7 +172,7 @@ let compile (filename : string) optimiser : Unit =
 
 let interpret (filename : string) : Unit =
     let pgm = parseFastoFile filename
-    printfn "Program is:\n\n%s" (AbSyn.ppProg ppAbsType pgm)
+    printfn "Program is:\n\n%s" (AbSyn.ppProg ppUntype pgm)
     printfn "\n+-----------------------------------------+"
     printfn "\n| You might need to enter some input now. |"
     printfn "\n+-----------------------------------------+"

@@ -76,20 +76,25 @@ let rec monomorphizeExp (ftab : AbsFunTable)
   | Or     (e1, e2, p) -> Or     (Mono e1, Mono e2, p)
   | Equal  (e1, e2, t, p) -> Equal  (Mono e1, Mono e2, absTypeToType tvtab t, p)
   | If (cond, e1, e2, p) -> If (Mono cond, Mono e1, Mono e2, p)
-  | Apply (fname, var_tps, es_tps, p) ->
+  | Apply (fname, var_tps_opt, es_tps, p) ->
     match fname with
-    | "chr" | "ord" -> Apply (fname, [], Monos_tps es_tps, p)
+    | "chr" | "ord" -> Apply (fname, None, Monos_tps es_tps, p)
     | _ ->
       let (FunDec (fname, tpvars, rettype, parms, body, pos)) = match SymTab.lookup fname ftab with Some f -> f | None -> failwith (sprintf "ftab should contain all functions declared. Non-declared functions (%s) called should have been caught in Type Checker." fname)
-      let var_tps' = atps_to_tps var_tps
+      let var_tps' =
+        match var_tps_opt with
+        | Some var_tps -> atps_to_tps var_tps
+        | None -> []
       if calls.ContainsKey((fname, var_tps')) then
         let (fname', _) = calls.[(fname, var_tps')]
-        Apply (fname', [], Monos_tps es_tps, p)
+        Apply (fname', None, Monos_tps es_tps, p)
       else 
-        let typed_fname = typedFname fname var_tps'
+        let typed_fname =
+          if tpvars = [] then fname
+          else typedFname fname var_tps'
         let ftvtab = SymTab.fromList (List.zip tpvars var_tps') 
         calls.Add((fname, var_tps'),(typed_fname, ftvtab))
-        Apply (typed_fname, [], Monos_tps es_tps, p)
+        Apply (typed_fname, None, Monos_tps es_tps, p)
 
   | TupleEntry (e, t, i, p) -> TupleEntry (Mono e, absTypeToType tvtab t, i, p)
   | Replicate (e1, e2, t, p) -> Replicate (Mono e1, Mono e2, absTypeToType tvtab t, p)
@@ -106,22 +111,23 @@ and monomorphizeFunArg (calls : FunToNewFun)
                        (farg : TypedFunArg)
                        : MonomorphizedFunArg =
   match farg with
-  | FunName (fname, var_tps) ->
+  | FunName (fname, var_tps_opt) ->
     match fname with
     | "chr" | "ord" -> 
-      FunName (fname, [])
+      FunName (fname, None)
     | _ ->
       let (FunDec (fname, tpvars, rettype, parms, body, pos)) = match SymTab.lookup fname ftab with Some f -> f | None -> failwith "ftab should contain all functions declared. Non-declared functions called should have been caught in Type Checker."
-      let var_tps' = List.map (absTypeToType tvtab) var_tps
+      let var_tps' = Option.defaultValue [] var_tps_opt |> List.map (absTypeToType tvtab)
       if calls.ContainsKey((fname, var_tps')) then
         let (fname', _) = calls.[(fname, var_tps')]
-        FunName (fname', [])
+        FunName (fname', None)
       else 
-        let var_tps' = List.map (absTypeToType tvtab) var_tps
-        let fname' = typedFname fname var_tps'
+        let fname' = if tpvars = [] then fname
+                     else typedFname fname var_tps'
         let ftvtab = SymTab.fromList (List.zip tpvars var_tps') 
         calls.Add((fname, var_tps'),(fname', ftvtab))
-        FunName (fname', [])
+        FunName (fname', None)
+
   | Lambda (rettype, parms, body, p) ->
     let rettype' = absTypeToType tvtab rettype
     let parms' = List.map (absTypeParamToTypeParam tvtab) parms
