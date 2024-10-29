@@ -12,3 +12,4 @@ fasto/Fasto/Parser.fs
 fasto/Fasto/Parser.fsi
 fasto/Fasto/Lexer.fs
 fasto/Fasto/Lexer.fsi
+fasto/Fasto/Parser.fsyacc.output

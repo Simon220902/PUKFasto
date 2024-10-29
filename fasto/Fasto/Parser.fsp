@@ -66,21 +66,6 @@ let make_filter last_pos cph_res_id cph_res_type cond_exp final_map =
   let lambda_cond = Lambda (AbsBase Bool, [Param (Variable (fst cph_res_id), cph_res_type)], cond_exp, last_pos)
   Filter (lambda_cond, final_map, (), last_pos)
 
-let make_tuple_lit exps pos =
-  match exps with
-    | [] -> TupleLit ([], (), pos)
-    | exp::[] -> exp
-    | _ -> TupleLit (exps, (), pos)
-
-let make_tuple_type tps =
-  match tps with
-    | [] -> AbSyn.AbsTuple []
-    | tp::[] -> tp
-    | _ -> AbSyn.AbsTuple tps
-
-let stringlit_to_list s=
-  Seq.toList s
-  |> List.map (fun c -> CharVal c)
 let first (v, _, _) = v
 let second (_, v, _) = v
 let third (_, _, v) = v
@@ -125,6 +110,7 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 %left PLUS MINUS
 %left TIMES DIV
 %nonassoc NEG
+%left DOT LBRACKET
 
 
 // WHAT EXACTLY SHOULD THE TYPE DECLARATIONS BE? A separate declaration thing? and how should we implement this in the parser.
@@ -134,7 +120,7 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 %type <AbSyn.UntypedFunDec> Fun
 %type <AbSyn.AbsType> AbsType
 %type <AbSyn.UntypedExp> Exp
-%type <AbSyn.UntypedExp list> Exps
+%type <AbSyn.UntypedExp list> Exps Expz
 %type <AbSyn.UntypedFunArg> FunArg
 %type <AbSyn.UntypedExp> Compreh
 %type <((string * Position) * (string * Position)) list> CphInps
@@ -142,8 +128,6 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 %type <AbSyn.Pat> Pat
 %type <AbSyn.Pat list> Pats
 %type <AbSyn.Value * Position * AbSyn.Type> ConstantVal
-%type <(AbSyn.Value * AbSyn.Type) list> ConstantVals
-
 %%
 
 Prog :    FunDecs EOF   { $1 }
@@ -153,15 +137,14 @@ FunDecs : FUN Fun FunDecs { $2 :: $3 }
         | FUN Fun         { $2 :: [] }
 ;
 
-Fun : AbsType ID LDBLBRACKET TypeVars RDBLBRACKET LPAR Params RPAR EQ Exp
+Fun : AbsType ID LDBLBRACKET TypeVars RDBLBRACKET LPAR Paramz RPAR EQ Exp
            { FunDec (fst $2, $4, $1, $7, $10, snd $2)}
-    | AbsType ID LPAR Params RPAR EQ Exp
+    | AbsType ID LPAR Paramz RPAR EQ Exp
            { FunDec (fst $2, [], $1, $4, $7, snd $2) }
 ;
 
 TypeVars : TYPEVAR COMMA TypeVars { (fst $1) :: $3 }
          | TYPEVAR                { [(fst $1)] }
-         |                        { [] }
 ;
 
 BaseType :   INT                    { AbSyn.Int }
@@ -169,29 +152,40 @@ BaseType :   INT                    { AbSyn.Int }
          |   BOOL                   { AbSyn.Bool }
 ;
 
-AbsType :   BaseType               { AbSyn.AbsBase $1 }
+AbsType :   BaseType                  { AbSyn.AbsBase $1 }
         |   LBRACKET AbsType RBRACKET { AbSyn.AbsArray $2 }
-        |   LPAR AbsTypes RPAR    { make_tuple_type $2 }
+        |   LPAR AbsTypez RPAR        { match $2 with
+                                        | [tp] -> tp
+                                        | _ -> AbSyn.AbsTuple $2
+                                      }
         |   TYPEVAR                   {AbSyn.TypeVar (fst $1)}
 ;
 
 AbsTypes :   AbsType COMMA AbsTypes  { ($1 :: $3) }
          |   AbsType                 { [$1] }
-         |                           { [] }
 ;
+AbsTypez :   AbsTypes  { $1 }
+         |             { [] }
+;
+
 
 Params : AbsType Pat COMMA Params { Param ($2, $1) :: $4 }
        | AbsType Pat              { [Param ($2, $1)] }
-       |                          { [] }
+;
+Paramz : Params  { $1 }
+       |         { [] }
 ;
 
 Exp :
     | ConstantVal    { Constant ((first $1), (second $1)) }
-    //| STRINGLIT      { StringLit $1 } // THIS SHOULD PROBABLY BE REMOVED IN THE END SINCE IT IS HANDLED BY ConstantVal
-    | LCURLY ArrExps RCURLY  // In the case that all items are constants they should be caught in ConstantVal
+    | STRINGLIT      { StringLit $1 }
+    | LCURLY Expz RCURLY
                      { ArrayLit ($2, (), $1) }
-    | LPAR Exps RPAR
-                     { make_tuple_lit $2 $1 }
+    | LPAR Expz RPAR
+                     { match $2 with
+                       | [exp] -> exp
+                       | _ -> TupleLit($2, (), $1)
+                      }
     | ID             { Var $1 }
     | Exp PLUS  Exp  { Plus ($1, $3, $2) }
     | Exp MINUS Exp  { Minus($1, $3, $2) }
@@ -205,9 +199,9 @@ Exp :
     | NOT       Exp  { Not ($2, $1) }
     | IF Exp THEN Exp ELSE Exp
                      { If ($2, $4, $6, $1) }
-    | ID LPAR Exps RPAR
+    | ID LPAR Expz RPAR
                      { Apply (fst $1, [], (List.map (fun arg -> (arg, ())) $3), snd $1) }
-    | ID LDBLBRACKET AbsTypes RDBLBRACKET LPAR Exps RPAR
+    | ID LDBLBRACKET AbsTypes RDBLBRACKET LPAR Expz RPAR
                      { Apply (fst $1, $3, (List.map (fun arg -> (arg, ())) $6), snd $1) }
     | READ LPAR BaseType RPAR
                      { Read ($3, $1) }
@@ -237,25 +231,18 @@ Exp :
 
 ConstantVal : NUM            { (IntVal (fst $1), snd $1, Base Int) }
             | CHARLIT        { (CharVal (fst $1), snd $1, Base Char) }
-            | STRINGLIT      { (ArrayVal ((stringlit_to_list (fst $1)), Base Char), (snd $1), Array (Base Char)) }
             | TRUE           { (BoolVal true, $1, Base Bool) }
             | FALSE          { (BoolVal false, $1, Base Bool) }
-            | LCURLY ConstantVals RCURLY
-                             { make_array_constant $1 $2 }
-            //| LPAR ConstantVals RPAR
-            //                 { make_tuple_constant $1 $2 }
-;
-ConstantVals : ConstantVal COMMA ConstantVals { ((first $1), (third $1))::$3 }
-             | ConstantVal                    { [ ((first $1), (third $1)) ] }
-             |                                { [] }
 ;
 
 Pat  : ID                { Variable (fst $1) }
      | UNDERSCORE        { Wildcard }
-     | LPAR Pats RPAR    { TuplePat $2 }
+     | LPAR Patz RPAR    { TuplePat $2 } 
 ;
 Pats : Pat COMMA Pats { $1::$3 }
      | Pat            { [$1] }
+;
+Patz : Pats           { $1 }
      |                { [] }
 ;
 
@@ -276,17 +263,15 @@ CphInps : ID BACKARROW ID COMMA CphInps { ($1, $3) :: $5 }
 
 Exps : Exp COMMA Exps { $1 :: $3 }
      | Exp            { $1 :: [] }
-     |                { [] }
 ;
-
-ArrExps : Exp COMMA ArrExps { $1 :: $3 }
-        | Exp            { $1 :: [] }
+Expz : Exps           { $1 }
+     |                { [] }
 ;
 
 FunArg : ID    { FunName (fst $1, []) }
        | ID LDBLBRACKET AbsTypes RDBLBRACKET
                { FunName (fst $1, $3) }
-       | FN AbsType LPAR Params RPAR ARROW Exp
+       | FN AbsType LPAR Paramz RPAR ARROW Exp
                { Lambda ($2, $4, $7, $1) }
 ;
 

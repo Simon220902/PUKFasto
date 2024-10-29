@@ -1188,7 +1188,9 @@ and compileFun (fundec : MonomorphizedFunDec) : Instruction list =
 
 (* compile program *)
 let compile (funs : MonomorphizedProg) : Instruction list =
+  stringTable := []
   let funsCode = List.concat (List.map compileFun funs)
+  let stringdata = List.map buildString (!stringTable)
   let main_prog =
       [TEXT "0x00400000"]
       (* initialize heap pointer *)
@@ -1308,6 +1310,9 @@ let compile (funs : MonomorphizedProg) : Instruction list =
         LABEL "m.DivZero";
         ASCIIZ "division by zero"
        ]
+    @ (* Collected string literals from Fasto program *)
+       (COMMENT "String literals (including lengths) from program" ::
+        List.concat stringdata)
       (* Heap (to allocate arrays in, word-aligned) *)
       (* Note: no overflow checks... *)
     @ [ALIGN 2;
