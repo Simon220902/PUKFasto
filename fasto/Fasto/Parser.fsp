@@ -179,7 +179,7 @@ Paramz : Params  { $1 }
 Exp :
     | ConstantVal    { Constant ((first $1), (second $1)) }
     | STRINGLIT      { StringLit $1 }
-    | LCURLY Expz RCURLY
+    | LCURLY Exps RCURLY
                      { ArrayLit ($2, Unit, $1) }
     | LPAR Expz RPAR
                      { match $2 with
