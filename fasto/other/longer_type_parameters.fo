@@ -1,0 +1,2 @@
+fun 'TypeParameterOne f<<'TypeParameterOne>> ('TypeParameterOne a) = a
+fun int main () = write(f<<int>>(0))

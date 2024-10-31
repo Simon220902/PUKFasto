@@ -88,7 +88,7 @@ rule Token = parse
                             let str1 = str0.Substring (1, (String.length str0) - 2)
                             Parser.STRINGLIT (AbSyn.fromCString str1, getPos lexbuf)
                           }
-  | '\'' ['a'-'z']        {
+  | '\'' ['A'-'Z' 'a'-'z']* {
                             let str0 = Encoding.UTF8.GetString(lexbuf.Lexeme)
                             let str1 = str0.Substring (1, (String.length str0) - 1)
                             Parser.TYPEVAR (str1, (getPos lexbuf))

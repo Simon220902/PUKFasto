@@ -94,7 +94,6 @@ let untypeToAbsType (untp : Untype) pos : AbsType =
 
 let rec impossible ((Empty e) : empty) : 'a = impossible e
 
-
 type Value =
     IntVal   of int
   | BoolVal  of bool
