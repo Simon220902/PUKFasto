@@ -120,7 +120,7 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 %type <AbSyn.UntypedFunDec> Fun
 %type <AbSyn.AbsType> AbsType
 %type <AbSyn.UntypedExp> Exp
-%type <AbSyn.UntypedExp list> Exps Expz
+%type <AbSyn.UntypedExp list> Exps Expz TupleExps
 %type <AbSyn.UntypedFunArg> FunArg
 %type <AbSyn.UntypedExp> Compreh
 %type <((string * Position) * (string * Position)) list> CphInps
@@ -176,16 +176,19 @@ Paramz : Params  { $1 }
        |         { [] }
 ;
 
+TupleExps : Exp COMMA Exp       { [$1; $3] }
+          | Exp COMMA TupleExps {  $1::$3 }
+;
+
+
 Exp :
     | ConstantVal    { Constant ((first $1), (second $1)) }
     | STRINGLIT      { StringLit $1 }
     | LCURLY Exps RCURLY
                      { ArrayLit ($2, Unit, $1) }
-    | LPAR Expz RPAR
-                     { match $2 with
-                       | [exp] -> exp
-                       | _ -> TupleLit($2, Unit, $1)
-                      }
+    | LPAR RPAR      { TupleLit ([], Unit, $1) }
+    | LPAR TupleExps RPAR
+                     { TupleLit ($2, Unit, $1) }
     | ID             { Var $1 }
     | Exp PLUS  Exp  { Plus ($1, $3, $2) }
     | Exp MINUS Exp  { Minus($1, $3, $2) }
