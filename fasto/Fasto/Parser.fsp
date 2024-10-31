@@ -179,15 +179,16 @@ Paramz : Params  { $1 }
 TupleExps : Exp COMMA Exp       { [$1; $3] }
           | Exp COMMA TupleExps {  $1::$3 }
 ;
-
+TupleExpz : TupleExps   { $1 }
+          |             { [] }
+;
 
 Exp :
     | ConstantVal    { Constant ((first $1), (second $1)) }
     | STRINGLIT      { StringLit $1 }
     | LCURLY Exps RCURLY
                      { ArrayLit ($2, Unit, $1) }
-    | LPAR RPAR      { TupleLit ([], Unit, $1) }
-    | LPAR TupleExps RPAR
+    | LPAR TupleExpz RPAR
                      { TupleLit ($2, Unit, $1) }
     | ID             { Var $1 }
     | Exp PLUS  Exp  { Plus ($1, $3, $2) }
