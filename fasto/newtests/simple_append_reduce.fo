@@ -1,0 +1,22 @@
+fun ['a] append1<<'a>>(['a] x, ['a] y) = // Associative operator!
+    let lx = length(x) in
+    let ly = length(y) in
+    map(fn 'a (int i) =>
+            if i < lx  then x[i]
+            else y[i-lx],
+        iota(lx+ly))
+
+fun ['a] append2<<'a>>(['a] x, ['a] y) =
+  let res = map(fn 'a (int i) =>
+            if i < length(x) then
+                x[i]
+            else y[i-length(x)], iota(length(x)+length(y)))
+  in res
+
+fun bool main () = //bool main () =
+  let empty = iota(0) in
+  let as = {{1},{2,3}} in
+  let (r1, _) = write(reduce(append1<<int>>, empty, as), "\n") in
+  let (r2, _) = write(reduce(append2<<int>>, empty, as), "\n") in
+  let res = r1 == r2 in
+  write(res)

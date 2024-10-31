@@ -187,14 +187,15 @@ let interpretSimple (filename : string) : AbSyn.Value =
 let printOptimised (argFilename : string) optimiser : Unit =
     let pgm = parseFastoFile argFilename
     let pgm_decorated = TypeChecker.checkProg pgm
-    // printfn "TYPECHECKED PROG:\n"
-    // List.iter (fun fundec -> printfn "%A" fundec) pgm_decorated
-
     let pgm_monomorphized = Monomorphization.monomorphizeProg pgm_decorated
-    // printfn "MONOMORPHIZED PROG:\n"
-    // List.iter (fun fundec -> printfn "%A" fundec) pgm_monomorphized
     let pgm_optimised = optimiser pgm_monomorphized
     printfn "%s\n" (ppProg ppType pgm_optimised)
+
+let printMonomorphized (argFilename : string) : Unit =
+    let pgm = parseFastoFile argFilename
+    let pgm_decorated = TypeChecker.checkProg pgm
+    let pgm_monomorphized = Monomorphization.monomorphizeProg pgm_decorated
+    printfn "%s\n" (ppProg ppType pgm_monomorphized)
 
 let withoutOptimisations (prog : MonomorphizedProg) = prog
 
@@ -245,6 +246,8 @@ let main (paramList: string[]) : int =
           match extractOpts (explode opts) with
               | Some (opts') -> printOptimised (sanitiseFilename file) opts'
               | None         -> bad ()
+      | [|"-m"; file|] ->
+          printMonomorphized (sanitiseFilename file)
       | _ -> bad ()
     0
   with

@@ -82,6 +82,28 @@ let rec typeToAbsType (tp : Type) : AbsType =
   | Array tp -> Array (typeToAbsType tp)
   | TypeVar e -> TypeVar (impossible e)
 
+let makeTypeVarTable fname pos var_tps_opt tp_vars : TypeVarTable =
+  match var_tps_opt with
+  | Some var_tps ->
+    if (List.length tp_vars) <> (List.length var_tps)
+    then reportError (sprintf "Function %s expects %i type variables to be set but %i were set." fname (List.length tp_vars) (List.length var_tps)) pos
+    else SymTab.fromList (List.zip tp_vars var_tps) // We know the two lists are of the same length because of the if-statement above
+  | None -> 
+    if tp_vars <> [] 
+    then reportError (sprintf "Function %s expects %i type variables to be set but none were set." fname (List.length tp_vars)) pos // This needs to be changed if we implement type inference.
+    else  SymTab.empty()
+        
+let rec substituteTypeVars tvtab abstp =
+  match abstp with
+  | Base btp -> Base btp
+  | Array abstp -> Array (substituteTypeVars tvtab abstp)
+  | Tuple asbtps -> Tuple (List.map (substituteTypeVars tvtab) asbtps)
+  | TypeVar s ->
+    match SymTab.lookup s tvtab with
+    | Some abstp -> abstp
+    | None -> failwith "Type variable not bound to type. Should have been caught by above if-statement."
+
+
 (* Type-check the two operands to a binary operator - they must both be
    of type 't'. Returns the decorated operands on success. *)
 let rec checkBinOp  (ftab : FunTable)
@@ -195,39 +217,18 @@ and checkExp  (ftab : FunTable)
         if nargs <> ntypes then
           reportOther ("Arity mismatch: expected " + string ntypes +
                        " argument(s), but got " + string nargs) pos
-        
-        let tvtab : TypeVarTable =
-          match var_tps_opt with
-          | Some var_tps ->
-            if (List.length tp_vars) <> (List.length var_tps)
-            then reportError (sprintf "Function %s expects %i type variables to be set but %i were set." f (List.length tp_vars) (List.length var_tps)) pos
-            else SymTab.fromList (List.zip tp_vars var_tps) // We know the two lists are of the same length because of the if-statement above
-          | None -> 
-            if tp_vars <> [] 
-            then reportError (sprintf "Function %s expects %i type variables to be set but none were set." f (List.length tp_vars)) pos // This needs to be changed if we implement type inference.
-            else  SymTab.empty()
-        
-        let rec substituteTypeVars abstp =
-          match abstp with
-          | Base btp -> Base btp
-          | Array abstp -> Array (substituteTypeVars abstp)
-          | Tuple asbtps -> Tuple (List.map substituteTypeVars asbtps)
-          | TypeVar s ->
-            match SymTab.lookup s tvtab with
-            | Some abstp -> abstp
-            | None -> failwith "Type variable not bound to type. Should have been caught by above if-statement."
-        
+        let tvtab = makeTypeVarTable f pos var_tps_opt tp_vars
         let (tps_args, args_dec) =
             List.mapi2 (fun i ti ai ->
                           let (ti', ai') = checkExp ftab vtab ai
-                          let renamed_ti = substituteTypeVars ti
+                          let renamed_ti = substituteTypeVars tvtab ti
                           if ti' <> renamed_ti then
                             reportTypeWrong ("function argument #"+string (i+1))
                                             renamed_ti ti' pos
-                          (ti', ai'))
-                       expected_arg_types args
+                          else (ti', ai')
+                        ) expected_arg_types args
             |> List.unzip
-        let substitued_result_type = substituteTypeVars result_type
+        let substitued_result_type = substituteTypeVars tvtab result_type
         (substitued_result_type, Apply (f, var_tps_opt, (List.zip args_dec tps_args), pos))
 
     | Let (pat, exp, _, exp_body, pos) ->
@@ -398,21 +399,14 @@ and checkFunArg  (ftab : FunTable)
                : (TypedFunArg * AbsType * AbsType list) =
   match ff with
   | FunName (fname, var_tps_opt) ->
-    
-    match SymTab.lookup fname ftab with
-      | None -> reportUnknownId "parameter function" fname pos
-      | Some (tp_vars, ret_type, arg_types, _) ->
-        match var_tps_opt with
-        | Some var_tps ->
-          if (List.length tp_vars) = (List.length var_tps) 
-          then (FunName (fname, var_tps_opt), ret_type, arg_types)
-          else reportError (sprintf "Function %s expects %i type variables to be set but %i were set." fname (List.length tp_vars) (List.length var_tps)) pos
-        | None -> 
-          if tp_vars = []
-          then (FunName (fname, None), ret_type, arg_types)
-          else reportError (sprintf "Function %s expects %i type variables to be set but none were set." fname (List.length tp_vars)) pos
-  
-  
+    let (tp_vars, ret_type, arg_types, _) =
+        match SymTab.lookup fname ftab with
+          | Some tup -> tup
+          | None     -> reportUnknownId "parameter function" fname pos
+    let tvtab = makeTypeVarTable fname pos var_tps_opt tp_vars    
+    let arg_types' = List.map (substituteTypeVars tvtab) arg_types
+    let ret_type' = substituteTypeVars tvtab ret_type
+    (FunName (fname, var_tps_opt), ret_type', arg_types')
   | Lambda (rettype, parms, body, funpos) ->
     let lambda = FunDec ("<lambda>", [], rettype, parms, body, funpos)
     let (FunDec (_, _, _, _, body', _)) =

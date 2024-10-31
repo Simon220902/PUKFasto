@@ -45,6 +45,11 @@ let rec newRegTree (name : string) (tp : Type) : RegTree =
       TupleReg (List.map (newRegTree name) tps)
     | TypeVar e -> impossible e
 
+let rec copyRegTree (new_name : string) (reg_tree : RegTree) : RegTree =
+  match reg_tree with
+  | Place _ -> Place (newReg new_name)
+  | TupleReg reg_trees -> TupleReg (List.map (copyRegTree new_name) reg_trees)
+
 let unpackRegTreeSingle (rt: RegTree) : reg =   
   match rt with
     | Place reg -> reg
@@ -871,6 +876,7 @@ let rec compileExp  (e          : MonomorphizedExp)
                              ; LABEL loop_end
                              ]
       arr_code
+      @ [COMMENT "!!! REDUCE !!!"]
       @ get_size_code
       @ acc_code
       @ src_start_addr_code
@@ -1060,13 +1066,12 @@ and applyFunArg ( ff     : MonomorphizedFunArg
                 , pos    : Position
                 ) : Instruction list =
   match ff with
-    | FunName (s, var_tps) -> // THESE NEED TO BE ABLE TO HANDLE TUPLES ALSO
-          // let tmp_reg = newReg "tmp" 
-          // applyRegs(s, args, (Place tmp_reg), pos) @ [MV((unpackRegTreeSingle place), tmp_reg)]
-      if var_tps <> None then failwith "After monomorphization we expect no Type arguments when calling functions."    
-      applyRegs(s, args, reg_tree, pos) //@ [MV((unpackRegTreeSingle place), tmp_reg)]
-    // (int, int, (char, int)) (x, y, z)
-    | Lambda (_, parms, body, lampos) ->
+    | FunName (s, var_tps) ->
+      if var_tps <> None then failwith "After monomorphization we expect no Type arguments when calling functions."
+      let tmp_reg_tree = copyRegTree "fun_arg_res" reg_tree
+      applyRegs(s, args, tmp_reg_tree, pos)
+      @ List.map MV (List.zip (regTreeTraversal reg_tree) (regTreeTraversal tmp_reg_tree)) // Copy from tmp regs to place.
+    | Lambda (ret_tp, parms, body, lampos) ->
       let rec bindParamPat vtable pat arg =
         match (pat, arg) with
           | (Wildcard, _) -> vtable
@@ -1076,8 +1081,9 @@ and applyFunArg ( ff     : MonomorphizedFunArg
           | _ -> raise (MyError ("Pattern does not match expected type of parameter." , lampos))
       let pats = List.map (fun (Param (pat, ty)) -> pat) parms
       let vtable' = List.fold2 bindParamPat vtable pats args
-      let t = newReg "fun_arg_res"
-      compileExp body vtable' reg_tree //(Place t) @ [ MV((unpackRegTreeSingle place), t) ]
+      let tmp_reg_tree = newRegTree "fun_arg_res" ret_tp // This is needed when we have arrays as input
+      compileExp body vtable' tmp_reg_tree
+      @ List.map MV (List.zip (regTreeTraversal reg_tree) (regTreeTraversal tmp_reg_tree)) // Copy from tmp regs to place.
 
 (* compile condition *)
 and compileCond  (c      : MonomorphizedExp)
