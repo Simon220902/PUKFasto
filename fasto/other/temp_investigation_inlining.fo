@@ -1,0 +1,17 @@
+fun [[int]] main() =  write(scan(fn [int] ([int] x, [int] y) => 
+        let lx = length(x) in        
+        let ly = length(y) in
+        map(fn int (int i) => if ((i < lx))
+              then x[i]
+              else y[(i - lx)]
+          , iota((lx + ly))), iota(0), replicate(2, iota(2))))
+
+fun [int] append_I([int] x, [int] y) =  
+    let lx = length(x) in    
+    let ly = length(y) in
+    map(fn int (int i) => if ((i < lx))
+          then x[i]
+          else y[(i - lx)]
+      , iota((lx + ly)))
+
+

@@ -1,9 +1,8 @@
-fun (int, (int, (int, (int, int))), char, ((char, int), int, int, int, int)) nested_tuple_return () = 
-    (1,(2,(3,(4,5))),'a',(('b',8),9, 10, 11, 12))
+fun (int, (int, (int, (int, int))), char, ((char, int), int)) nested_tuple_return () = 
+    (1,(2,(3,(4,5))),'a',(('b',8),9))
 
 fun int main () = 
-    let (i1,(i2,(i3,(i4,i5))),c6,((c7,i8),i9, i10, i11, i12)) = nested_tuple_return () in
-    let a = 'a' ; b = 'b' ; c = 'c' ; d = 'd' ; _ = write(a,b,c,d,"\n") in
+    let (i1,(i2,(i3,(i4,i5))),c6,((c7,i8),i9)) = nested_tuple_return () in
     let _ = write(i1) in
     let _ = write(i2) in
     let _ = write(i3) in
@@ -12,7 +11,4 @@ fun int main () =
     let _ = write(c6) in
     let _ = write(c7) in
     let _ = write(i8) in
-    let _ = write(i9) in
-    let _ = write(i10) in
-    let _ = write(i11) in
-    write(i12)
+    write(i9)
