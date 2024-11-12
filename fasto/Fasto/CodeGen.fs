@@ -1180,6 +1180,7 @@ and compileFun (fundec : MonomorphizedFunDec) : Instruction list =
             RegAlloc.registerAlloc   (* call register allocator *)
                        (set_stack_return_code @ argcode @ body @ return_code)
                        (Set.ofList real_reg_return_list) minReg maxCaller maxReg 0
+    if spilled > 0 then printWarning (sprintf "%i Register(s) spilled during Code Generation" spilled)
     let (savecode, restorecode, offset) = (* save/restore callee-saves *)
             stackSave (maxCaller+1) maxr [] [] (-4(*Rra*) )
     
