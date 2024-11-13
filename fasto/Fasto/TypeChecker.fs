@@ -81,6 +81,7 @@ let rec typeToAbsType (tp : Type) : AbsType =
   | Tuple tps -> Tuple (List.map typeToAbsType tps)
   | Array tp -> Array (typeToAbsType tp)
   | TypeVar e -> TypeVar (impossible e)
+  | TypeId _ -> failwith "TypeDec not implmented in typechecker."
 
 let makeTypeVarTable fname pos var_tps_opt tp_vars : TypeVarTable =
   match var_tps_opt with
@@ -102,7 +103,7 @@ let rec substituteTypeVars tvtab abstp =
     match SymTab.lookup s tvtab with
     | Some abstp -> abstp
     | None -> failwith "Type variable not bound to type. Should have been caught by above if-statement."
-
+  | TypeId _ -> failwith "TypeDec not implmented in typechecker."
 
 (* Type-check the two operands to a binary operator - they must both be
    of type 't'. Returns the decorated operands on success. *)
@@ -146,6 +147,7 @@ and checkExp  (ftab : FunTable)
     | TupleLit (exps, _, pos) ->
       let (tps, exps) = (List.map (checkExp ftab vtab) exps) |> List.unzip
       (Tuple tps, TupleLit (exps, Tuple tps, pos))
+    | SumLit (_, _, _, _) -> failwith "Sum types not yet implemented in TypeChecker."
     | Var (s, pos) ->
         match SymTab.lookup s vtab with
           | None   -> reportUnknownId "variable" s pos
@@ -486,6 +488,7 @@ let checkFun  (ftab   : FunTable)
       | Array abstp -> collectTypeVars abstp
       | Tuple abstps -> List.fold (fun s abstp -> Set.union s (collectTypeVars abstp)) Set.empty abstps
       | TypeVar s -> Set.singleton s
+      | TypeId _ -> failwith "TypeDec not implmented in typechecker."
 
     let fun_types_tp_vars_set = collectTypeVars (Tuple ((untypeToAbsType rettype funpos)::(List.map (fun (Param (_, abstp)) -> untypeToAbsType abstp funpos) parms)))
     

@@ -44,6 +44,7 @@ let rec newRegTree (name : string) (tp : Type) : RegTree =
     | Tuple tps ->
       TupleReg (List.map (newRegTree name) tps)
     | TypeVar e -> impossible e
+    | TypeId _ -> failwith "TypeDec not implemented in CodeGen."
 
 let rec copyRegTree (new_name : string) (reg_tree : RegTree) : RegTree =
   match reg_tree with
@@ -352,7 +353,7 @@ let rec compileExp  (e          : MonomorphizedExp)
     (* Create corresponding ArrayLit expression to re-use code. *)
     let arraylit = ArrayLit (List.map (fun v -> Constant (v, pos)) vs, tp, pos)
     compileExp  arraylit vtable reg_tree
-
+  | Constant (SumVal (_, _, _), _) -> failwith "Sum types not yet implemented in the code gen."
   | ArrayLit (elems, tp, pos) ->
     let elem_sizes = getElemSizes tp
     let size_reg  = newReg "size"
@@ -378,7 +379,7 @@ let rec compileExp  (e          : MonomorphizedExp)
     let reg_tree = unpackRegTreeTuple reg_tree
     List.map2 (fun e p -> compileExp  e vtable p) exps reg_tree
     |> List.concat
-  
+  | SumLit (_, _, _, _) -> failwith "Sum types not implemented in CodeGen."
   | Var (vname, pos) ->
     let rec mvRegTrees code from_reg_tree to_reg_tree =
       match (from_reg_tree, to_reg_tree) with
@@ -578,6 +579,7 @@ let rec compileExp  (e          : MonomorphizedExp)
           @ [ LABEL write_closing_bracket ]
           @ [ LA (Ra0, "m.rcurly")
             ; JAL ("p.message", [Ra0]) ]
+        | TypeId _ -> failwith "TypeDec not implemented in CodeGen."
 
     let genWriteCode rt tp =
        match tp with
@@ -627,54 +629,55 @@ let rec compileExp  (e          : MonomorphizedExp)
 
       let rec checkEquality rt1 rt2 tp =
         match tp with
-          | Base Bool | Base Int | Base Char ->
-            [ BNE (unpackRegTreeSingle rt1, unpackRegTreeSingle rt2, falseLabel) ]
-          | Tuple tps ->
-            List.collect (fun (rt1, rt2, tp) -> checkEquality rt1 rt2 tp) (List.zip3 (unpackRegTreeTuple rt1) (unpackRegTreeTuple rt2) tps)
-          | Array elem_tp ->
-            let src_sizes = getElemSizes elem_tp
-            let size1_reg = newReg "size1" (* size of input/output array *)
-            let size2_reg = newReg "size2" (* size of input/output array *)
-            let src1_arr_reg  = unpackRegTreeSingle rt1 //newReg "arr1"  (* address of array 1 *)
-            let src2_arr_reg  = unpackRegTreeSingle rt2 //newReg "arr2"  (* address of array 2 *)
-            let src1_addr_reg_list = newRegTree "src_arr_addr1" elem_tp |> regTreeTraversal
-            let src2_addr_reg_list = newRegTree "src_arr_addr2" elem_tp |> regTreeTraversal
-            let arg1_reg_tree = newRegTree "arg1" elem_tp
-            let arg2_reg_tree = newRegTree "arg2" elem_tp
+        | Base Bool | Base Int | Base Char ->
+          [ BNE (unpackRegTreeSingle rt1, unpackRegTreeSingle rt2, falseLabel) ]
+        | Tuple tps ->
+          List.collect (fun (rt1, rt2, tp) -> checkEquality rt1 rt2 tp) (List.zip3 (unpackRegTreeTuple rt1) (unpackRegTreeTuple rt2) tps)
+        | Array elem_tp ->
+          let src_sizes = getElemSizes elem_tp
+          let size1_reg = newReg "size1" (* size of input/output array *)
+          let size2_reg = newReg "size2" (* size of input/output array *)
+          let src1_arr_reg  = unpackRegTreeSingle rt1 //newReg "arr1"  (* address of array 1 *)
+          let src2_arr_reg  = unpackRegTreeSingle rt2 //newReg "arr2"  (* address of array 2 *)
+          let src1_addr_reg_list = newRegTree "src_arr_addr1" elem_tp |> regTreeTraversal
+          let src2_addr_reg_list = newRegTree "src_arr_addr2" elem_tp |> regTreeTraversal
+          let arg1_reg_tree = newRegTree "arg1" elem_tp
+          let arg2_reg_tree = newRegTree "arg2" elem_tp
 
-            let get_sizes_code = [ LW (size1_reg, src1_arr_reg, 0) ; LW (size2_reg, src2_arr_reg, 0) ]
-          
-            let src1_start_addr_code = compileStartArrayAddresses src1_addr_reg_list size1_reg src_sizes src1_arr_reg
-            let src2_start_addr_code = compileStartArrayAddresses src2_addr_reg_list size2_reg src_sizes src2_arr_reg
+          let get_sizes_code = [ LW (size1_reg, src1_arr_reg, 0) ; LW (size2_reg, src2_arr_reg, 0) ]
+        
+          let src1_start_addr_code = compileStartArrayAddresses src1_addr_reg_list size1_reg src_sizes src1_arr_reg
+          let src2_start_addr_code = compileStartArrayAddresses src2_addr_reg_list size2_reg src_sizes src2_arr_reg
 
-            let i_reg = newReg "i"
-            let init_regs_code = [ MV (i_reg, Rzero) ]
-            let loop_beg = newLab "loop_beg"
-            let loop_end = newLab "loop_end"
-            let loop_header_code = [ LABEL (loop_beg)
-                                   ; BGE (i_reg, size1_reg, loop_end)
-                                   ]
-            let loop_equal_code = loadRegsFromAddresses (regTreeTraversal arg1_reg_tree) src1_addr_reg_list src_sizes
-                                @ loadRegsFromAddresses (regTreeTraversal arg2_reg_tree) src2_addr_reg_list src_sizes
-                                @ incrementAddressesByElemSize src1_addr_reg_list src_sizes
-                                @ incrementAddressesByElemSize src2_addr_reg_list src_sizes
-                                @ checkEquality arg1_reg_tree arg2_reg_tree elem_tp
+          let i_reg = newReg "i"
+          let init_regs_code = [ MV (i_reg, Rzero) ]
+          let loop_beg = newLab "loop_beg"
+          let loop_end = newLab "loop_end"
+          let loop_header_code = [ LABEL (loop_beg)
+                                  ; BGE (i_reg, size1_reg, loop_end)
+                                  ]
+          let loop_equal_code = loadRegsFromAddresses (regTreeTraversal arg1_reg_tree) src1_addr_reg_list src_sizes
+                              @ loadRegsFromAddresses (regTreeTraversal arg2_reg_tree) src2_addr_reg_list src_sizes
+                              @ incrementAddressesByElemSize src1_addr_reg_list src_sizes
+                              @ incrementAddressesByElemSize src2_addr_reg_list src_sizes
+                              @ checkEquality arg1_reg_tree arg2_reg_tree elem_tp
 
-            let loop_footer_code =
-                    [ ADDI (i_reg, i_reg, 1)
-                    ; J loop_beg
-                    ; LABEL loop_end
-                    ]
-            get_sizes_code
-            @ [ BEQ (src1_arr_reg, src2_arr_reg, loop_end) // If the arrays are stored at the same address we do not want to check all their elements.
-              ; BNE (size1_reg, size2_reg, falseLabel) ]
-            @ src1_start_addr_code
-            @ src2_start_addr_code
-            @ init_regs_code
-            @ loop_header_code
-            @ loop_equal_code
-            @ loop_footer_code
-          | TypeVar e -> impossible e
+          let loop_footer_code =
+                  [ ADDI (i_reg, i_reg, 1)
+                  ; J loop_beg
+                  ; LABEL loop_end
+                  ]
+          get_sizes_code
+          @ [ BEQ (src1_arr_reg, src2_arr_reg, loop_end) // If the arrays are stored at the same address we do not want to check all their elements.
+            ; BNE (size1_reg, size2_reg, falseLabel) ]
+          @ src1_start_addr_code
+          @ src2_start_addr_code
+          @ init_regs_code
+          @ loop_header_code
+          @ loop_equal_code
+          @ loop_footer_code
+        | TypeVar e -> impossible e
+        | TypeId _ -> failwith "TypeDec not implmented in CodeGen."
 
 
       let place = unpackRegTreeSingle reg_tree
@@ -1198,7 +1201,10 @@ and compileFun (fundec : MonomorphizedFunDec) : Instruction list =
 (* compile program *)
 let compile (funs : MonomorphizedProg) : Instruction list =
   stringTable := []
-  let funsCode = List.concat (List.map compileFun funs)
+  let fdecs = match funs with
+              | ([], fdecs) -> fdecs
+              | _ -> failwith "Type Declarations not implemented for CodeGen."
+  let funsCode = List.concat (List.map compileFun fdecs)
   let stringdata = List.map buildString (!stringTable)
   let main_prog =
       [TEXT "0x00400000"]

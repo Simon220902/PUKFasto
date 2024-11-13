@@ -31,6 +31,7 @@ let typedFname (name : string) (tps : Type list) : string =
     | Array tp  -> "A" + typedFnameHelper tp
     | Tuple tps -> (sprintf "T%i" tps.Length) + List.fold (fun s tp -> s + typedFnameHelper tp) "" tps
     | TypeVar e -> impossible e
+    | TypeId _ -> failwith "TypeDec not implemented in Interpreter."
   name + "_" + List.fold (fun s tp -> s + typedFnameHelper tp) "" tps
 
 let rec absTypeToType tvtab abstp : Type = // We know they will be bound since we checked it in the type checker.
@@ -41,6 +42,7 @@ let rec absTypeToType tvtab abstp : Type = // We know they will be bound since w
   | TypeVar s -> match SymTab.lookup s tvtab with
                  | Some tp -> tp
                  | None -> failwith (sprintf "TYPEVAR '%s NOT PRESENT IN tvtab." s)
+  | TypeId _ -> failwith "TypeDec not implemented in Interpreter."
 
 let rec absTypeParamToTypeParam tvtab (Param (pat, abstp)) = Param (pat, absTypeToType tvtab abstp)
 
@@ -61,6 +63,7 @@ let rec monomorphizeExp (ftab : AbsFunTable)
   | Read (btp, p) -> Read (btp, p)
   | ArrayLit (es, t, p) -> ArrayLit (Monos es, atp_to_tp t, p)
   | TupleLit (es, t, p) -> TupleLit (Monos es, atp_to_tp t, p)
+  | SumLit (_, _, _, _) -> failwith "Sum types not yet implemented in Monomorphization."
   | Length (e, t, p) -> Length (Mono e, atp_to_tp t, p)
   | Var (name, p) -> Var (name, p)
   | Not    (e, p) -> Not (Mono e, p)
@@ -150,7 +153,10 @@ let monomorphizeFunDec (absftab : AbsFunTable)
       (FunDec (fname', [], rettype', parms', body', fpos), calls)
 
 let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
-  let absftab = SymTab.fromList (List.map2 (fun (FunDec (fname, _, _, _, _, _)) f -> (fname, f)) prog prog)
+  let fdecs = match prog with
+              | ([], fdecs) -> fdecs
+              | _ -> failwith "Type Declarations not implemented in Monomorphization."
+  let absftab = SymTab.fromList (List.map2 (fun (FunDec (fname, _, _, _, _, _)) f -> (fname, f)) fdecs fdecs)
   
 
   let (mainf, calls) = match SymTab.lookup "main" absftab with
@@ -162,7 +168,7 @@ let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
                           let parms' = List.map (absTypeParamToTypeParam (SymTab.empty())) parms
                           (FunDec (fname, [], rettype', parms', body', fpos), calls)
 
-  let rec monomorphizeFunCalls mono_fundecs (calls: FunToNewFun) : MonomorphizedProg =
+  let rec monomorphizeFunCalls mono_fundecs (calls: FunToNewFun) : MonomorphizedFunDec list =
     let calls_newfunc_names_set = calls.Values |> Seq.map fst |> Set.ofSeq
     let mono_fundecs_names_set = Set.ofList (List.map getFunName mono_fundecs)
     let calls_mono_fundecs_diff = Set.difference calls_newfunc_names_set mono_fundecs_names_set |> Set.toList
@@ -174,4 +180,4 @@ let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
         let (mono_fundec, calls') = monomorphizeFunDec absftab calls fname var_tps' fname' tvtab
         monomorphizeFunCalls (mono_fundecs@[mono_fundec]) calls'
   
-  monomorphizeFunCalls [mainf] calls
+  ([], monomorphizeFunCalls [mainf] calls)

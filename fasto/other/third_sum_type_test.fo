@@ -1,0 +1,11 @@
+// Mutually recursive types
+
+type tree1 = Branch1 of (tree2, tree2)
+           | Leaf1 of int
+type tree2 = Branch2 of (tree1, tree1)
+           | Leaf2 of bool
+
+fun bool main() =
+    let t1 = Branch1 (Branch2 (Branch1 (Leaf2 true, Leaf2 false), Leaf1 2), Leaf2 true) in
+    let _ = write(t1) in
+    true

@@ -48,6 +48,8 @@ let keyword (s, pos) =
        | "true"         -> Parser.TRUE pos
        | "false"        -> Parser.FALSE pos
        | "not"          -> Parser.NOT pos
+       | "type"         -> Parser.TYPE pos
+       | "of"           -> Parser.OF pos
 
 (* specials: *)
        | "iota"         -> Parser.IOTA pos
@@ -74,8 +76,11 @@ rule Token = parse
                                   ( int (Encoding.UTF8.GetString(lexbuf.Lexeme))
                                   , getPos lexbuf )
                               }
-  | ['a'-'z' 'A'-'Z']['a'-'z' 'A'-'Z' '0'-'9' '_']*
+  | ['a'-'z']['a'-'z' 'A'-'Z' '0'-'9' '_']*
                           { keyword ( Encoding.UTF8.GetString(lexbuf.Lexeme)
+                                    , getPos lexbuf ) }
+  | ['A'-'Z']['a'-'z' 'A'-'Z' '0'-'9' '_']*
+                          { Parser.CONSTRUCTOR ( Encoding.UTF8.GetString(lexbuf.Lexeme)
                                     , getPos lexbuf ) }
   | '\'' ( [' ' '!' '#'-'&' '('-'[' ']'-'~'] | '\\' ['n' 't' '\'' '"' '\\'] ) '\''
                           { let str0 = Encoding.UTF8.GetString(lexbuf.Lexeme)

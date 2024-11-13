@@ -1,12 +1,19 @@
 type option<<'a>> = Some of 'a
                   | None
-
+//SumType (["a"], [("Some", Some (TypeVar "a")) ; ("None", None)])
 fun 'a optionDefaultValue<<'a>>(option<<'a>> a_opt, 'a default) =
     case a_opt of
     | Some a -> a
     | None -> default
 
+type tree<<'a>> = Node of (tree<<'a>>, tree<<'a>>)
+                | Leaf of 'a
+type tree = Node of (tree, tree)
+          | Leaf
 
+type redOrBlack = Red | Black
+
+type redBlackTrees = tree<<redOrBlack>>
 
 Questions:
 Ift. parseren:
@@ -87,8 +94,8 @@ AbsType :   BaseType                  { AbSyn.Base $1 }
                                         | _ -> AbSyn.Tuple $2
                                       }
         |   TYPEVAR                   {AbSyn.TypeVar (fst $1)}
-        |   CONSTRUCTOR               {AbSyn.SumType (fst $1, None)}
-        |   CONSTRUCTOR LDBLBRACKET AbsTypes RDBLBRACKET
+        |   ID                        {AbSyn.SumType (fst $1, None)}
+        |   ID LDBLBRACKET AbsTypes RDBLBRACKET
                                       {AbSyn.SumType (fst $1, Some $3)}
 ;
 
@@ -126,16 +133,12 @@ We need to change the Untyped program into a list of TypeDecs and FunDecs.
 We of course need to add all of the changes above.
 ==========================================================================================
 Interpreter:
-<<<<<<< Updated upstream
-We need to add a type table. Which we go through first. It should be SymTab<string, (string list) * ((string * (AbsType option)) list)> ie. a mapping of the type name to list of type parameters and then the list of constructors and their types.
-=======
-We need to add a type table. Which we go through first. It should be SymTab<(string list) option * (((string * (AbsType option)) list))> ie. a mapping of the type name to list of type parameters and then the list of constructors and their types.
+We need to add a type table. Which we go through first. It should be SymTab<(string list) option * ((string * (AbsType option)) list)> ie. a mapping of the type name to list of type parameters and then the list of constructors and their types.
 
 TypesInTypeTab = Alias of AbsType
                | SumType of ((string list) option * (((string * (AbsType option)) list)))
                | NamedTuple of (...)
 Then TypeTable is SymTab<TypesInTypeTab>
->>>>>>> Stashed changes
 ==========================================================================================
 TypeChecker:
 We need to add the type table (and then forwarding of specific types in the TypeVarTable should be alright).
