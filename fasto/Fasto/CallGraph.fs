@@ -30,6 +30,7 @@ let rec expCalls = function
     | StringLit _ -> []
     | ArrayLit (es, _, _) -> List.concat (List.map expCalls es)
     | TupleLit (es, _, _) -> List.concat (List.map expCalls es)
+    | SumLit (_, _, _, _) -> failwith "Sum types not yet implemented in CallGraph."
     | Var _ -> []
     | Plus (e1, e2, _) -> expCalls e1 @ expCalls e2
     | Minus (e1, e2, _) -> expCalls e1 @ expCalls e2
@@ -94,4 +95,7 @@ let rec transitiveClosure (graph : CallGraph) =
     else graph'
 
 let callGraph (prog : MonomorphizedProg) =
-    transitiveClosure (List.map functionCalls prog)
+    let fdecs = match prog with
+                | ([], fdecs) -> fdecs
+                | _ -> failwith "Type Declarations not implemented for CallGraph."
+    transitiveClosure (List.map functionCalls fdecs)

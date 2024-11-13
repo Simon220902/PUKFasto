@@ -23,6 +23,7 @@ let rec rename (renametab : RenameTab)  (e : MonomorphizedExp) : MonomorphizedEx
     | Constant _ | StringLit _ | Read _ -> e
     | ArrayLit (es, t, pos) -> ArrayLit ((List.map rename_simple es), t, pos)
     | TupleLit (es, t, pos) -> TupleLit ((List.map rename_simple es), t, pos)
+    | SumLit (_, _, _, _) -> failwith "Sum types not yet implemented in AlphaRenaming."
     | Var (name, p) ->
       match (SymTab.lookup name renametab) with
         | Some name' -> Var (name', p)

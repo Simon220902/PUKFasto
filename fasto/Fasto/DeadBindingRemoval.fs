@@ -65,6 +65,7 @@ let rec removeDeadBindingsInExp (e : MonomorphizedExp) : (bool * DBRtab * Monomo
             (anytrue ios,
              List.fold SymTab.combine (SymTab.empty()) uses,
              TupleLit (es', t, pos) )
+        | SumLit (_, _, _, _) -> failwith "Sum types not yet implemented in DeadBindingRemoval."
         (* ToDO: Task 3: implement the cases of `Var`, `Index` and `Let` expressions below *)
         | Var (name, pos) ->
             (* Task 3, Hints for the `Var` case:
@@ -264,4 +265,7 @@ let removeDeadBindingsInFunDec (fndec : MonomorphizedFunDec) =
 
 (* Entrypoint: remove dead bindings from the whole program *)
 let removeDeadBindings (prog : MonomorphizedProg) =
-    List.map removeDeadBindingsInFunDec prog
+    let fdecs = match prog with
+                | ([], fdecs) -> fdecs
+                | _ -> failwith "Type Declarations not implemented for CodeGen."
+    ([], List.map removeDeadBindingsInFunDec fdecs)

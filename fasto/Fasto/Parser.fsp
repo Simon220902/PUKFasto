@@ -92,9 +92,9 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 //information-carrying tokens
 %token <int * Position> NUM
 %token <char * Position> CHARLIT
-%token <string * Position> ID STRINGLIT TYPEVAR
+%token <string * Position> ID STRINGLIT TYPEVAR CONSTRUCTOR
 //keywords
-%token <Position> BOOL CHAR ELSE FN FUN IF IN INT LET THEN TRUE FALSE
+%token <Position> BOOL CHAR ELSE FN FUN IF IN INT LET THEN TRUE FALSE TYPE OF
 //specials
 %token <Position> IOTA LENGTH MAP READ REDUCE FILTER SCAN REPLICATE WRITE
 //symbols
@@ -116,7 +116,9 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 // WHAT EXACTLY SHOULD THE TYPE DECLARATIONS BE? A separate declaration thing? and how should we implement this in the parser.
 %start Prog
 %type <AbSyn.UntypedProg> Prog
-%type <AbSyn.UntypedFunDec list> FunDecs
+//%type <AbSyn.UntypedFunDec list> FunDecs
+%type <((string * AbSyn.TypeDec) list) * (AbSyn.UntypedFunDec list)> TypeOrFunDecs
+%type <(string * AbSyn.TypeDec)> TypeDec
 %type <AbSyn.UntypedFunDec> Fun
 %type <AbSyn.AbsType> AbsType
 %type <AbSyn.UntypedExp> Exp
@@ -130,17 +132,52 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 %type <AbSyn.Value * Position * AbSyn.Type> ConstantVal
 %%
 
-Prog :    FunDecs EOF   { $1 }
+//Prog :    FunDecs EOF   { $1 }
+//;
+
+//FunDecs : FUN Fun FunDecs { $2 :: $3 }
+//        | FUN Fun         { $2 :: [] }
+//;
+
+Prog :    TypeOrFunDecs EOF   { $1 }
 ;
 
-FunDecs : FUN Fun FunDecs { $2 :: $3 }
-        | FUN Fun         { $2 :: [] }
+TypeOrFunDecs : FUN Fun TypeOrFunDecs
+                  { let (tdecs, fdecs) = $3
+                    (tdecs, $2::fdecs)
+                  }
+              | TYPE TypeDec TypeOrFunDecs
+                    { let (tdecs, fdecs) = $3
+                      ($2::tdecs, fdecs)
+                    }
+              | FUN Fun
+                    {([], [$2])}
+              | TYPE TypeDec
+                    {([$2], [])}
 ;
 
 Fun : AbsType ID LDBLBRACKET TypeVars RDBLBRACKET LPAR Paramz RPAR EQ Exp
            { FunDec (fst $2, $4, Type $1, $7, $10, snd $2)}
     | AbsType ID LPAR Paramz RPAR EQ Exp
            { FunDec (fst $2, [], Type $1, $4, $7, snd $2) }
+;
+
+TypeDec : ID EQ AbsType
+           { (fst $1, Alias ($3, snd $1)) }
+        | ID EQ SumTypeCases
+           { (fst $1, SumType (None, $3, snd $1)) }
+        | ID LDBLBRACKET TypeVars RDBLBRACKET EQ SumTypeCases
+           { (fst $1, SumType (Some $3, $6, snd $1)) }
+;
+
+SumTypeCases : CONSTRUCTOR OF AbsType BAR SumTypeCases
+                { (fst $1, Some $3)::$5 }
+             | CONSTRUCTOR            BAR SumTypeCases
+                { (fst $1, None)::$3 }
+             | CONSTRUCTOR OF AbsType
+                { [(fst $1, Some $3)] }
+             | CONSTRUCTOR
+                { [(fst $1, None)] }
 ;
 
 TypeVars : TYPEVAR COMMA TypeVars { (fst $1) :: $3 }
@@ -158,7 +195,10 @@ AbsType :   BaseType                  { AbSyn.Base $1 }
                                         | [tp] -> tp
                                         | _ -> AbSyn.Tuple $2
                                       }
-        |   TYPEVAR                   {AbSyn.TypeVar (fst $1)}
+        |   TYPEVAR                   { AbSyn.TypeVar (fst $1) }
+        |   ID                        { AbSyn.TypeId  (fst $1, None) }
+        |   ID LDBLBRACKET AbsTypes RDBLBRACKET
+                                      { AbSyn.TypeId  (fst $1, Some $3) }
 ;
 
 AbsTypes :   AbsType COMMA AbsTypes  { ($1 :: $3) }
@@ -167,7 +207,6 @@ AbsTypes :   AbsType COMMA AbsTypes  { ($1 :: $3) }
 AbsTypez :   AbsTypes  { $1 }
          |             { [] }
 ;
-
 
 Params : AbsType Pat COMMA Params { Param ($2, Type $1) :: $4 }
        | AbsType Pat              { [Param ($2, Type $1)] }
@@ -181,6 +220,14 @@ Exp :
     | STRINGLIT      { StringLit $1 }
     | LCURLY Exps RCURLY
                      { ArrayLit ($2, Unit, $1) }
+
+    | CONSTRUCTOR    { SumLit   (fst $1, None, None, snd $1) }
+    | CONSTRUCTOR Exp
+                     { SumLit   (fst $1, None, Some $2, snd $1) }
+    | CONSTRUCTOR LDBLBRACKET AbsTypes RDBLBRACKET
+                     { SumLit   (fst $1, Some $3, None, snd $1) }
+    | CONSTRUCTOR LDBLBRACKET AbsTypes RDBLBRACKET Exp
+                     { SumLit   (fst $1, Some $3, Some $5, snd $1) }
     | LPAR RPAR      { TupleLit ([], Unit, $1) }
     | LPAR Exp RPAR  { $2 }
     | LPAR Exp COMMA Exps RPAR

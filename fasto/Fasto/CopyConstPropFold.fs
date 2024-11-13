@@ -135,6 +135,7 @@ let rec copyConstPropFoldExp (vtable : VarTable)
         ArrayLit (List.map (copyConstPropFoldExp vtable) es, t, pos)
     | TupleLit (es, t, pos) ->
         TupleLit (List.map (copyConstPropFoldExp vtable) es, t, pos)
+    | SumLit (_, _, _, _) -> failwith "Sum types not yet implemented in CopyConstPropFold."
     | Plus (e1, e2, pos) ->
         let e1' = copyConstPropFoldExp vtable e1
         let e2' = copyConstPropFoldExp vtable e2
@@ -268,4 +269,7 @@ let copyConstPropFoldFunDec = function
     | FunDec _ -> failwith "FunDec for typevars not yet implemented."
 
 let optimiseProgram (prog : MonomorphizedProg) = 
-    List.map copyConstPropFoldFunDec prog
+    let fdecs = match prog with
+                | ([], fdecs) -> fdecs
+                | _ -> failwith "Type Declarations not implemented for CopyConstPropFold."
+    ([], List.map copyConstPropFoldFunDec fdecs)

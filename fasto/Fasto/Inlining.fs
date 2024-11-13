@@ -20,6 +20,7 @@ let rec inlineInExp (graph : CallGraph)
             ArrayLit (List.map (inlineInExp graph prog) es, t, pos)
         | TupleLit  (es, t, pos) ->
           TupleLit ((List.map (inlineInExp graph prog) es), t, pos)
+        | SumLit (_, _, _, _) -> failwith "Sum types not yet implemented in Inlining."
         | Var _ -> e
         | Plus (e1, e2, pos) ->
             Plus (inlineInExp graph prog e1,
@@ -109,14 +110,17 @@ let rec inlineInExp (graph : CallGraph)
 
 and inlineInFunArg (graph : CallGraph)
                    (prog  : MonomorphizedProg) = function
-                       | Lambda (rettype, paramls, body, pos) ->
-                           Lambda (rettype, paramls, inlineInExp graph prog body, pos)
-                       | FunName (fname, None) ->
-                           match List.tryFind (fun (FunDec (x, _, _, _, _, _)) -> x = fname) prog with
-                               | None -> FunName (fname, None)
-                               | Some (FunDec (_, _, rettype, paramls, body, pos)) ->
-                                   inlineInFunArg graph prog (Lambda (rettype, paramls, body, pos))
-                       | FunName _ -> failwith "After monomorhization we expect no typre arguments when calling a function."
+    | Lambda (rettype, paramls, body, pos) ->
+        Lambda (rettype, paramls, inlineInExp graph prog body, pos)
+    | FunName (fname, None) ->
+        let fdecs = match prog with
+                    | ([], fdecs) -> fdecs
+                    | _ -> failwith "Type Declarations not implemented for Inlining."
+        match List.tryFind (fun (FunDec (x, _, _, _, _, _)) -> x = fname) fdecs with
+        | None -> FunName (fname, None)
+        | Some (FunDec (_, _, rettype, paramls, body, pos)) ->
+            inlineInFunArg graph prog (Lambda (rettype, paramls, body, pos))
+    | FunName _ -> failwith "After monomorhization we expect no typre arguments when calling a function."
 
 and inlineFuncall (fname : string)
                   (graph : CallGraph)
@@ -124,7 +128,10 @@ and inlineFuncall (fname : string)
                   (args  : MonomorphizedExp list)
                   (tps  : Type list)
                   (pos   : Position) =
-    match List.tryFind (fun (FunDec(x, _, _, _, _, _)) -> x = fname) prog with
+    let fdecs = match prog with
+                | ([], fdecs) -> fdecs
+                | _ -> failwith "Type Declarations not implemented for Inlining."
+    match List.tryFind (fun (FunDec(x, _, _, _, _, _)) -> x = fname) fdecs with
         | None -> Apply (fname, None, (List.zip (List.map ( inlineInExp graph prog) args) tps), pos)
         | Some (FunDec (_, _, _, paramls, body, _)) ->
             let pats = List.map (fun (Param (pat, tp)) -> pat) paramls
@@ -143,4 +150,7 @@ let inlineInFunction (graph : CallGraph)
 
 let inlineOptimiseProgram (prog : MonomorphizedProg) =
     let graph = callGraph prog
-    List.map (inlineInFunction graph prog) prog
+    let fdecs = match prog with
+                | ([], fdecs) -> fdecs
+                | _ -> failwith "Type Declarations not implemented for Inlining."
+    ([], List.map (inlineInFunction graph prog) fdecs)

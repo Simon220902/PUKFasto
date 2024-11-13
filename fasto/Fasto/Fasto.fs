@@ -152,19 +152,22 @@ let parseFastoFile (filename : string) : AbSyn.UntypedProg =
         | Lexer.LexicalError (info,(line,col)) ->
             printfn "%s at line %d, position %d\n" info line col
             System.Environment.Exit 1
-            []
+            ([],[])
         | ex ->
             if ex.Message = "parse error"
             then printPos Parser.ErrorContextDescriptor
             else printfn "%s" ex.Message
             System.Environment.Exit 1
-            []
+            ([],[])
     program
   else failwith "Invalid file name or empty file"
 let compile (filename : string) optimiser : Unit =
     let pgm = parseFastoFile filename
-    let pgm_decorated  = TypeChecker.checkProg pgm
-    let pgm_monomorphized = Monomorphization.monomorphizeProg pgm_decorated
+    let fdecs = match pgm with
+                | ([], fdecs) -> fdecs
+                | _ -> failwith "Type Declarations not implemented for TypeChecker."
+    let pgm_decorated  = TypeChecker.checkProg fdecs
+    let pgm_monomorphized = Monomorphization.monomorphizeProg ([], pgm_decorated)
     let pgm_optimised  = optimiser pgm_monomorphized
     let asm_code      = CodeGen.compile pgm_optimised
     let asm_code_text = RiscV.ppProg asm_code
@@ -186,15 +189,21 @@ let interpretSimple (filename : string) : AbSyn.Value =
 
 let printOptimised (argFilename : string) optimiser : Unit =
     let pgm = parseFastoFile argFilename
-    let pgm_decorated = TypeChecker.checkProg pgm
-    let pgm_monomorphized = Monomorphization.monomorphizeProg pgm_decorated
+    let fdecs = match pgm with
+                | ([], fdecs) -> fdecs
+                | _ -> failwith "Type Declarations not implemented for TypeChecker."
+    let pgm_decorated = TypeChecker.checkProg fdecs
+    let pgm_monomorphized = Monomorphization.monomorphizeProg ([], pgm_decorated)
     let pgm_optimised = optimiser pgm_monomorphized
     printfn "%s\n" (ppProg ppType pgm_optimised)
 
 let printMonomorphized (argFilename : string) : Unit =
     let pgm = parseFastoFile argFilename
-    let pgm_decorated = TypeChecker.checkProg pgm
-    let pgm_monomorphized = Monomorphization.monomorphizeProg pgm_decorated
+    let fdecs = match pgm with
+                | ([], fdecs) -> fdecs
+                | _ -> failwith "Type Declarations not implemented for TypeChecker."
+    let pgm_decorated = TypeChecker.checkProg fdecs
+    let pgm_monomorphized = Monomorphization.monomorphizeProg ([], pgm_decorated)
     printfn "%s\n" (ppProg ppType pgm_monomorphized)
 
 let withoutOptimisations (prog : MonomorphizedProg) = prog

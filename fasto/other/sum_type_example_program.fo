@@ -1,0 +1,166 @@
+type option<<'a>> = Some of 'a
+                  | None
+//SumType (["a"], [("Some", Some (TypeVar "a")) ; ("None", None)])
+fun 'a optionDefaultValue<<'a>>(option<<'a>> a_opt, 'a default) =
+    case a_opt of
+    | Some a -> a
+    | None -> default
+
+type tree<<'a>> = Node of (tree<<'a>>, tree<<'a>>)
+                | Leaf of 'a
+type tree = Node of (tree, tree)
+          | Leaf
+
+type redOrBlack = Red | Black
+
+type redBlackTrees = tree<<redOrBlack>>
+
+Questions:
+Ift. parseren:
+- Burde vi tillade "rene" constructors? Tag f.eks. option, hvor vi har None.
+  Hvordan vil vi kunne kende forskel på dette og bare et ID uden at ændre ID til at skulle starte med et lille bogstav og constructors til at starte med et stort bogstav?
+- Synes du vi bør understøtte type aliasser?
+
+Ift. codegen:
+
+Hvordan bør vi allokerer plads/registre til sum typer?
+Umiddelbart tænker vi et word til constructor, og så plads nok til hvad end den største type er.
+Dette virker bare til at generere en del spild? og også optage en masse registre. Tag nedenstående eksempel.
+
+type option<<'a>> = Some of 'a | None
+
+fun option<<(int, int, int, int)>> none() =
+  None
+Register træet ville så være noget henad (r_constructor, (r_i0, r_i1, r_i2, r_i3)).
+Hvor det i dette tilfælde jo kun er r_constructor registret der indeholder noget brugbar data.
+Er der en måde at undvige dette på? Vi bliver vel nødt til at have constructor ved køretid også
+da vi ellers ikke vil kunne kende forskel på hvilket tilfælde af typen det er i følgende eksempel?
+
+type result<<'a, 'b>> = Ok of 'a | Err of 'b
+fun result<<string, string>> main() =
+   Ok "Eksempel"
+
+Hvis der er en anden repræsentations strategi er vi meget interesserde i det.
+
+Hvordan bør vi håndtere patterns og case of expressions ved køretid?
+Vi tænker at let patterns og parameter patterns bare fejler hvis ikke det passer.
+I parameter pattern tilfældet bør dette så ske hos kalderen eller funktionen?
+Tag følgende eksempel:
+fun int f(option<<int>> Some i) = i
+fun int main() = f(None)
+Hvem bør tjekke at den overholder mønsteret?
+
+Derudover ved vi ikke om vi bør tilføje hoppe-tabeller for case-of udtryk eller om de bare bør være en lang række branches?
+
+
+
+
+Things to think about:
+==========================================================================================
+Lexing: Trivial.
+==========================================================================================
+Parser:
+- Prog
+Should now be a list of FunDecs and TypeDecs
+Prog :    TypeOrFunDecs EOF   { $1 }
+;
+
+TypeOrFunDecs : FUN Fun TypeOrFunDecs
+                  { let (tdecs, fdecs) = $3
+                    (tdecs, $2::fdecs)
+                  }
+              | TYPE TypeDec TypeOrFunDecs
+                    { let (tdecs, fdecs) = $3
+                      ($2::tdecs, fdecs)
+                    }
+;
+
+- TypeDecs
+TypeDec : id EQ TypeConstructors                                  {...}
+        | id LDBLBRACKET TypeVars RDBLBRACKET EQ TypeConstructors {...}
+;
+TypeConstructor : CONSTRUCTOR OF AbsType {...}
+                | CONSTRUCTOR            {...}
+;
+TypeConstructors : TypeConstructor BAR TypeConstructors
+                 | TypeConstructor
+;
+
+- Types(which can also have type arguments)
+AbsType :   BaseType                  { AbSyn.Base $1 }
+        |   LBRACKET AbsType RBRACKET { AbSyn.Array $2 }
+        |   LPAR AbsTypez RPAR        { match $2 with
+                                        | [tp] -> tp
+                                        | _ -> AbSyn.Tuple $2
+                                      }
+        |   TYPEVAR                   {AbSyn.TypeVar (fst $1)}
+        |   ID                        {AbSyn.SumType (fst $1, None)}
+        |   ID LDBLBRACKET AbsTypes RDBLBRACKET
+                                      {AbSyn.SumType (fst $1, Some $3)}
+;
+
+- case-of-expressions
+Exp :
+    ...
+    | CASE Exp OF Cases     {CaseOf ($2, $3, $1)}
+    ...
+Case : Pat SINGLEARROW Exp {Case ($1, $3)}
+;
+Cases : Case BAR Cases { $1::$3 }
+      | Case           { [$1] }
+;
+
+- Patterns need to expanded to the following?
+Pat  : ID                 { Variable (fst $1) }
+     | ID Pat             { ConstructorPat (...)} ???
+     | Constant           { ConstantPat (...)}???
+     | LCURLY Patz RCURLY { ArrayPat (...) }???
+     | UNDERSCORE         { Wildcard }
+     | LPAR Patz RPAR     { TuplePat $2 } 
+;
+- - - How should we handle patterns for case expressions if we cannot handle structured constants.
+- - - - The tuple pattern we already know how to handle, but should we add an ArrayPattern???
+
+- Sum type instances.
+Exp :
+    ...
+    | CONSTRUCTOR     { Constructor (fst $1, None, snd $1) }
+    | CONSTRUCTOR Exp { Constructor (fst $1, Some $2, snd $1) }
+    ...
+==========================================================================================
+AbsSyn:
+We need to change the Untyped program into a list of TypeDecs and FunDecs.
+We of course need to add all of the changes above.
+==========================================================================================
+Interpreter:
+We need to add a type table. Which we go through first. It should be SymTab<(string list) option * ((string * (AbsType option)) list)> ie. a mapping of the type name to list of type parameters and then the list of constructors and their types.
+
+TypesInTypeTab = Alias of AbsType
+               | SumType of ((string list) option * (((string * (AbsType option)) list)))
+               | NamedTuple of (...)
+Then TypeTable is SymTab<TypesInTypeTab>
+==========================================================================================
+TypeChecker:
+We need to add the type table (and then forwarding of specific types in the TypeVarTable should be alright).
+- Patterns
+- - We need to check that the patterns are exhaustive (simple recursion?) and then also give warnings if broader patterns come before less broad ones.
+The typed program is now just a list of function declarations and a TypeTable?
+==========================================================================================
+Monomorphization:
+Should just forward types? Not much needs to change?
+==========================================================================================
+CodeGen:
+How should we allocate space/registers for sum types?
+As a word for the constructor and then the largest type? So essentially (constructor, largest_type)
+This seems utterly wasteful? Take the following example.
+type option<<'a>> = Some of 'a | None
+
+fun option<<(int, int, int, int)>> none() =
+  None
+Then the reg tree would be something like (constructor, (int, int, int, int)).
+But only the constructor would contain meaningful data.
+If this is not necessary it is not entirely clear to us how one could avoid this.
+
+
+Runtime checking of patterns:
+Should we be using jump tables? For case of statements? If yes, should we use it for all match statement sizes?
