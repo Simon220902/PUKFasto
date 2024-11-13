@@ -16,13 +16,13 @@ Go through each call to functions and replace them with PROPER TYPES.
 This also requires retyping of expressions but that should be "relatively" simple match replace.
 *)
 
+let POLYMORPHISM_DEPTH = 10
+
 type AbsFunTable = SymTab.SymTab<TypedFunDec>
 type VarTable = SymTab.SymTab<AbsType>
 type TypeVarTable = SymTab.SymTab<Type>
 
 type FunToNewFun = Dictionary<(string*(Type list)), (string*TypeVarTable)>
-
-let POLYMORPHISM_DEPTH = 10
 
 let typedFname (name : string) (tps : Type list) : string =
   let rec typedFnameHelper (tp: Type) : string =
@@ -170,7 +170,7 @@ let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
                           let parms' = List.map (absTypeParamToTypeParam (SymTab.empty())) parms
                           (FunDec (fname, [], rettype', parms', body', fpos), calls)
 
-  let rec monomorphizeFunCalls mono_fundecs (calls: FunToNewFun) : MonomorphizedProg =
+  let rec monomorphizeFunCalls mono_fundecs (calls: FunToNewFun) : MonomorphizedFunDec list =
     // Check that there are no more than 
     let checkPolymorphismDepth () =
       let (fnames, _) = List.unzip (Seq.toList calls.Keys)
