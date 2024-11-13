@@ -879,7 +879,6 @@ let rec compileExp  (e          : MonomorphizedExp)
                              ; LABEL loop_end
                              ]
       arr_code
-      @ [COMMENT "!!! REDUCE !!!"]
       @ get_size_code
       @ acc_code
       @ src_start_addr_code
@@ -1072,6 +1071,7 @@ and applyFunArg ( ff     : MonomorphizedFunArg
     | FunName (s, var_tps) ->
       if var_tps <> None then failwith "After monomorphization we expect no Type arguments when calling functions."
       let tmp_reg_tree = copyRegTree "fun_arg_res" reg_tree
+      // applyRegs(s, args, reg_tree, pos)
       applyRegs(s, args, tmp_reg_tree, pos)
       @ List.map MV (List.zip (regTreeTraversal reg_tree) (regTreeTraversal tmp_reg_tree)) // Copy from tmp regs to place.
     | Lambda (ret_tp, parms, body, lampos) ->
@@ -1085,6 +1085,7 @@ and applyFunArg ( ff     : MonomorphizedFunArg
       let pats = List.map (fun (Param (pat, ty)) -> pat) parms
       let vtable' = List.fold2 bindParamPat vtable pats args
       let tmp_reg_tree = newRegTree "fun_arg_res" ret_tp // This is needed when we have arrays as input
+      // compileExp body vtable' reg_tree
       compileExp body vtable' tmp_reg_tree
       @ List.map MV (List.zip (regTreeTraversal reg_tree) (regTreeTraversal tmp_reg_tree)) // Copy from tmp regs to place.
 
@@ -1183,6 +1184,7 @@ and compileFun (fundec : MonomorphizedFunDec) : Instruction list =
             RegAlloc.registerAlloc   (* call register allocator *)
                        (set_stack_return_code @ argcode @ body @ return_code)
                        (Set.ofList real_reg_return_list) minReg maxCaller maxReg 0
+    if spilled > 0 then printWarning (sprintf "%i Register(s) spilled during Code Generation" spilled)
     let (savecode, restorecode, offset) = (* save/restore callee-saves *)
             stackSave (maxCaller+1) maxr [] [] (-4(*Rra*) )
     

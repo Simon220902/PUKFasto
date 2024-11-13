@@ -272,6 +272,10 @@ let main (paramList: string[]) : int =
         errorMessage' ("Interpreter error", message, line, col)
         System.Environment.Exit 1
         1
+    | Monomorphization.MyError (message, (line, col)) ->
+        errorMessage' ("Monomorphization error", message, line, col)
+        System.Environment.Exit 1
+        1
     | CodeGen.MyError (message, (line, col)) ->
         errorMessage' ("Code generator error", message, line, col)
         System.Environment.Exit 1

@@ -39,6 +39,7 @@ module RegAlloc
 *)
 
 open RiscV
+open AbSyn
 
 exception MyError of string
 
@@ -439,7 +440,7 @@ let rec registerAlloc (ilist : Instruction list)
                       (spilled : int)
                     : (Instruction list * Set<reg> * int * int) =
   try
-//    printfn "calling regalloc, #spilled = %d spilled\n" spilled
+    // printfn "calling regalloc, #spilled = %d spilled\n" spilled
     let llist = live_regs ilist liveAtEnd
     let callerSaves = mList rmin callerMax
     let iGraph = graph ilist llist callerSaves

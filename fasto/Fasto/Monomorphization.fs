@@ -22,6 +22,8 @@ type TypeVarTable = SymTab.SymTab<Type>
 
 type FunToNewFun = Dictionary<(string*(Type list)), (string*TypeVarTable)>
 
+let POLYMORPHISM_DEPTH = 10
+
 let typedFname (name : string) (tps : Type list) : string =
   let rec typedFnameHelper (tp: Type) : string =
     match tp with
@@ -168,7 +170,21 @@ let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
                           let parms' = List.map (absTypeParamToTypeParam (SymTab.empty())) parms
                           (FunDec (fname, [], rettype', parms', body', fpos), calls)
 
-  let rec monomorphizeFunCalls mono_fundecs (calls: FunToNewFun) : MonomorphizedFunDec list =
+  let rec monomorphizeFunCalls mono_fundecs (calls: FunToNewFun) : MonomorphizedProg =
+    // Check that there are no more than 
+    let checkPolymorphismDepth () =
+      let (fnames, _) = List.unzip (Seq.toList calls.Keys)
+      List.fold (fun name_calls fname ->
+                  match Map.tryFind fname name_calls with
+                  | Some calls -> Map.add fname (calls+1) name_calls
+                  | None -> Map.add fname 1 name_calls
+                ) Map.empty fnames
+      |> Map.iter (fun fname calls ->
+                    if calls > POLYMORPHISM_DEPTH then
+                      raise (MyError((sprintf "Function %s exceeded polymorphism depth" fname), (0,0)))
+                    else ()
+                  )
+    checkPolymorphismDepth ()
     let calls_newfunc_names_set = calls.Values |> Seq.map fst |> Set.ofSeq
     let mono_fundecs_names_set = Set.ofList (List.map getFunName mono_fundecs)
     let calls_mono_fundecs_diff = Set.difference calls_newfunc_names_set mono_fundecs_names_set |> Set.toList

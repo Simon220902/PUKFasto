@@ -65,11 +65,12 @@ let fromCString (s : string) : string =
 (* position: (line, column) *)
 type Position = int * int
 exception MyError of string * Position
-let printWarning s pos =
+let printWarning s =
+  printfn "WARNING: %s." s
+
+let printWarningPos s pos =
   let (line, col) = pos
-  Console.ForegroundColor <- ConsoleColor.Yellow
   printfn "WARNING: %s at line %d, column %d" s line col
-  Console.ResetColor()
 
 type BaseType =
     Int
@@ -328,6 +329,7 @@ let rec ppExp pp_tp d = function
                                     indent d)
   | Apply (id, var_tps_opt, args_tps, _) -> id + ppTpArgs var_tps_opt
                                                + "(" + (String.concat ", " (List.map (ppExp pp_tp d) (List.map fst args_tps))) + ")"
+
   | Let (pat, e1, _, e2, _) -> ("\n" + indent (d+1) + "let " + (ppPat d pat) + " = " +
                                     ppExp pp_tp (d+2) e1 + " in" + newLine e2 +
                                     indent (d+1) + ppExp pp_tp d e2)

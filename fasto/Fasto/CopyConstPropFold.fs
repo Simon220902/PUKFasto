@@ -221,6 +221,9 @@ let rec copyConstPropFoldExp (vtable : VarTable)
         match (e1', e2') with
         | (Constant (IntVal x, _), Constant (IntVal y, _)) when y <> 0 ->
             Constant (IntVal (x / y), pos)
+        | (_, Constant (IntVal y, _)) when y = 0 ->
+            printWarningPos "Static Division by zero after Constant Propagation" pos
+            Divide (e1', e2', pos)
         | _ -> Divide (e1', e2', pos)
     | Or (e1, e2, pos) ->
         let e1' = copyConstPropFoldExp vtable e1
