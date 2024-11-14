@@ -82,7 +82,8 @@ type GType<'V> =
   | Tuple of (GType<'V> list)
   | Array of GType<'V>
   | TypeVar of 'V
-  | TypeId of string * (GType<'V> list) option
+  | TypeId of string * (GType<'V> list) option // Type Arguments (For sum-type)
+  | Sum of (string list) option * (((string * (GType<'V> option)) list)) // The type parameterized GType option is an experiment.
 
 
 type AbsType = GType<string>
@@ -144,6 +145,7 @@ let rec ppGType (ppV : 'V -> string) (t : GType<'V>) =
   | TypeVar v -> ppV v
   | TypeId (id, None) -> id
   | TypeId (id, Some tps) -> id + "<<" + (String.concat ", " (List.map (ppGType ppV) tps)) + ">>"
+  | Sum _ -> failwith "There is no rules in the parser for actually creating it as a type but only as a type declaration." // There is currently no way to parse a nominal Sum type?
 
 let ppType = ppGType impossible
   // function
@@ -244,10 +246,10 @@ and FunArg<'T> =
 type FunDec<'T> =
   FunDec of string * string list * 'T * Param<'T> list * Exp<'T> * Position
 
-type TypeDec =
-    Alias of AbsType * Position
-  | SumType of (string list) option * (((string * (AbsType option)) list)) * Position // 1st element is a possible list of type arguments, 2nd element is a list of constructors (with possible sattelite data type)
-  // | NamedTuple of (...)
+// type TypeDec =
+//     Alias of AbsType * Position
+//   | SumType of (string list) option * (((string * (AbsType option)) list)) * Position
+
 
 (* Functions for extracting function properties *)
 let getFunName (FunDec(fid, _, _, _, _, _)) = fid
@@ -257,7 +259,7 @@ let getFunArgs (FunDec(_, _, _, arg, _, _)) = arg
 let getFunBody (FunDec(_, _, _, _, bdy, _)) = bdy
 let getFunPos  (FunDec(_, _, _, _, _, pos)) = pos
 
-type Prog<'T> = ((string*TypeDec) list) * (FunDec<'T> list)
+type Prog<'T> = ((string*'T) list) * (FunDec<'T> list)
 
 (****************************************************)
 (********** Pretty-Printing Functionality ***********)
@@ -369,23 +371,24 @@ let ppFun pp_tp d = function
                                                 (indent (d+1)) + (ppExp pp_tp (d+1) body)
                                                )
 
-let ppTypeDec d = function
-  | (tpid, Alias (tp, _)) ->
-    ("type " + tpid + " = " + (ppAbsType tp)) + "\n\n"
-  | (tpid, SumType (tp_pars_opt, cons_tps_opt_lst, _)) ->
-    ("type " + tpid + (ppTpPars tp_pars_opt) + " =" + "\n" + (indent (d+1)) + "  " + 
-    (String.concat ("\n" + (indent (d+1)) + "| ")
-                  (List.map (fun (cons, tp_opt) ->
-                                  cons + match tp_opt with Some tp -> " of " + (ppAbsType tp) | None -> ""
-                              ) cons_tps_opt_lst
-                  )
-    )) + "\n\n"
+// let ppTypeDec d = function
+//   | (tpid, Alias (tp, _)) ->
+//     ("type " + tpid + " = " + (ppAbsType tp)) + "\n\n"
+//   | (tpid, SumType (tp_pars_opt, cons_tps_opt_lst, _)) ->
+//     ("type " + tpid + (ppTpPars tp_pars_opt) + " =" + "\n" + (indent (d+1)) + "  " + 
+//     (String.concat ("\n" + (indent (d+1)) + "| ")
+//                   (List.map (fun (cons, tp_opt) ->
+//                                   cons + match tp_opt with Some tp -> " of " + (ppAbsType tp) | None -> ""
+//                               ) cons_tps_opt_lst
+//                   )
+//     )) + "\n\n"
 
 
 (* Pretty pringint a program *)
 let ppProg pp_tp (p : Prog<'T>) =
   let (tdecs, fdecs) = p
-  (String.concat "\n\n" (List.map (ppTypeDec 0) tdecs)) +
+  // (String.concat "\n\n" (List.map (ppTypeDec 0) tdecs)) +
+  "!!!!!! PRETTY PPRINTING OF TYPE DECLARATIONS NOT IMPLEMENTED YET !!!!!!" +
   (String.concat "\n\n" (List.map (ppFun pp_tp 0) fdecs)) + "\n"
 
 let expPos = function

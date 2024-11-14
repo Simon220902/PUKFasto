@@ -117,8 +117,8 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 %start Prog
 %type <AbSyn.UntypedProg> Prog
 //%type <AbSyn.UntypedFunDec list> FunDecs
-%type <((string * AbSyn.TypeDec) list) * (AbSyn.UntypedFunDec list)> TypeOrFunDecs
-%type <(string * AbSyn.TypeDec)> TypeDec
+%type <((string * AbSyn.Untype) list) * (AbSyn.UntypedFunDec list)> TypeOrFunDecs
+%type <(string * AbSyn.Untype)> TypeDec
 %type <AbSyn.UntypedFunDec> Fun
 %type <AbSyn.AbsType> AbsType
 %type <AbSyn.UntypedExp> Exp
@@ -161,13 +161,13 @@ Fun : AbsType ID LDBLBRACKET TypeVars RDBLBRACKET LPAR Paramz RPAR EQ Exp
     | AbsType ID LPAR Paramz RPAR EQ Exp
            { FunDec (fst $2, [], Type $1, $4, $7, snd $2) }
 ;
-
+// Right now we don't track positions of Type declarations.
 TypeDec : ID EQ AbsType
-           { (fst $1, Alias ($3, snd $1)) }
+           { (fst $1, Type ($3)) }
         | ID EQ SumTypeCases
-           { (fst $1, SumType (None, $3, snd $1)) }
+           { (fst $1, Type (Sum (None, $3))) }
         | ID LDBLBRACKET TypeVars RDBLBRACKET EQ SumTypeCases
-           { (fst $1, SumType (Some $3, $6, snd $1)) }
+           { (fst $1, Type (Sum (Some $3, $6))) }
 ;
 
 SumTypeCases : CONSTRUCTOR OF AbsType BAR SumTypeCases
@@ -215,19 +215,28 @@ Paramz : Params  { $1 }
        |         { [] }
 ;
 
+SumLit : CONSTRUCTOR    { SumLit   (fst $1, None, None, snd $1) }
+       | CONSTRUCTOR LPAR Exp RPAR
+                     { SumLit   (fst $1, None, Some $3, snd $1) }
+       | CONSTRUCTOR LDBLBRACKET AbsTypes RDBLBRACKET
+                     { SumLit   (fst $1, Some $3, None, snd $1) }
+       | CONSTRUCTOR LDBLBRACKET AbsTypes RDBLBRACKET LPAR Exp RPAR
+                     { SumLit   (fst $1, Some $3, Some $6, snd $1) }
+;
+
 Exp :
     | ConstantVal    { Constant ((first $1), (second $1)) }
     | STRINGLIT      { StringLit $1 }
     | LCURLY Exps RCURLY
                      { ArrayLit ($2, Unit, $1) }
-
-    | CONSTRUCTOR    { SumLit   (fst $1, None, None, snd $1) }
-    | CONSTRUCTOR Exp
-                     { SumLit   (fst $1, None, Some $2, snd $1) }
-    | CONSTRUCTOR LDBLBRACKET AbsTypes RDBLBRACKET
-                     { SumLit   (fst $1, Some $3, None, snd $1) }
-    | CONSTRUCTOR LDBLBRACKET AbsTypes RDBLBRACKET Exp
-                     { SumLit   (fst $1, Some $3, Some $5, snd $1) }
+    | SumLit         { $1 }
+    //| CONSTRUCTOR    { SumLit   (fst $1, None, None, snd $1) }
+    //| CONSTRUCTOR Exp
+    //                 { SumLit   (fst $1, None, Some $2, snd $1) }
+    //| CONSTRUCTOR LDBLBRACKET AbsTypes RDBLBRACKET
+    //                 { SumLit   (fst $1, Some $3, None, snd $1) }
+    //| CONSTRUCTOR LDBLBRACKET AbsTypes RDBLBRACKET Exp
+    //                 { SumLit   (fst $1, Some $3, Some $5, snd $1) }
     | LPAR RPAR      { TupleLit ([], Unit, $1) }
     | LPAR Exp RPAR  { $2 }
     | LPAR Exp COMMA Exps RPAR
