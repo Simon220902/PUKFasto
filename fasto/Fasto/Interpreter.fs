@@ -252,10 +252,10 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable, tvtab : TypeV
         let tvtab' =
           // - Its type arguments fit with what the constructor expects.
           match (Option.defaultValue [] tp_pars_opt, Option.defaultValue [] abs_tp_lst_opt) with
+          | ([], []) -> SymTab.empty()
           | (tp_pars, abs_tp_lst) ->
             if tp_pars.Length <> abs_tp_lst.Length then raise (MyError(sprintf "Constructor %s expects %i Type Parameters but was given %i" cons tp_pars.Length abs_tp_lst.Length, pos))
             SymTab.fromList (List.zip tp_pars (List.map (fun abstp -> absTypeToType tvtab abstp pos)  abs_tp_lst))
-          | ([], []) -> SymTab.empty()
         // - Its expression has the correct type. (This is done through typeMatch)
         let cons_tp = absTypeToType tvtab' cons_abstp pos
         let val_opt = Option.map (fun exp -> evalExp (exp, vtab, ftab, tvtab)) exp_opt
