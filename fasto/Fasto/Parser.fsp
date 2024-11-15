@@ -103,6 +103,8 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 %token <Position> LCURLY RCURLY EOF UNDERSCORE LDBLBRACKET RDBLBRACKET
 
 %nonassoc ELSE IN
+%nonassoc OF BAR
+%left CONSTRUCTOR
 %left OR
 %left AND
 %nonassoc NOT
@@ -111,6 +113,7 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 %left TIMES DIV
 %nonassoc NEG
 %left DOT LBRACKET
+%left LDBLBRACKET RDBLBRACKET
 
 
 // WHAT EXACTLY SHOULD THE TYPE DECLARATIONS BE? A separate declaration thing? and how should we implement this in the parser.
@@ -214,20 +217,22 @@ Params : AbsType Pat COMMA Params { Param ($2, Type $1) :: $4 }
 Paramz : Params  { $1 }
        |         { [] }
 ;
+ConstructorExp : CONSTRUCTOR 
+                     { SumLit   (fst $1, None, None, snd $1) } 
+    | CONSTRUCTOR Exp
+                     { SumLit   (fst $1, None, Some $2, snd $1) } 
+    | CONSTRUCTOR LDBLBRACKET AbsTypes RDBLBRACKET
+                     { SumLit   (fst $1, Some $3, None, snd $1) } 
+    | CONSTRUCTOR LDBLBRACKET AbsTypes RDBLBRACKET Exp
+                     { SumLit   (fst $1, Some $3, Some $5, snd $1) }
+;
 
 Exp :
     | ConstantVal    { Constant ((first $1), (second $1)) }
     | STRINGLIT      { StringLit $1 }
     | LCURLY Exps RCURLY
                      { ArrayLit ($2, Unit, $1) }
-
-    | CONSTRUCTOR    { SumLit   (fst $1, None, None, snd $1) }
-    | CONSTRUCTOR Exp
-                     { SumLit   (fst $1, None, Some $2, snd $1) }
-    | CONSTRUCTOR LDBLBRACKET AbsTypes RDBLBRACKET
-                     { SumLit   (fst $1, Some $3, None, snd $1) }
-    | CONSTRUCTOR LDBLBRACKET AbsTypes RDBLBRACKET Exp
-                     { SumLit   (fst $1, Some $3, Some $5, snd $1) }
+    | ConstructorExp { $1 }
     | LPAR RPAR      { TupleLit ([], Unit, $1) }
     | LPAR Exp RPAR  { $2 }
     | LPAR Exp COMMA Exps RPAR
@@ -282,8 +287,10 @@ ConstantVal : NUM            { (IntVal (fst $1), snd $1, Base Int) }
 
 Pat  : ID                { Variable (fst $1) }
      | UNDERSCORE        { Wildcard }
-     | LPAR Pats RPAR    { TuplePat $2 } 
      | LPAR RPAR         { TuplePat [] } 
+     | LPAR Pat RPAR     { $2 } 
+     | LPAR Pat COMMA Pats RPAR
+                         { TuplePat ($2::$4) } 
 ;
 Pats : Pat COMMA Pats { $1::$3 }
      | Pat            { [$1] }
