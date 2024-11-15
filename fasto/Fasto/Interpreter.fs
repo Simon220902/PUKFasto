@@ -257,8 +257,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable, tvtab : TypeV
             SymTab.fromList (List.zip tp_pars (List.map (fun abstp -> absTypeToType tvtab abstp pos)  abs_tp_lst))
           | ([], []) -> SymTab.empty()
         // - Its expression has the correct type. (This is done through typeMatch)
-        let cons_tp =
-          absTypeToType tvtab' cons_abstp pos
+        let cons_tp = absTypeToType tvtab' cons_abstp pos
         let val_opt = Option.map (fun exp -> evalExp (exp, vtab, ftab, tvtab)) exp_opt
         let sum_val = SumVal (cons, val_opt, cons_tp)
         if typeMatch ttab (cons_tp, sum_val) then sum_val
