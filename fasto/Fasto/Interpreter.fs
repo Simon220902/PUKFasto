@@ -32,7 +32,7 @@ type FunTable = SymTab.SymTab<UntypedFunDec>
 type VarTable = SymTab.SymTab<Value>
 type TypeVarTable = SymTab.SymTab<Type> // A type var needs to bind to some CONCRETE Type. (Basically the transitive closure)
 type TypeTable = SymTab.SymTab<(TypeParam list)*AbsType> // (TypeParameter list * AbsType)
-type ConsTable = SymTab.SymTab<(TypeParam list)*AbsType> // Though this we specifically want to be a Sum type.
+type ConsTable = SymTab.SymTab<string> // Though this we specifically want to be a Sum type.
 let mutable ttab : TypeTable = SymTab.empty() // Both the TypeTable and ConsTable will not change but are set here at the start.
 let mutable ctab : ConsTable = SymTab.empty()
 (* Build a function table, which associates a function names with function
@@ -62,7 +62,7 @@ let buildCtab (tdecs : TypeDec<AbsType> list) : ConsTable =
   let cons_tpid_ls = List.map (fun (tpid, (tp_pars, abstp)) ->
                                 match abstp with
                                 | Sum (cons_tps_opt_lst) ->
-                                  List.map (fun (cons, _) -> (cons, (tp_pars, abstp))) cons_tps_opt_lst
+                                  List.map (fun (cons, _) -> (cons, tpid)) cons_tps_opt_lst
                                 | _ -> []
                               ) tdecs
                       |> List.concat
@@ -120,7 +120,7 @@ let rec typeMatch (ttab : TypeTable) (tpval : Type * Value) : bool =
       //     absTypeToType (SymTab.empty()) abstp (0,0) // Therefore this should also never fail!
       //   | None -> raise (MyError((sprintf "Type %s not defined" id), (0,0)))
       // typeMatch ttab (tp, v)
-    | (Sum (cons_tps_opt_lst), SumVal (cons, val_opt, tp)) ->
+    | (Sum (cons_tps_opt_lst), SumVal (cons, val_opt, _)) ->
       let cons_tp_opt_opt = List.tryFind (fun (cons', _) -> cons' = cons) cons_tps_opt_lst
       match cons_tp_opt_opt with
       | Some (cons', tp_opt) ->
@@ -128,11 +128,7 @@ let rec typeMatch (ttab : TypeTable) (tpval : Type * Value) : bool =
         | (None, None) -> true
         | (Some tp, Some v) ->
           typeMatch ttab (tp, v)
-          // IDK exactly where we would want to give the error messages but for now I assume it is not here.
-          // if typeMatch ttab (tp, val) then true
-          // else failwith "Inconsistent value with expected type for constructor!" // These should probably be proper error-messages.
-        | _ -> false //failwith "Inconsistent cons case!"
-        // (Sum (None, cons_tps_opt_lst)) = tp // Is this even necessary? Should be implied by the above right?
+        | _ -> false
       | None -> false
     | (_, _) -> false
 
@@ -244,23 +240,19 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable, tvtab : TypeV
   | StringLit(s, pos) -> // POSSIBLE SIMPLY REMOVE THIS <3
         let cvs = List.map (fun c -> CharVal c) (Seq.toList s)
         ArrayVal (cvs, Base Char)
-  // | SumLit (cons, abs_tp_lst_opt, exp_opt, pos) ->
-  //       let cons_abstp =
-  //         match SymTab.lookup cons ctab with
-  //         | Some tp -> tp
-  //         | None -> raise (MyError(sprintf "Constructor %s is not defined" cons, pos))
-  //       let (tp_pars_opt, cons_tps_opt_lst) =
-  //         match cons_abstp with
-  //         | Sum (tp_pars_opt, cons_tps_opt_lst) -> (tp_pars_opt, cons_tps_opt_lst)
-  //         | _ -> failwith "ConsTable contained a non-sum type."
-        
-        
+  //type empty = Empty of empty
+  //fun empty f() =
+  //    Empty
+  //    Empty 10
   | SumLit (cons, abs_tp_lst_opt, exp_opt, pos) ->
         // What do we need to check:
         // - That the constructor exists.
         let (cons_tp_pars, cons_abstp) =
           match SymTab.lookup cons ctab with
-          | Some (tp_pars, tp) -> (tp_pars, tp)
+          | Some tp_id ->
+            match SymTab.lookup tp_id ttab with
+            | Some (tp_pars, abstp) -> (tp_pars, abstp)
+            | None -> failwith (sprintf "TypeId %s for constructor %s is not in Type Table" tp_id cons)
           | None -> raise (MyError(sprintf "Constructor %s is not defined" cons, pos))
         let cons_tps_opt_lst =
           match cons_abstp with

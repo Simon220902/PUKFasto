@@ -84,7 +84,6 @@ type GType<'V> =
   | TypeVar of 'V
   | TypeId of string * GType<'V> list // Type Arguments (For sum-type)
   | Sum of (((string * (GType<'V> option)) list)) // The type parameterized GType option is an experiment.
-   //       REMOVE STRING LIST OPTION.
 
 type AbsType = GType<string>
 type empty = Empty of empty
@@ -248,11 +247,6 @@ and FunArg<'T> =
 (vi) Position. *)
 type FunDec<'T> =
   FunDec of string * string list * 'T * Param<'T> list * Exp<'T> * Position
-
-// type TypeDec =
-//     Alias of AbsType * Position
-//   | SumType of (string list) option * (((string * (AbsType option)) list)) * Position
-
 
 (* Functions for extracting function properties *)
 let getFunName (FunDec(fid, _, _, _, _, _)) = fid

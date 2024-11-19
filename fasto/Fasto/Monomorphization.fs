@@ -28,6 +28,8 @@ let rec unexpandedType (old_tp : Type) (new_tp : Type) =
   | (_, TypeId _) -> failwith "TypeIDs not yet implemented for Monomorphization."
   | (TypeVar _, _)
   | (_, TypeVar _) -> failwith "TypeVars not possible for Type."
+  | (_, Sum _)
+  | (Sum _, _) -> failwith "Sumtypes not implemented in Monommorphization."
   | (_, Base _) -> true
   | (Base _, _) -> false
   | (Array old_tp', Array new_tp') -> unexpandedType old_tp' new_tp'
@@ -56,7 +58,8 @@ let typedFname (name : string) (tps : Type list) : string =
     | Array tp  -> "A" + typedFnameHelper tp
     | Tuple tps -> (sprintf "T%i" tps.Length) + List.fold (fun s tp -> s + typedFnameHelper tp) "" tps
     | TypeVar e -> impossible e
-    | TypeId _ -> failwith "TypeDec not implemented in Interpreter."
+    | TypeId _ -> failwith "TypeDec not implemented in Monommorphization."
+    | Sum _ -> failwith "Sumtypes not implemented in Monommorphization."
   name + "_" + List.fold (fun s tp -> s + typedFnameHelper tp) "" tps
 
 let rec absTypeToType tvtab abstp : Type = // We know they will be bound since we checked it in the type checker.
@@ -67,7 +70,8 @@ let rec absTypeToType tvtab abstp : Type = // We know they will be bound since w
   | TypeVar s -> match SymTab.lookup s tvtab with
                  | Some tp -> tp
                  | None -> failwith (sprintf "TYPEVAR '%s NOT PRESENT IN tvtab." s)
-  | TypeId _ -> failwith "TypeDec not implemented in Interpreter."
+  | TypeId _ -> failwith "TypeDec not implemented in Monommorphization."
+  | Sum _ -> failwith "Sumtypes not implemented in Monommorphization."
 
 let rec absTypeParamToTypeParam tvtab (Param (pat, abstp)) = Param (pat, absTypeToType tvtab abstp)
 

@@ -491,6 +491,7 @@ let checkFun  (ftab   : FunTable)
       | Tuple abstps -> List.fold (fun s abstp -> Set.union s (collectTypeVars abstp)) Set.empty abstps
       | TypeVar s -> Set.singleton s
       | TypeId _ -> failwith "TypeDec not implmented in typechecker."
+      | Sum _ -> failwith "Sum types not implmented in typechecker."
 
     let fun_types_tp_vars_set = collectTypeVars (Tuple ((untypeToAbsType rettype funpos)::(List.map (fun (Param (_, abstp)) -> untypeToAbsType abstp funpos) parms)))
     

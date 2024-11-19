@@ -1,7 +1,8 @@
 type sum<<'a, 'b>> = Sum of ('a, 'b)
 
-type alias<<'a>> = sum<<'a, int>>
+type alias<<'c>> = sum<<'c, int>>
 
 fun alias<<char>> main () =
     let a = Sum<<char, int>> ('a', 10) in
     write(a)
+
