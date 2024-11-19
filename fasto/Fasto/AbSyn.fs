@@ -82,14 +82,17 @@ type GType<'V> =
   | Tuple of (GType<'V> list)
   | Array of GType<'V>
   | TypeVar of 'V
-  | TypeId of string * (GType<'V> list) option // Type Arguments (For sum-type)
-  | Sum of (string list) option * (((string * (GType<'V> option)) list)) // The type parameterized GType option is an experiment.
-
+  | TypeId of string * GType<'V> list // Type Arguments (For sum-type)
+  | Sum of (((string * (GType<'V> option)) list)) // The type parameterized GType option is an experiment.
+   //       REMOVE STRING LIST OPTION.
 
 type AbsType = GType<string>
 type empty = Empty of empty
 type Type = GType<empty>
 type Untype = Unit | Type of AbsType
+
+type TypeParam = string
+type TypeDec<'T>  = string*((TypeParam list)*'T)
 
 let untypeToAbsType (untp : Untype) pos : AbsType =
   match untp with
@@ -143,8 +146,8 @@ let rec ppGType (ppV : 'V -> string) (t : GType<'V>) =
   | Array tp -> "[" + (ppGType ppV tp) + "]"
   | Tuple tps -> "(" + String.concat ", " (List.map (ppGType ppV) tps) + ")"
   | TypeVar v -> ppV v
-  | TypeId (id, None) -> id
-  | TypeId (id, Some tps) -> id + "<<" + (String.concat ", " (List.map (ppGType ppV) tps)) + ">>"
+  | TypeId (id, []) -> id
+  | TypeId (id, tps) -> id + "<<" + (String.concat ", " (List.map (ppGType ppV) tps)) + ">>"
   | Sum _ -> failwith "There is no rules in the parser for actually creating it as a type but only as a type declaration." // There is currently no way to parse a nominal Sum type?
 
 let ppType = ppGType impossible
@@ -259,7 +262,7 @@ let getFunArgs (FunDec(_, _, _, arg, _, _)) = arg
 let getFunBody (FunDec(_, _, _, _, bdy, _)) = bdy
 let getFunPos  (FunDec(_, _, _, _, _, pos)) = pos
 
-type Prog<'T> = ((string*'T) list) * (FunDec<'T> list)
+type Prog<'T> = (TypeDec<'T> list) * (FunDec<'T> list)
 
 (****************************************************)
 (********** Pretty-Printing Functionality ***********)

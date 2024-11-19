@@ -45,6 +45,7 @@ let rec newRegTree (name : string) (tp : Type) : RegTree =
       TupleReg (List.map (newRegTree name) tps)
     | TypeVar e -> impossible e
     | TypeId _ -> failwith "TypeDec not implemented in CodeGen."
+    | Sum _ -> failwith "Sumtypes not implemented in CodeGen."
 
 let rec copyRegTree (new_name : string) (reg_tree : RegTree) : RegTree =
   match reg_tree with
@@ -580,6 +581,7 @@ let rec compileExp  (e          : MonomorphizedExp)
           @ [ LA (Ra0, "m.rcurly")
             ; JAL ("p.message", [Ra0]) ]
         | TypeId _ -> failwith "TypeDec not implemented in CodeGen."
+        | Sum _ -> failwith "Sumtypes not implemented in CodeGen."
 
     let genWriteCode rt tp =
        match tp with
@@ -678,6 +680,7 @@ let rec compileExp  (e          : MonomorphizedExp)
           @ loop_footer_code
         | TypeVar e -> impossible e
         | TypeId _ -> failwith "TypeDec not implmented in CodeGen."
+        | Sum _ -> failwith "Sumtypes not implemented in CodeGen."
 
 
       let place = unpackRegTreeSingle reg_tree

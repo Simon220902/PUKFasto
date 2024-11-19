@@ -82,6 +82,7 @@ let rec typeToAbsType (tp : Type) : AbsType =
   | Array tp -> Array (typeToAbsType tp)
   | TypeVar e -> TypeVar (impossible e)
   | TypeId _ -> failwith "TypeDec not implmented in typechecker."
+  | Sum _ -> failwith "Sum type not implemented in typechecker."
 
 let makeTypeVarTable fname pos var_tps_opt tp_vars : TypeVarTable =
   match var_tps_opt with
@@ -103,7 +104,8 @@ let rec substituteTypeVars tvtab abstp =
     match SymTab.lookup s tvtab with
     | Some abstp -> abstp
     | None -> failwith "Type variable not bound to type. Should have been caught by above if-statement."
-  | TypeId _ -> failwith "TypeDec not implmented in typechecker."
+  | TypeId _ -> failwith "TypeId not implmented in typechecker."
+  | Sum _ -> failwith "Sum type not implmented in typechecker."
 
 (* Type-check the two operands to a binary operator - they must both be
    of type 't'. Returns the decorated operands on success. *)
