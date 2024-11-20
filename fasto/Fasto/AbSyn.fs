@@ -190,7 +190,7 @@ type Exp<'T> =
   | Equal of Exp<'T> * Exp<'T> * 'T * Position
   | Less  of Exp<'T> * Exp<'T> * Position
   | If    of Exp<'T> * Exp<'T> * Exp<'T> * Position
-  | Apply of string * (AbsType list) option * (Exp<'T> * 'T) list * Position
+  | Apply of FunName * (AbsType list) option * (Exp<'T> * 'T) list * Position
   | Let of Pat * Exp<'T> * 'T * Exp<'T> * Position // First 'T is the type of the expression being bound.
   | Index of Exp<'T> * Exp<'T> * 'T * Position // First Exp<'T> is the expression for the array and the second is the expression for the index.
   | TupleEntry of Exp<'T> * 'T * int * Position // 'T is the type of the tuple 
@@ -242,7 +242,7 @@ type Exp<'T> =
   | Scan   of FunArg<'T> * Exp<'T> * Exp<'T> * 'T * Position
 
 and FunArg<'T> =
-    FunName of string * (AbsType list) option
+    FunName of FunName * (AbsType list) option
   | Lambda of 'T * Param<'T> list * Exp<'T> * Position
 
 (* A function declaration is a tuple of:
@@ -253,7 +253,7 @@ and FunArg<'T> =
 (v) function's body,
 (vi) Position. *)
 type FunDec<'T> =
-  FunDec of string * string list * 'T * Param<'T> list * Exp<'T> * Position
+  FunDec of FunName * TypeVar list * 'T * Param<'T> list * Exp<'T> * Position
 
 (* Functions for extracting function properties *)
 let getFunName (FunDec(fid, _, _, _, _, _)) = fid
