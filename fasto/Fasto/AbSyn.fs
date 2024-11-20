@@ -77,21 +77,28 @@ type BaseType =
   | Char
   | Bool
 
+type TypeName = string
+type ConsName = string
+type VarName = string
+type FunName = string
+type TypeVar = string
+type TypeParam = string
+
 type GType<'V> =
     Base of BaseType
   | Tuple of (GType<'V> list)
   | Array of GType<'V>
   | TypeVar of 'V
-  | TypeId of string * GType<'V> list // Type Arguments (For sum-type)
-  | Sum of (((string * (GType<'V> option)) list)) // The type parameterized GType option is an experiment.
+  | TypeId of TypeName * GType<'V> list // Type Arguments (For sum-type)
+  | Sum of (((TypeName * (GType<'V> option)) list)) // The type parameterized GType option is an experiment.
 
-type AbsType = GType<string>
+type AbsType = GType<TypeVar>
 type empty = Empty of empty
 type Type = GType<empty>
 type Untype = Unit | Type of AbsType
 
-type TypeParam = string
-type TypeDec<'T>  = string*((TypeParam list)*'T)
+
+type TypeDec<'T>  = TypeName*((TypeParam list)*'T)
 
 let untypeToAbsType (untp : Untype) pos : AbsType =
   match untp with
@@ -106,17 +113,17 @@ type Value =
   | CharVal  of char
   | ArrayVal of Value list * Type     (* Type corresponds to the element-type of the array *)
   | TupleVal of Value list
-  | SumVal   of string * (Value option) * Type (* Type coresponds to the actual Type of the value. *)
+  | SumVal   of ConsName * (Value option) * Type (* Type coresponds to the actual Type of the value. *)
                                                (* Eg. An option<<int>> value of None would be SumVal ("None", None, TypeId ("option", Some [Base Int])) *)
 
 type Pat =
     Wildcard
   // | ConstantPat of Value // Wait until we introduce proper errors in pattern matching
-  | Variable of string
+  | Variable of VarName
   | TuplePat of Pat list
   // | SUMTYPE SOMETHING
 
-let extractNamesFromPattern (pat : Pat) : string list =
+let extractNamesFromPattern (pat : Pat) : VarName list =
   let rec extractNamesFromPatternHelper lst pat =
     match pat with
       Wildcard -> lst
@@ -176,8 +183,8 @@ type Exp<'T> =
   | StringLit of string * Position
   | ArrayLit  of Exp<'T> list * 'T * Position
   | TupleLit  of Exp<'T> list * 'T * Position
-  | SumLit    of string * (AbsType list) option * Exp<'T> option * Position // Constructor<<type-arguments>> (Value option)
-  | Var   of string * Position
+  | SumLit    of ConsName * (AbsType list) option * Exp<'T> option * Position // Constructor<<type-arguments>> (Value option)
+  | Var   of VarName * Position
   | Plus  of Exp<'T> * Exp<'T> * Position
   | Minus of Exp<'T> * Exp<'T> * Position
   | Equal of Exp<'T> * Exp<'T> * 'T * Position
