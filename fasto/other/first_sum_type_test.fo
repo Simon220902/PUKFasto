@@ -1,6 +1,6 @@
 type option<<'a>> = Some of 'a | None
 
-fun option<<int>> pack(int i) = Some<<int>> i
+fun option<<int>> pack(int i) = Some<<int>>(i)
 
 fun bool main() =
     let a = pack(10) in

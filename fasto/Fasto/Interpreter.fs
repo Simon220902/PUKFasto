@@ -31,8 +31,8 @@ exception MyError of string * Position
 type FunTable = SymTab.SymTab<UntypedFunDec>
 type VarTable = SymTab.SymTab<Value>
 type TypeVarTable = SymTab.SymTab<Type> // A type var needs to bind to some CONCRETE Type. (Basically the transitive closure)
-type TypeTable = SymTab.SymTab<TypeDec>
-type ConsTable = SymTab.SymTab<string * (AbsType list) option> //Since TypeId of string * (GType<'V> list) option and we only want to be able to reconstruct the TypeID
+type TypeTable = SymTab.SymTab<(TypeParam list)*AbsType> // (TypeParameter list * AbsType)
+type ConsTable = SymTab.SymTab<string> // Though this we specifically want to be a Sum type.
 let mutable ttab : TypeTable = SymTab.empty() // Both the TypeTable and ConsTable will not change but are set here at the start.
 let mutable ctab : ConsTable = SymTab.empty()
 (* Build a function table, which associates a function names with function
@@ -55,16 +55,15 @@ let rec buildFtab (fdecs : UntypedFunDec list) : FunTable =
         (* Report the first occurrence of the name. *)
         raise (MyError ("Already defined function: "+fid, getFunPos ofdecl))
 
-let buildTtab (tdecs : (string*TypeDec) list) : TypeTable =
+let buildTtab (tdecs : TypeDec<AbsType> list) : TypeTable =
   SymTab.fromList tdecs
 
-let buildCtab (tdecs : (string*TypeDec) list) : ConsTable =
-  let cons_tpid_ls = List.map (fun (tpid, tpdec) ->
-                                match tpdec with
-                                | Alias _ -> []
-                                | SumType (tp_args_opt, cons_tps_opt_lst, _) ->
-                                  let tp_args_opt' = (Option.map (List.map TypeVar) tp_args_opt)
-                                  List.map (fun (cons, _) -> (cons,(tpid, tp_args_opt'))) cons_tps_opt_lst
+let buildCtab (tdecs : TypeDec<AbsType> list) : ConsTable =
+  let cons_tpid_ls = List.map (fun (tpid, (tp_pars, abstp)) ->
+                                match abstp with
+                                | Sum (cons_tps_opt_lst) ->
+                                  List.map (fun (cons, _) -> (cons, tpid)) cons_tps_opt_lst
+                                | _ -> []
                               ) tdecs
                       |> List.concat
   List.iter (fun (cons, num) ->
@@ -73,7 +72,6 @@ let buildCtab (tdecs : (string*TypeDec) list) : ConsTable =
             ) (List.countBy fst cons_tpid_ls)
   |> ignore
   SymTab.fromList cons_tpid_ls
-  
 
 let rec absTypeToType tvtab abstp pos : Type =
   match abstp with
@@ -83,27 +81,26 @@ let rec absTypeToType tvtab abstp pos : Type =
   | TypeVar s -> 
     match SymTab.lookup s tvtab with
     | Some tp -> tp
-    | _ -> raise (MyError("Unbound type variabe is being used.", pos))
-  | TypeId (id, None) -> TypeId (id, None)
-  | TypeId (id, Some abstp_args) -> TypeId (id, Some (List.map (fun abstp -> absTypeToType tvtab abstp pos) abstp_args))
+    | _ -> raise (MyError(sprintf "Unbound type variabe: %s is being used" s, pos))
+  | Sum (cons_tps_opt_lst) ->
+    let cons_tps_opt_lst' =  List.map (fun (cons, abstp_opt) -> (cons, Option.map (fun abstp -> absTypeToType tvtab abstp (0,0)) abstp_opt)) cons_tps_opt_lst
+    Sum (cons_tps_opt_lst')
+  | TypeId (id, abstp_args) ->
+    match SymTab.lookup id ttab with
+    | Some (tp_pars, abstp) ->
+      let tp_args = List.map (fun abstp -> absTypeToType tvtab abstp pos) abstp_args
+      let tvtab' =
+          // - Its type arguments fit with what the constructor expects.
+          match (tp_pars, tp_args) with
+          | ([], []) -> SymTab.empty()
+          | _ ->
+            if tp_pars.Length <> tp_args.Length then raise (MyError(sprintf "Type %s expects %i Type Parameters but was given %i" (id) tp_pars.Length tp_args.Length, pos))
+            SymTab.fromList (List.zip tp_pars tp_args)
+      absTypeToType tvtab' abstp pos
+    | None -> raise (MyError(sprintf "Type %s is not defined" id, pos))
 
 (* Check whether a value matches a type. *)
 let rec typeMatch (ttab : TypeTable) (tpval : Type * Value) : bool =
-    let rec eliminateTypeAlias (tp : Type) : Type =
-      match tp with
-      | TypeId (id, tp_pars_opt) -> 
-        match (SymTab.lookup id ttab) with
-        | None -> raise (MyError((sprintf "Type %s is used but never declared." id), (0,0)))
-        | Some (Alias (tp', pos)) ->
-          match tp_pars_opt with
-          | None -> eliminateTypeAlias (absTypeToType (SymTab.empty()) tp' pos)
-          | Some _ -> failwith "The parser should not allow Aliases to have type parameters."
-        | Some (SumType _) -> TypeId (id, tp_pars_opt)
-      | Base tp' -> Base tp'
-      | Tuple tps -> Tuple (List.map eliminateTypeAlias tps)
-      | Array tp' -> Array (eliminateTypeAlias tp')
-      | TypeVar e -> impossible e
-
     match tpval with
     | ( Base Int,  IntVal _ ) -> true
     | ( Base Bool, BoolVal _) -> true
@@ -112,13 +109,27 @@ let rec typeMatch (ttab : TypeTable) (tpval : Type * Value) : bool =
       (t = tp) && (List.map (fun value -> typeMatch ttab (t, value)) vals |> List.fold (&&) true)
     | (Tuple t, TupleVal vs) when t.Length = vs.Length ->
       List.fold2 (fun b t v -> b && (typeMatch ttab (t, v))) true t vs
-    | (TypeId (id, tp_args_opt), v) ->
-      match SymTab.lookup id ttab with
-      | Some (Alias _) ->
-        typeMatch ttab ((eliminateTypeAlias (TypeId (id, tp_args_opt))), v)
-      | Some (SumType (tp_pars_opt, cons_tps_opt_lst, pos)) -> // Maybe check the type fits?
-        TypeId (id, tp_args_opt) = valueType v
-      | None -> failwith "TypeId was neither Alias of SumType in TypeTable"
+    | (TypeId (id, abstp_args), v) -> failwith "Type should never be TypeId" // Possible parametrize TypeId's id with the same as TypeVar so it is empty when it is Type.
+      // let tp =
+      //   match SymTab.lookup id ttab with
+      //   | Some (Sum (Some tp_pars, cons_tps_opt_lst)) ->
+      //     let tp_args = match tp_args_opt with Some tp_args -> tp_args | None -> failwith "Expected TypeId to have Type Arguments when Sum type has type parameters."
+      //     let tvtab = SymTab.fromList (List.zip tp_pars tp_args) // ALSO GIVE GOOD ERROR MESSAGE IF WRONG LENGTH?
+      //     absTypeToType tvtab (Sum (Some tp_pars, cons_tps_opt_lst)) (0,0)
+      //   | Some abstp ->
+      //     absTypeToType (SymTab.empty()) abstp (0,0) // Therefore this should also never fail!
+      //   | None -> raise (MyError((sprintf "Type %s not defined" id), (0,0)))
+      // typeMatch ttab (tp, v)
+    | (Sum (cons_tps_opt_lst), SumVal (cons, val_opt, _)) ->
+      let cons_tp_opt_opt = List.tryFind (fun (cons', _) -> cons' = cons) cons_tps_opt_lst
+      match cons_tp_opt_opt with
+      | Some (cons', tp_opt) ->
+        match (tp_opt, val_opt) with
+        | (None, None) -> true
+        | (Some tp, Some v) ->
+          typeMatch ttab (tp, v)
+        | _ -> false
+      | None -> false
     | (_, _) -> false
 
 let reportBadType (str : string)
@@ -229,39 +240,38 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, ftab : FunTable, tvtab : TypeV
   | StringLit(s, pos) -> // POSSIBLE SIMPLY REMOVE THIS <3
         let cvs = List.map (fun c -> CharVal c) (Seq.toList s)
         ArrayVal (cvs, Base Char)
+  //type empty = Empty of empty
+  //fun empty f() =
+  //    Empty
+  //    Empty 10
   | SumLit (cons, abs_tp_lst_opt, exp_opt, pos) ->
-        // Find type of constructor.
-        let (tpid, abs_tp_lst_opt') = 
+        // What do we need to check:
+        // - That the constructor exists.
+        let (cons_tp_pars, cons_abstp) =
           match SymTab.lookup cons ctab with
-          | Some tp -> tp
+          | Some tp_id ->
+            match SymTab.lookup tp_id ttab with
+            | Some (tp_pars, abstp) -> (tp_pars, abstp)
+            | None -> failwith (sprintf "TypeId %s for constructor %s is not in Type Table" tp_id cons)
           | None -> raise (MyError(sprintf "Constructor %s is not defined" cons, pos))
-        let (tp_pars_opt, cons_tps_opt_lst, decpos) =
-          match SymTab.lookup tpid ttab with
-          | Some (SumType (tp_pars_opt, cons_tps_opt_lst, decpos)) -> (tp_pars_opt, cons_tps_opt_lst, decpos)
-          | _ -> failwith (sprintf "Constructor %s with TypeId %s was in ConsTable but not in TypeTable" cons tpid)
-        let (_, tp_opt) = List.find (fun (cons', _) -> cons = cons') cons_tps_opt_lst
-        let val_opt = Option.map (fun exp -> evalExp (exp, vtab, ftab, tvtab)) exp_opt
-        // Checklist:
-        // - Constructor argument fits/corresponds with value.
-        let (tvtab', tp') = 
-          match (Option.defaultValue [] tp_pars_opt, Option.defaultValue [] abs_tp_lst_opt) with
-          | ([], []) -> (tvtab, TypeId (tpid, None))
-          | (tp_pars, abs_tp_lst) ->
-            if tp_pars.Length <> abs_tp_lst.Length then
-              raise (MyError(sprintf "Constructor %s expects %i Type Parameters but was given %i" cons tp_pars.Length abs_tp_lst.Length, pos))
-            let tp_lst = List.map (fun abstp -> absTypeToType tvtab abstp pos) abs_tp_lst
-            let tp' = TypeId (tpid, Some tp_lst)
-            let tvtab' = SymTab.combine tvtab (SymTab.fromList (List.zip tp_pars tp_lst))
-            (tvtab', tp')
+        let cons_tps_opt_lst =
+          match cons_abstp with
+          | Sum (cons_tps_opt_lst) -> cons_tps_opt_lst
+          | _ -> failwith "ConsTable contained a non-sum type type."
 
-        match (tp_opt, val_opt) with
-        | (None, None) -> SumVal (cons, val_opt, tp')
-        | (Some tp_exp, Some v) ->
-          let tp_exp' = absTypeToType tvtab' tp_exp pos
-          if typeMatch ttab (tp_exp', v) then SumVal (cons, val_opt, tp')
-          else reportWrongType (sprintf "Constructor %s" cons) tp_exp' v pos
-        | (Some _, None) -> raise (MyError(sprintf "Constructor %s expects a value but was not given one" cons, pos)) 
-        | (None, Some _) -> raise (MyError(sprintf "Constructor %s does not expect a value but was given one" cons, pos)) 
+        let tvtab' =
+          // - Its type arguments fit with what the constructor expects.
+          match (cons_tp_pars, Option.defaultValue [] abs_tp_lst_opt) with
+          | ([], []) -> SymTab.empty()
+          | (tp_pars, abs_tp_lst) ->
+            if tp_pars.Length <> abs_tp_lst.Length then raise (MyError(sprintf "Constructor %s expects %i Type Parameters but was given %i" cons tp_pars.Length abs_tp_lst.Length, pos))
+            SymTab.fromList (List.zip tp_pars (List.map (fun abstp -> absTypeToType tvtab abstp pos)  abs_tp_lst))
+        // - Its expression has the correct type. (This is done through typeMatch)
+        let cons_tp = absTypeToType tvtab' cons_abstp pos
+        let val_opt = Option.map (fun exp -> evalExp (exp, vtab, ftab, tvtab)) exp_opt
+        let sum_val = SumVal (cons, val_opt, cons_tp)
+        if typeMatch ttab (cons_tp, sum_val) then sum_val
+        else reportWrongType "Sum Type literal" cons_tp sum_val pos
   | Var(id, pos) ->
         let res = SymTab.lookup id vtab
         match res with
@@ -620,7 +630,12 @@ and callFunWithVtable (fundec   : UntypedFunDec
     2. interprets the body of "main", and
     3. returns its result. *)
 and evalProg (prog : UntypedProg) : Value =
-    let (tdecs, fdecs) = prog
+    let (untype_tdecs, fdecs) = prog
+    let tdecs = List.map (fun (tpid, (tp_pars, untype_tp)) ->
+                            match untype_tp with
+                            | Type abstp -> (tpid, (tp_pars, abstp))
+                            | Unit -> failwith "Type declaration type was Unit."
+                         ) untype_tdecs
     ttab <- buildTtab tdecs // A bit of mutability to make our lives easier and the code prettier.
     ctab <- buildCtab tdecs
     let ftab  = buildFtab fdecs

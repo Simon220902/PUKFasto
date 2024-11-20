@@ -1,0 +1,7 @@
+type empty = Empty of empty
+
+fun empty impossible(empty e) = e
+
+
+fun int main () =
+    let _ = impossible(10) in 0

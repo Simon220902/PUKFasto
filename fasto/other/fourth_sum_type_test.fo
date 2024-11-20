@@ -1,0 +1,19 @@
+type option<<'a>> = Some of 'a | None
+
+fun option<<'b>> some<<'b>>('b b) = Some<<'b>>(b)
+fun option<<'b>> none<<'b>>() = None<<'b>>
+
+fun bool main() =
+    let sint = write(some<<int>>(10)) in
+    let _ = write("\n") in
+    let nint = write(none<<int>>()) in
+    let _ = write("\n") in
+    let sbool = write(some<<bool>>(true)) in
+    let _ = write("\n") in
+    let nbool = write(none<<bool>>()) in
+    let _ = write("\n") in
+    let ssint = write(some<<option<<int>>>>(some<<int>>(10))) in
+    let _ = write("\n") in
+    let snint = write(some<<option<<int>>>>(none<<int>>())) in
+    let _ = write("\n") in
+    (sint == Some<<int>>(10)) && (nint == None<<int>>) && (sbool == Some<<bool>>(true)) && (nbool == None<<bool>>)

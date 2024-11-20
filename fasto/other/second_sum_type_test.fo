@@ -2,8 +2,8 @@ type either<<'a,'b>> = Left of 'a
                       | Right of 'b
 type intBoolEither = either<<int, bool>>
 
-fun intBoolEither left(int i) = Left<<int, bool>> i
-fun intBoolEither right(bool b) = Right<<int, bool>> b
+fun intBoolEither left(int i) = Left<<int, bool>>(i)
+fun intBoolEither right(bool b) = Right<<int, bool>>(b)
 
 fun bool equalIntBoolEither(intBoolEither a, intBoolEither b) =
     a == b
