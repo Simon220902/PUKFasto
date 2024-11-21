@@ -88,13 +88,6 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
       let tuple_type = Tuple types
       (TupleVal vals, pos, tuple_type)
 
-let prependTupleToLists (tup : ('a option * 'b option)) ((lst1, lst2) : ('a list * 'b list)) =
-  match tup with
-  | (Some elm1, None)       -> ((elm1 :: lst1), lst2)
-  | (None , Some elm2)      -> (lst1, (elm2 :: lst2))
-  | (None , None)           -> (lst1, lst2)
-  | (Some elm1 , Some elm2) -> ((elm1 :: lst1), (elm2 :: lst2)) 
-
 %}
 
 //information-carrying tokens
@@ -143,36 +136,15 @@ let prependTupleToLists (tup : ('a option * 'b option)) ((lst1, lst2) : ('a list
 %type <AbSyn.Value * Position * AbSyn.Type> ConstantVal
 %%
 
-//Prog :    FunDecs EOF   { $1 }
-//;
-
-//FunDecs : FUN Fun FunDecs { $2 :: $3 }
-//        | FUN Fun         { $2 :: [] }
-//;
-
 Prog :    TypeOrFunDecs EOF   { $1 }
 ;
 
 TypeOrFunDecs : FUN Fun TypeOrFunDecs
-                    { prependTupleToLists (None, Some $2) $3}
+                    { (fst $3, $2 :: (snd $3)) }
                 | TYPE TypeDec TypeOrFunDecs
-                    { prependTupleToLists (Some $2, None) $3}
+                  { ($2 :: (fst $3),  snd $3) }
                 |     {([], [])}
 ;
-
-//TypeOrFunDecs : FUN Fun TypeOrFunDecs
-//                  { let (tdecs, fdecs) = $3
-//                    (tdecs, $2::fdecs)
-//                  }
-//              | TYPE TypeDec TypeOrFunDecs
-//                    { let (tdecs, fdecs) = $3
-//                      ($2::tdecs, fdecs)
-//                    }
-//              | FUN Fun
-//                    {([], [$2])}
-//              | TYPE TypeDec
-//                    {([$2], [])}
-//;
 
 Fun : AbsType ID LDBLBRACKET TypeVars RDBLBRACKET LPAR Paramz RPAR EQ Exp
            { FunDec (fst $2, $4, Type $1, $7, $10, snd $2)}
