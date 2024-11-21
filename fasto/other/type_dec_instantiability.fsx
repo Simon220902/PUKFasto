@@ -1,3 +1,5 @@
+
+
 type BaseType =
     Int
   | Char
@@ -166,7 +168,6 @@ let buildTtab (tdecs : TypeDec<AbsType> list) : TypeTable =
     
     let first_ttab = List.fold instantiable Map.empty tdecs
     List.foldBack (fun tdec ttab -> instantiable ttab tdec) tdecs first_ttab
-    // We do not catch if there are references to any types that are not defined.
 
 
 // type a<<'a>> = 'a 
@@ -175,6 +176,14 @@ let expample_tpdec_lst = [
     ("a",(["a"], TypeVar "a"));
     ("b",(["b"], Sum [("B", Some (TypeId ("a", [TypeVar "b"])))]));
 ]
+printfn "Example1:"
+printfn " - a's instantiability is dependent on 'a"
+printfn " - b is dependent on 'b"
+printfn "type a<<'a>> = 'a"
+printfn "type b<<'b>> = B of a<<'b>>"
+printfn "Becomes the following type table: "
+printfn "%A\n\n" (buildTtab expample_tpdec_lst)
+
 // type a<<'a>> = 'a 
 // type b<<'b>> = B of a<<int>> | C of 'b
 let expample_tpdec_lst2 = [
@@ -182,26 +191,62 @@ let expample_tpdec_lst2 = [
     ("b",(["b"], Sum [("B", Some (TypeId ("a", [Base Int])))
                      ;("C", Some (TypeVar "b"))]));
 ]
+printfn "Example2:"
+printfn " - a's instantiability is dependent on 'a"
+printfn " - b is always intantiable"
+printfn "type a<<'a>> = 'a"
+printfn "type b<<'b>> = B of a<<int>> | C of 'b"
+printfn "Becomes the following type table: "
+printfn "%A\n\n" (buildTtab expample_tpdec_lst2)
+
+
 // type IL = option<<int*IL>>
 let option_tpdec = ("option", (["a"], Sum ([("Some", Some (TypeVar "a")); ("None", None)])))
 let example_IL_tpdec_lst = [
     option_tpdec;
     ("il", ([], TypeId ("option", [Tuple [Base Int ; TypeId ("il", [])]])))
 ]
+printfn "Example IL:"
+printfn " - IL is always intantiable"
+printfn "type IL = option<<int*IL>>"
+printfn "Becomes the following type table: "
+printfn "%A\n\n" (buildTtab example_IL_tpdec_lst)
+
 // type RT = int * [RT]
 let example_RT_tpdec_lst = [
     ("rt", ([], Tuple [Base Int; Array (TypeId ("rt", []))]))
 ]
+printfn "Example RT:"
+printfn " - RT is always intantiable"
+printfn "type RT = int * [RT]"
+printfn "Becomes the following type table: "
+printfn "%A\n\n" (buildTtab example_RT_tpdec_lst)
+
+
 // Pathological examples:
+printfn "!!!!!! PATHOLOGICAL EXAMPLES !!!!!!"
 // type A = A * A
 let pathological_example1 = [
     ("a", ([], Tuple [TypeId ("a", []); TypeId ("a", [])]))
 ]
+printfn "Pathological Example 1:"
+printfn " - A is never intantiable"
+printfn "type A = A * A"
+printfn "Becomes the following type table: "
+printfn "%A\n\n" (buildTtab pathological_example1)
+
+
+
 // type A = B
 // type B = A
 let pathological_example2 = [
     ("a", ([], TypeId ("b", [])));
     ("b", ([], TypeId ("a", [])));
 ]
-
-printfn "TYPE TABLE: %A" (buildTtab expample_tpdec_lst2)
+printfn "Pathological Example 2:"
+printfn " - A is never intantiable"
+printfn " - B is never intantiable"
+printfn "type A = B"
+printfn "type B = A"
+printfn "Becomes the following type table: "
+printfn "%A\n\n" (buildTtab pathological_example2)
