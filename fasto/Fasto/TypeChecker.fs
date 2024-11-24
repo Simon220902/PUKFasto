@@ -210,6 +210,7 @@ and checkExp  (ftab : FunTable)
        function argument and an expected type for the return value. Check
        each actual argument.  Ensure that each actual argument type has the
        expected type. *)
+    | Case _ -> failwith "Case of expressions not yet implemented"
     | Apply (f, var_tps_opt, args_tps, pos) ->
         let (tp_vars, result_type, expected_arg_types, _) =
             match SymTab.lookup f ftab with

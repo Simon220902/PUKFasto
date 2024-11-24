@@ -463,6 +463,8 @@ let rec compileExp  (e          : MonomorphizedExp)
         [ J endLabel; LABEL elseLabel ] @
         code3 @ [LABEL endLabel]
 
+  | Case _ -> failwith "Case of expressions not yet implemented"
+  
   | Apply (f, None, args_tps, pos) ->
       (* Convention: args in regs (minReg..maxCaller), result in Rrv *)
       let (args, tps) = List.unzip args_tps

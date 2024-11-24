@@ -44,6 +44,7 @@ let rec rename (renametab : RenameTab)  (e : MonomorphizedExp) : MonomorphizedEx
     | And    (e1, e2, p) -> And ((rename_simple e1), (rename_simple e2), p)
     | Or     (e1, e2, p) -> Or ((rename_simple e1), (rename_simple e2), p)
     | If (cond, e1, e2, p) -> If ((rename_simple cond), (rename_simple e1), (rename_simple e2), p)
+    | Case _ -> failwith "Case of expressions not yet implemented"
     | Apply (func, None, es_tps, p) ->
       let (es, tps) = List.unzip es_tps
       Apply (func, None, (List.zip (List.map rename_simple es) tps), p)

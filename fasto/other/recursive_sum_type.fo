@@ -1,0 +1,6 @@
+type tree<<'a>> = Leaf of 'a | Branch of (tree<<'a>>, tree<<'a>>)
+
+fun bool main () =
+  let small_tree = Branch<<int>> (Leaf<<int>> 1, Leaf<<int>> 2) in
+  let bigger_tree = Branch<<int>> (Leaf<<int>> 1, Branch<<int>> (Leaf<<int>> 2, Leaf<<int>> 3)) in
+  write(small_tree == bigger_tree)

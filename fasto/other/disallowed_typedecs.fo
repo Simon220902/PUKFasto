@@ -1,0 +1,2 @@
+type option<<'a>> = Some of 'a | None
+type il = option<<(int, il)>>

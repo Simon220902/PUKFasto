@@ -50,6 +50,7 @@ let keyword (s, pos) =
        | "not"          -> Parser.NOT pos
        | "type"         -> Parser.TYPE pos
        | "of"           -> Parser.OF pos
+       | "case"         -> Parser.CASE pos
 
 (* specials: *)
        | "iota"         -> Parser.IOTA pos

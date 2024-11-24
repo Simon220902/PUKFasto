@@ -1,0 +1,72 @@
+
+
+
+
+
+
+type b<<'c, 'd, 'e>>
+
+b<<'a, 'b, int>>
+
+type b<<'c, 'd>> = B of ('c, 'd)    // DEPENDENT [["c", "d"]]
+// "b" -> (["c", "d"], Sum ([("B", Some (Tuple [TypeVar "c", TypeVar "d"]))]))
+type a<<'a, 'b>> = A of b<<'a, 'b>> // DEPENDENT [["a", "b"]]
+// "a" -> (["a", "b"], Sum ([("A", Some (TypeId ("b", [TypeVar "a", TypeVar "b"])))]))
+
+"c" -> "a", "d" -> "b"
+
+
+type c<<'a, 'b, 'c>> = C of b<<('a,'b), 'c>>
+"c" -> ["a", "b"]
+"d" -> "c"
+
+type d<<'a, 'b, 'c>> = D1 of a<<('a,'b), 'c>> | D2 of b<<('d,'e), 'f>>
+
+// instantiable ttab tdec
+// -> instantiability ttab abstp
+// - -> if abstp simple instantiability'
+// - -> if abstp TypeId is also simple. Put this case in instantiability'
+// - - -> Look up in ttab.
+// - - -> Translate the instantiability.
+// - -> if abstp Sum
+// - - -> The "sum" (disjunction) of the instantiability of each constructor.
+// - - - -> To get instantiability of the type of the constructor call instantiability'.
+
+// instantiability'
+// -> simple types have simple cases.
+// -> if abstp is TypeId (id, abstp_args)
+// - -> Lookup id in ttab results in (tp_pars, type (we ignore this), instantiability)
+
+DEPENDENT [["a"]] CONJ
+DEPENDENT [["b"]]
+= DEPENDENT [["a","b"]]
+
+SOME TYPE
+// DEPENDENT [["a", "b"], ["b"]] -> [[Always, DEPENDENT [["b"]]], [DEPENDENT [["b"]]]] -> (CONJUCT EACH SET) [DEPENDENT [["b"]], DEPENDENT [["b"]]] -> (DISJOINT THIS) DEPENDENT [["b"]]
+
+
+
+type a<<'a, 'b>> = ('a, 'b) // DEPENDENT [["a", "b"], ["b"]] -> [[Always, DEPENDENT [["B"]]], [DEPENDENT [["B"]]]] -> (CONJUCT EACH SET) 
+type b<<'c, 'd>> = ('c, a<<int, 'd>>) // DEPENDT [CONJ (DEPENDENT ["c"]) DEPENDENCIES_OF_a)]
+                                      // DEPENDENCIES_OF_a =
+                                      // MAP: "a" -> Always // int
+                                      //      "b" -> DEPENDENT [["d"]]  // Dependencies of Typevar "d"
+// when we hit a type id we want to:
+// Create a map from the type parameters to the instantiabilities of the type arguments they are bound to.
+// Then we go through the instantiability of the type id
+// If type id dependent we go through each set.
+// for each set we translate the "dependent" type parameter to the instantiability of the corresponding argument type (using the previously found map)
+// for each set of instantiabilities we fold with conjunction
+// for the final set of "disjoint" instantiabilities we disjunct them to get a single instantiability
+
+
+
+// instantiability -> - set of set of instantiabilities -> set of instantiabilities via conj -> instantiability via disj
+
+type a<<'a>> = 'a 
+type b<<'b>> = B of a<<'b>>
+instantiability' a<<'b>>
+b -> 
+
+type a<<'b>> = 'c
+type b = a<<int, char, bool>>

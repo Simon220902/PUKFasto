@@ -223,6 +223,16 @@ printfn "Becomes the following type table: "
 printfn "%A\n\n" (buildTtab example_RT_tpdec_lst)
 
 
+// type either<<'a, 'b>> = Left of 'a | Right of 'b
+let example_EITHER_tpdec_lst = [
+    ("either", (["a"; "b"], Sum ([("Left", Some (TypeVar "a")); ("Right", Some (TypeVar "b"))])))
+]
+printfn "Example either:"
+printfn " - either depends on 'a or 'b"
+printfn "type either<<'a, 'b>> = Left of 'a | Right of 'b"
+printfn "Becomes the following type table: "
+printfn "%A\n\n" (buildTtab example_EITHER_tpdec_lst)
+
 // Pathological examples:
 printfn "!!!!!! PATHOLOGICAL EXAMPLES !!!!!!"
 // type A = A * A

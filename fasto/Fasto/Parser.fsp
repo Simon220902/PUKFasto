@@ -95,7 +95,7 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 %token <char * Position> CHARLIT
 %token <string * Position> ID STRINGLIT TYPEVAR CONSTRUCTOR
 //keywords
-%token <Position> BOOL CHAR ELSE FN FUN IF IN INT LET THEN TRUE FALSE TYPE OF
+%token <Position> BOOL CHAR ELSE FN FUN IF IN INT LET THEN TRUE FALSE TYPE OF CASE
 //specials
 %token <Position> IOTA LENGTH MAP READ REDUCE FILTER SCAN REPLICATE WRITE
 //symbols
@@ -103,8 +103,9 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 %token <Position> DOT COMMA SEMICOLON EQ ARROW LPAR RPAR LBRACKET RBRACKET BAR BACKARROW
 %token <Position> LCURLY RCURLY EOF UNDERSCORE LDBLBRACKET RDBLBRACKET
 
+%left CASE ARROW
 %nonassoc ELSE IN
-%nonassoc OF BAR
+%nonassoc OF BAR // WE HAVE SHIFT/REDUCE ERROR: hift/reduce error at state 218 on terminal BAR between {[explicit left 9987] shift(219)} and {noprec reduce(Cases:Case)} - assuming the former because we prefer shift when unable to compare precedences
 %left CONSTRUCTOR
 %left OR
 %left AND
@@ -239,6 +240,8 @@ Exp :
     | NOT       Exp  { Not ($2, $1) }
     | IF Exp THEN Exp ELSE Exp
                      { If ($2, $4, $6, $1) }
+    | CASE Exp OF Cases
+                     { Case ($2, $4, $1) }
     | ID LPAR Expz RPAR
                      { Apply (fst $1, None, (List.map (fun arg -> (arg, Unit)) $3), snd $1) }
     | ID LDBLBRACKET AbsTypes RDBLBRACKET LPAR Expz RPAR
@@ -288,6 +291,21 @@ Pats : Pat COMMA Pats { $1::$3 }
 Decs : Pat EQ Exp IN Exp         { Let ($1, $3, Unit, $5, $2) }
      | Pat EQ Exp SEMICOLON Decs { Let ($1, $3, Unit, $5, $2) }
 ; 
+
+
+Cases : Case BAR Cases { $1 :: $3 }
+      | Case           { [$1] }
+;
+
+Case : CONSTRUCTOR LDBLBRACKET AbsTypes RDBLBRACKET ID ARROW Exp
+        { (fst $1, Some $3, Some (fst $5), $7) }
+     | CONSTRUCTOR LDBLBRACKET AbsTypes RDBLBRACKET ARROW Exp
+        { (fst $1, Some $3, None, $6) }
+     | CONSTRUCTOR ID ARROW Exp
+        { (fst $1, None, Some (fst $2), $4) }
+     | CONSTRUCTOR ARROW Exp
+        { (fst $1, None, None, $3) }
+;
 
 //                -OutExp-                       ----CphRes----
 Compreh : LBRACKET AbsType Exp BAR CphInps SEMICOLON AbsType ID EQ Exp RBRACKET

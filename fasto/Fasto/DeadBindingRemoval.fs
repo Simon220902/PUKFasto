@@ -106,6 +106,7 @@ let rec removeDeadBindingsInExp (e : MonomorphizedExp) : (bool * DBRtab * Monomo
             (ios1 || ios2 || ios3,
              SymTab.combine (SymTab.combine uses1 uses2) uses3,
              If (e1', e2', e3', pos))
+        | Case _ -> failwith "Case of expressions not yet implemented"
         | Apply (fname, None, args_tps, pos) ->
             let (args, tps) = List.unzip args_tps
             let (ios, uses, args') = unzip3 (List.map removeDeadBindingsInExp args)

@@ -37,6 +37,7 @@ let rec expCalls = function
     | Equal (e1, e2, _, _) -> expCalls e1 @ expCalls e2
     | Less (e1, e2, _) -> expCalls e1 @ expCalls e2
     | If (e1, e2, e3, _) -> expCalls e1 @ expCalls e2 @ expCalls e3
+    | Case _ -> failwith "Case of expressions not yet implemented"
     | Apply (fname, None, (es_tps), _) ->
       let (es, _) = List.unzip es_tps
       fname :: List.concat (List.map expCalls es)

@@ -39,6 +39,7 @@ let rec inlineInExp (graph : CallGraph)
                 inlineInExp graph prog e2,
                 inlineInExp graph prog e3,
                 pos)
+        | Case _ -> failwith "Case of expressions not yet implemented"
         | Apply (fname, None, es_tps, pos) ->
             let (es, tps) = List.unzip es_tps
             if calls fname fname graph then

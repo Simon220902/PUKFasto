@@ -90,7 +90,7 @@ type GType<'V> =
   | Array of GType<'V>
   | TypeVar of 'V
   | TypeId of TypeName * GType<'V> list // Type Arguments (For sum-type)
-  | Sum of (((TypeName * (GType<'V> option)) list)) // The type parameterized GType option is an experiment.
+  | Sum of (((ConsName * (GType<'V> option)) list)) // The type parameterized GType option is an experiment.
 
 type AbsType = GType<TypeVar>
 type empty = Empty of empty
@@ -154,25 +154,19 @@ let rec ppGType (ppV : 'V -> string) (t : GType<'V>) =
   | TypeVar v -> ppV v
   | TypeId (id, []) -> id
   | TypeId (id, tps) -> id + "<<" + (String.concat ", " (List.map (ppGType ppV) tps)) + ">>"
-  | Sum _ -> failwith "There is no rules in the parser for actually creating it as a type but only as a type declaration." // There is currently no way to parse a nominal Sum type?
+  | Sum (cons_tp_opt_lst) ->
+    String.concat "\n  | " (List.map (fun (cons, tp_opt) -> 
+                                      cons +
+                                      (match tp_opt with
+                                      | Some tp -> " of "+(ppGType ppV tp)
+                                      | None -> "")
+                                   ) cons_tp_opt_lst)
 
 let ppType = ppGType impossible
-  // function
-  // | Base btp      -> ppBaseType btp
-  // | Array tp -> "[" + ppType tp + "]"
-  // | Tuple tps -> "(" + String.concat ", " (List.map ppType tps) + ")"
-  // | TypeVar c -> $"'{c}"
-  // | _ -> failwith "New types are not implemented yet"
-  
 let ppAbsType = ppGType (sprintf "'%s")
 let ppUntype = function
   | Unit -> "()"
   | Type abstp -> ppAbsType abstp
-  // function
-  // | AbsBase btp -> ppBaseType btp
-  // | AbsArray tp -> "[" + ppAbsType tp + "]"
-  // | AbsTuple tps -> "(" + String.concat ", " (List.map ppAbsType tps) + ")"
-  // | TypeVar s -> "'" + s
 
 (* Parameter declaration *)
 type Param<'T> =
@@ -190,6 +184,7 @@ type Exp<'T> =
   | Equal of Exp<'T> * Exp<'T> * 'T * Position
   | Less  of Exp<'T> * Exp<'T> * Position
   | If    of Exp<'T> * Exp<'T> * Exp<'T> * Position
+  | Case  of Exp<'T> * ((ConsName * ((AbsType list) option) * (VarName option) * Exp<'T>) list) * Position
   | Apply of FunName * (AbsType list) option * (Exp<'T> * 'T) list * Position
   | Let of Pat * Exp<'T> * 'T * Exp<'T> * Position // First 'T is the type of the expression being bound.
   | Index of Exp<'T> * Exp<'T> * 'T * Position // First Exp<'T> is the expression for the array and the second is the expression for the index.
@@ -302,10 +297,11 @@ let ppTpArgs = function
   | Some tp_args -> 
     "<<" + (String.concat ", " (List.map ppAbsType tp_args)) + ">>"
   | None -> ""
-let ppTpPars = function
-  | Some tp_pars -> 
+let ppTpPars tp_pars =
+  match tp_pars with
+  | [] -> ""
+  | _ -> 
     "<<" + (String.concat ", " (List.map (fun s -> "'"+s) tp_pars)) + ">>"
-  | None -> ""
 
 let rec ppExp pp_tp d = function 
   // | _ -> " | PPEXP NOT YET IMPLEMENTED FOR THE NEW TYPES | "
@@ -330,9 +326,17 @@ let rec ppExp pp_tp d = function
   | Equal (e1, e2, _, _)           -> "(" + ppExp pp_tp d e1 + " == " + ppExp pp_tp d e2 + ")"
   | Less (e1, e2, _)            -> "(" + ppExp pp_tp d e1 + " < " + ppExp pp_tp d e2 + ")"
   | If (e1, e2, e3, _)          -> ("if (" + ppExp pp_tp d e1 + ")\n" +
-                                    indent (d+2) + "then " + ppExp pp_tp (d+2) e2 + "\n" +
-                                    indent (d+2) + "else " + ppExp pp_tp (d+2) e3 + "\n" +
+                                    indent (d+2) + "then " + ppExp pp_tp (d+1) e2 + "\n" +
+                                    indent (d+2) + "else " + ppExp pp_tp (d+1) e3 + "\n" +
                                     indent d)
+  | Case (e, cases, _)          -> ("case (" + ppExp pp_tp d e  + ") of\n" + (indent d) + "  " +
+                                    String.concat ("\n"+(indent d)+"| ") (List.map (fun (cons, tp_args_opt, var_opt, case_exp) ->
+                                                                                      cons + (ppTpArgs tp_args_opt) + " "
+                                                                                      + (match var_opt with
+                                                                                        | Some var -> var
+                                                                                        | None -> "") + " =>\n" + (indent (d+1)) + (ppExp pp_tp d case_exp)
+                                                                                    ) cases)
+                                    ) // This will not give a proper program but it is alright for now.
   | Apply (id, var_tps_opt, args_tps, _) -> id + ppTpArgs var_tps_opt
                                                + "(" + (String.concat ", " (List.map (ppExp pp_tp d) (List.map fst args_tps))) + ")"
 
@@ -357,42 +361,27 @@ let rec ppExp pp_tp d = function
 
 and ppFunArg pp_tp d = function
   // | _ -> " | PPFUNARG NOT YET IMPLEMENTED FOR NEW TYPES | "
-  | FunName (s, tp_vars_opt) -> s +
-                                  (match tp_vars_opt with
-                                  | Some tp_vars -> "<<" + (String.concat ", " (List.map ppAbsType tp_vars)) + ">>"
-                                  | None -> "")
+  | FunName (s, tp_vars_opt) -> s + ppTpArgs tp_vars_opt
   | Lambda (rtp, args, body, _)   -> ("fn " + pp_tp rtp + " (" +
                                       ppParams pp_tp args + ") => " + ppExp pp_tp (d+2) body)
 
 (* pretty prints a function declaration *)
 let ppFun pp_tp d = function
-  | FunDec(id, tp_vars, rtp, args, body, _) -> ( "fun " + pp_tp rtp + " " + id +
-                                                (match tp_vars with
-                                                | [] -> ""
-                                                | _  -> "<<" + (String.concat ", " (List.map (sprintf "'%s") tp_vars)) + ">>")
-                                                +
-                                                "(" + (ppParams pp_tp args) + ") =" +
+  | FunDec(id, tp_vars, rtp, args, body, _) -> ( "fun " + pp_tp rtp + " " + id + (ppTpPars tp_vars) +
+                                                "(" + (ppParams pp_tp args) + ") =\n" +
                                                 (indent (d+1)) + (ppExp pp_tp (d+1) body)
                                                )
 
-// let ppTypeDec d = function
-//   | (tpid, Alias (tp, _)) ->
-//     ("type " + tpid + " = " + (ppAbsType tp)) + "\n\n"
-//   | (tpid, SumType (tp_pars_opt, cons_tps_opt_lst, _)) ->
-//     ("type " + tpid + (ppTpPars tp_pars_opt) + " =" + "\n" + (indent (d+1)) + "  " + 
-//     (String.concat ("\n" + (indent (d+1)) + "| ")
-//                   (List.map (fun (cons, tp_opt) ->
-//                                   cons + match tp_opt with Some tp -> " of " + (ppAbsType tp) | None -> ""
-//                               ) cons_tps_opt_lst
-//                   )
-//     )) + "\n\n"
+let ppTypeDec d pp_tp (tpdec : TypeDec<'T>) =
+  let (tp_name, (tp_param_lst, tp)) = tpdec
+  "type " + tp_name + (ppTpPars tp_param_lst) + " = " + (pp_tp tp)
+
 
 
 (* Pretty pringint a program *)
 let ppProg pp_tp (p : Prog<'T>) =
   let (tdecs, fdecs) = p
-  // (String.concat "\n\n" (List.map (ppTypeDec 0) tdecs)) +
-  "!!!!!! PRETTY PPRINTING OF TYPE DECLARATIONS NOT IMPLEMENTED YET !!!!!!" +
+  (String.concat "\n\n" (List.map (ppTypeDec 0 pp_tp) tdecs)) + "\n\n" +
   (String.concat "\n\n" (List.map (ppFun pp_tp 0) fdecs)) + "\n"
 
 let expPos = function
@@ -406,6 +395,7 @@ let expPos = function
   | Equal (_, _, _, p) -> p
   | Less (_, _, p) -> p
   | If (_, _, _, p) -> p
+  | Case (_, _, p) -> p
   | Apply (_, _, _, p) -> p
   | Let (_, _, _, _, p) -> p
   | Index (_, _, _, p) -> p

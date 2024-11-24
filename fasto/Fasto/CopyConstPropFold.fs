@@ -185,6 +185,9 @@ let rec copyConstPropFoldExp (vtable : VarTable)
                 copyConstPropFoldExp vtable e2,
                 copyConstPropFoldExp vtable e3,
                 pos)
+    
+    | Case _ -> failwith "Case of expressions not yet implemented"
+    
     | Apply (fname, None, es_tps, pos) ->
         let (es, tps) = List.unzip es_tps
         Apply (fname, None, (List.zip (List.map (copyConstPropFoldExp vtable) es) tps), pos)
