@@ -1,5 +1,6 @@
 module  AbSyn
 open System
+open SymTab
 (*
  Types and utilities for the abstract syntax tree (AbSyn) of Fasto.
  Fasto er et funktionelt array-sprog til oversættelse, F-A-S-T-O.
@@ -85,7 +86,7 @@ type TypeVar = string
 type TypeParam = string
 
 type GType<'V> =
-    Base of BaseType
+  | Base of BaseType
   | Tuple of (GType<'V> list)
   | Array of GType<'V>
   | TypeVar of 'V
@@ -99,6 +100,88 @@ type Untype = Unit | Type of AbsType
 
 
 type TypeDec<'T>  = TypeName*((TypeParam list)*'T)
+
+type TypeTable = SymTab.SymTab<(TypeParam list)*AbsType> // (TypeParameter list * AbsType)
+type ConsTable = SymTab.SymTab<string> // Though this we specifically want to be a Sum type.
+
+let buildTtab (untype_tdecs : TypeDec<Untype> list) : TypeTable =
+  let tdecs = List.map (fun (tpid, (tp_pars, untype_tp)) ->
+                            match untype_tp with
+                            | Type abstp -> (tpid, (tp_pars, abstp))
+                            | Unit -> failwith "Type declaration type was Unit."
+                         ) untype_tdecs
+  let rec extractTypeVars abstp : Set<TypeVar> =
+    match abstp with
+    | Base _ -> Set.empty
+    | Array abstp' -> extractTypeVars abstp'
+    | Tuple abstps
+    | TypeId (_, abstps) -> List.fold (Set.union) Set.empty (List.map extractTypeVars abstps)
+    | Sum cons_abstp_opt_lst ->
+      let (_, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+      let abstps = List.filter (Option.isSome) abstp_opt_lst |> List.map (Option.get)
+      List.fold (Set.union) Set.empty (List.map extractTypeVars abstps)
+    | TypeVar n -> Set.singleton n
+
+  let checkUndeclaredType ttab tp_name abstp =
+    let rec helper part_of_sumtype abstp =
+      match abstp with
+      | Base _ | TypeVar _ -> ()
+      | Array abstp' -> helper part_of_sumtype abstp'
+      | Tuple abstp' -> List.iter (helper part_of_sumtype) abstp'
+      | TypeId (tp_name', tp_args) ->
+        if not part_of_sumtype then
+          if tp_name' = tp_name then raise (MyError((sprintf "Type alias %s is recursive" tp_name), (0,0)))
+          List.iter (helper part_of_sumtype) tp_args
+        if part_of_sumtype && tp_name' = tp_name then ()
+        else
+          match SymTab.lookup tp_name' ttab with
+          | Some _ -> ()
+          | None -> raise (MyError((sprintf "Type alias %s refers to undefined type %s" tp_name tp_name'), (0,0)))
+      | Sum cons_abstp_opt_lst ->
+        let (_, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+        List.iter (function Some tp -> helper true tp | _ -> ()) abstp_opt_lst
+    helper false abstp
+
+  // A type has to be declared prior to it being used in a following type declaration.
+  List.fold (fun ttab (tp_name, (tp_parm_lst, abstp)) ->
+              // check that tp_name is not already in ttab
+              match SymTab.lookup tp_name ttab with
+              | Some _ -> raise (MyError (sprintf "Multiple Type Declartions use the name %s" tp_name, (0,0)))
+              | None -> ()
+              // check for valid use of type parameters.
+              let used_tp_vars_set = extractTypeVars abstp
+              let tp_parm_set = Set.ofList tp_parm_lst
+              if not (Set.isSubset used_tp_vars_set tp_parm_set) then
+                raise (MyError ((sprintf "Type declaration for %s uses Type Variables that are not given as parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (used_tp_vars_set - tp_parm_set))))), (0,0)))
+              if not (Set.isSubset tp_parm_set used_tp_vars_set) then
+                printWarning (sprintf "Type declaration for %s has unused Type Parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (tp_parm_set - used_tp_vars_set)))))
+              // check for use of undeclared types.
+              // check if it's own type is used. Only allow this for Sum types.
+              checkUndeclaredType ttab tp_name abstp
+              SymTab.bind tp_name (tp_parm_lst, abstp) ttab
+            ) (SymTab.empty()) tdecs
+let buildCtab (untype_tdecs : TypeDec<Untype> list) : ConsTable =
+  let tdecs = List.map (fun (tpid, (tp_pars, untype_tp)) ->
+                          match untype_tp with
+                          | Type abstp -> (tpid, (tp_pars, abstp))
+                          | Unit -> failwith "Type declaration type was Unit."
+                        ) untype_tdecs
+  
+  let cons_tpid_ls = List.map (fun (tpid, (tp_pars, abstp)) ->
+                                match abstp with
+                                | Sum (cons_tps_opt_lst) ->
+                                  List.map (fun (cons, _) -> (cons, tpid)) cons_tps_opt_lst
+                                | _ -> []
+                              ) tdecs
+                      |> List.concat
+  List.iter (fun (cons, num) ->
+              if num > 1 then raise (MyError(sprintf "Constructor %s was used multiple times" cons, (0,0)))
+              else ()
+            ) (List.countBy fst cons_tpid_ls)
+  |> ignore
+  SymTab.fromList cons_tpid_ls
+
+
 
 let untypeToAbsType (untp : Untype) pos : AbsType =
   match untp with
