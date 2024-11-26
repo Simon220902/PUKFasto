@@ -125,6 +125,7 @@ let rec substituteTypeVars tvtab abstp =
 
 let typeNormalForm (const_tabs : ConstantTables) (tp : AbsType) : AbsType =
   let (ttab, ctab) = (const_tabs.ttab, const_tabs.ctab)
+<<<<<<< Updated upstream
   let rec typeNormalForm' (id_opt : TypeName option) (tp : AbsType) : AbsType =
     match tp with
     | Array arrtp -> Array (typeNormalForm' id_opt arrtp)
@@ -193,6 +194,49 @@ let typeNormalForm (const_tabs : ConstantTables) (tp : AbsType) : AbsType =
 //       | TypeId (tp_id', tp_args) when tp_id' = tp_id -> TypeId (tp_id', tp_args)
 //       | TypeId (tp_id', tp_args) -> 
 //     List.map
+=======
+  match tp with
+  | TypeId (tp_id, tp_args) ->
+    let tp_args' = List.map (typeNormalForm const_tabs) tp_args
+    match SymTab.lookup tp_id ttab with
+    | Some (tp_pars, tp') ->
+      let tvtab = 
+        if tp_pars.Length <> tp_args.Length 
+        then raise (MyError(sprintf "Type %s expects %i type arguments but got %i" tp_id (tp_pars.Length) (tp_args.Length), (0,0)))
+        else SymTab.fromList (List.zip tp_pars tp_args')
+      match substituteTypeVars tvtab tp' with
+      | Sum (cons_abstp_opt_lst) -> TypeId (tp_id, tp_args)
+        // let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+        // let abstp_opt_lst' = List.map (Option.map (substituteTypeVars tvtab)) abstp_opt_lst
+        // Sum (List.zip cons_lst abstp_opt_lst')
+      | tp -> typeNormalForm const_tabs tp
+      // | TypeId (tp_id', tp_args') ->    
+      //   typeNormalForm const_tabs (TypeId (tp_id', tp_args'))
+      // | Array arrtp -> Array (typeNormalForm const_tabs arrtp)
+      // | Tuple tps -> Tuple (List.map (fun tp -> typeNormalForm const_tabs tp) tps)
+      // | TypeVar v -> failwith "After calling substituteTypeVars it should never be a TypeVar."
+      // | Base btp -> Base btp
+    | None -> raise (MyError (sprintf "Type %s was used but is not declared" tp_id, (0,0)))
+  | Array arrtp -> Array (typeNormalForm const_tabs arrtp)
+  | Tuple tps -> Tuple (List.map (fun tp -> typeNormalForm const_tabs tp) tps)
+  | TypeVar v -> TypeVar v
+  | Base btp -> Base btp
+  | Sum cons_abstp_opt_lst -> // Unused TypeParameters makes it so we can't reconstruct the Type Arguments.
+    let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+    let tp_id =
+      match SymTab.lookup cons_lst[0] ctab with
+      | Some tp_id -> tp_id
+      | None -> failwith "Constructor's type not part of ctab."
+    // Reconstructing type parameters.
+    let tp_pars = 
+    TypeId (tp_id, tp_pars)
+
+    // let rec helper tp =
+    //   match tp with
+    //   | TypeId (tp_id', tp_args) when tp_id' = tp_id -> TypeId (tp_id', tp_args)
+    //   | TypeId (tp_id', tp_args) -> 
+    // List.map
+>>>>>>> Stashed changes
 //type int_ = int
 //type tree<<'a>> = Leaf of 'a | Branch of (tree<<'a>>, 'a, tree<<'a>>)
 
