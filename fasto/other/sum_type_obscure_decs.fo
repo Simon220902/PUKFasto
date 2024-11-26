@@ -1,0 +1,13 @@
+type int_ = int
+type int__ = int_
+
+type int_list = Cons of (int__, int_list) | Last of int__
+
+fun int_list last(int i) = Last i
+fun int_list cons(int i, int_list il) = Cons (i, il)
+fun [char] main() =
+    let il0 = last(0) in
+    let il1 = cons(1, il0) in
+    let il2 = cons(2, il1) in
+    if il2 == Cons (2, Cons (1, Last 0)) then write("SUCCESS")
+    else write("FAIL")

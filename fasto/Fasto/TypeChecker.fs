@@ -23,7 +23,7 @@ exception MyError of string * Position
 type FunTable = SymTab.SymTab<(string list * AbsType * AbsType list * Position)>
 type VarTable = SymTab.SymTab<AbsType>
 type TypeVarTable = SymTab.SymTab<AbsType>
-type ConstantTables = { ttab: TypeTable; ctab: ConsTable; ftab: FunTable}
+type ConstantTables = { ttab: TypeTable<AbsType>; ctab: ConsTable; ftab: FunTable}
 
 // THIS WAS COPIED FROM INTERPRETER THINK ABOUT MOVING TO ABSYN (REQUIRES ALSO MOVING ConstantTables)
 let getTypeFromCons (const_tabs : ConstantTables) (cons : ConsName) (pos : Position) =
@@ -122,7 +122,8 @@ let rec substituteTypeVars tvtab abstp =
   | Sum cons_abstp_opt_lst ->
     let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
     Sum (List.zip cons_lst (List.map (Option.map (substituteTypeVars tvtab)) abstp_opt_lst))
-
+// Current normal form for types expands until it hits type id of the sum type being expanded (i.e. the recursive reference of that sum type) 
+// If Mutual recursion between sum types gets supported in the future the below normal form will not work.
 let typeNormalForm (const_tabs : ConstantTables) (tp : AbsType) : AbsType =
   let (ttab, ctab) = (const_tabs.ttab, const_tabs.ctab)
   let rec typeNormalForm' (id_opt : TypeName option) (tp : AbsType) : AbsType =
@@ -364,7 +365,7 @@ and checkExp  (const_tabs : ConstantTables)
             List.mapi2 (fun i ti ai ->
                           let (ti', ai') = checkExp const_tabs vtab ai
                           let renamed_ti = substituteTypeVars tvtab ti
-                          if not (compareTypes const_tabs ti renamed_ti) then
+                          if not (compareTypes const_tabs ti' renamed_ti) then
                             reportTypeWrong ("function argument #"+string (i+1))
                                             renamed_ti ti' pos
                           else (ti', ai')
@@ -653,9 +654,10 @@ let checkFun  (const_tabs : ConstantTables)
 
 let checkProg (prog : Prog<Untype>) : Prog<AbsType> =
     let (untype_tdecs, funDecs) = prog
+    let tdecs = tdecsUntypedToAbsType untype_tdecs
     let ftab = List.fold updateFunctionTable initFunctionTable funDecs
-    let ttab = buildTtab untype_tdecs
-    let ctab = buildCtab untype_tdecs
+    let ttab = buildTtab tdecs
+    let ctab = buildCtab tdecs
     let const_tabs = {ttab = ttab; ctab = ctab; ftab = ftab}  
     let decorated_funDecs = List.map (checkFun const_tabs) funDecs
     let tdecs = SymTab.toList ttab

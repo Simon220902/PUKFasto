@@ -22,7 +22,14 @@ type AbsFunTable = SymTab.SymTab<TypedFunDec>
 type VarTable = SymTab.SymTab<AbsType>
 type TypeVarTable = SymTab.SymTab<Type>
 
+
 type FunToNewFun = Dictionary<(string*(Type list)), (string*TypeVarTable)>
+type TypeToNewType = Dictionary<(string*(Type list)), (string*Type)>
+type ConsToNewCons = Dictionary<(string*(Type list)), string>
+// type option<<'a> = Some of 'a | None
+// Some<<int>> 10 --> TYPETONEWTYPE = "option", [int] -> "option_I", Sum [("Some_I", Some int), ("None_I", None)]
+// Some<<int>> 12 --> Simply gets translated to Some_I 12
+
 
 // let rec unexpandedType (old_tp : Type) (new_tp : Type) =
 //   match (old_tp, new_tp) with
@@ -51,7 +58,7 @@ type FunToNewFun = Dictionary<(string*(Type list)), (string*TypeVarTable)>
 //         |> List.exists (fun old_tp -> unexpandedType old_tp new_tp)
 //     )
 
-let typedFname (name : string) (tps : Type list) : string =
+let typedFname (name : string) (tps : Type list) : string = //Make sure generated name does not collide with any name already in ftable.
   let rec typedFnameHelper (tp: Type) : string =
     match tp with
     | Base Int  -> "I"
@@ -185,9 +192,7 @@ let monomorphizeFunDec (absftab : AbsFunTable)
       (FunDec (fname', [], rettype', parms', body', fpos), calls)
 
 let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
-  let fdecs = match prog with
-              | ([], fdecs) -> fdecs
-              | _ -> failwith "Type Declarations not implemented in Monomorphization."
+  let (abstdecs, fdecs) = prog
   let absftab = SymTab.fromList (List.map2 (fun (FunDec (fname, _, _, _, _, _)) f -> (fname, f)) fdecs fdecs)
   
 
@@ -246,3 +251,8 @@ let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
         monomorphizeFunCalls (mono_fundecs@[mono_fundec]) calls'
 
   ([], monomorphizeFunCalls [mainf] calls)
+
+// We assume that we don't have to check that TypeDeclarations are expanding or not as it will be caught by calls.
+// TODO:
+// Add calls like think but for types (and constructors)
+// Rename systematically. And make the TypeId(, tpparms) to a new type with no tpparms.
