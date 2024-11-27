@@ -116,7 +116,7 @@ let rec substituteTypeVars tvtab abstp =
   | TypeVar s ->
     match SymTab.lookup s tvtab with
     | Some abstp -> abstp
-    | None -> failwith "Type variable not bound to type. Should have been caught by above if-statement."
+    | None -> failwith "Type variable not bound to type."
   | TypeId (tp_id, tp_args) ->
     TypeId (tp_id, List.map (substituteTypeVars tvtab) tp_args)
   | Sum cons_abstp_opt_lst ->
