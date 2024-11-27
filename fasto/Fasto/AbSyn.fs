@@ -98,19 +98,19 @@ type empty = Empty of empty
 type Type = GType<empty>
 type Untype = Unit | Type of AbsType
 
+
 type TypeDec<'T>  = TypeName*((TypeParam list)*'T)
 
-type TypeTable<'T> = SymTab.SymTab<(TypeParam list)*'T> // (TypeParameter list * AbsType)
+type TypeTable = SymTab.SymTab<(TypeParam list)*AbsType> // (TypeParameter list * AbsType)
 type ConsTable = SymTab.SymTab<string> // Though this we specifically want to be a Sum type.
 
-let tdecsUntypedToAbsType (untype_tdecs : TypeDec<Untype> list) : TypeDec<AbsType> list = 
-  List.map (fun (tpid, (tp_pars, untype_tp)) ->
+let buildTtab (untype_tdecs : TypeDec<Untype> list) : TypeTable =
+  let tdecs = List.map (fun (tpid, (tp_pars, untype_tp)) ->
                             match untype_tp with
                             | Type abstp -> (tpid, (tp_pars, abstp))
                             | Unit -> failwith "Type declaration type was Unit."
-                        ) untype_tdecs
-let buildTtab' checkValidUseOfTypeParms (tdecs : TypeDec<GType<'V>> list) : TypeTable<GType<'V>> =
-  let rec extractTypeVars abstp : Set<'V> =
+                         ) untype_tdecs
+  let rec extractTypeVars abstp : Set<TypeVar> =
     match abstp with
     | Base _ -> Set.empty
     | Array abstp' -> extractTypeVars abstp'
@@ -151,29 +151,22 @@ let buildTtab' checkValidUseOfTypeParms (tdecs : TypeDec<GType<'V>> list) : Type
               // check for valid use of type parameters.
               let used_tp_vars_set = extractTypeVars abstp
               let tp_parm_set = Set.ofList tp_parm_lst
-              checkValidUseOfTypeParms tp_name used_tp_vars_set tp_parm_set
-              // if not (Set.isSubset used_tp_vars_set tp_parm_set) then
-              //   raise (MyError ((sprintf "Type declaration for %s uses Type Variables that are not given as parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (used_tp_vars_set - tp_parm_set))))), (0,0)))
-              // if not (Set.isSubset tp_parm_set used_tp_vars_set) then
-              //   printWarning (sprintf "Type declaration for %s has unused Type Parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (tp_parm_set - used_tp_vars_set)))))
+              if not (Set.isSubset used_tp_vars_set tp_parm_set) then
+                raise (MyError ((sprintf "Type declaration for %s uses Type Variables that are not given as parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (used_tp_vars_set - tp_parm_set))))), (0,0)))
+              if not (Set.isSubset tp_parm_set used_tp_vars_set) then
+                printWarning (sprintf "Type declaration for %s has unused Type Parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (tp_parm_set - used_tp_vars_set)))))
               // check for use of undeclared types.
               // check if it's own type is used. Only allow this for Sum types.
               checkUndeclaredType ttab tp_name abstp
               SymTab.bind tp_name (tp_parm_lst, abstp) ttab
             ) (SymTab.empty()) tdecs
-
-let checkValidUseOfTypeParmsAbsType tp_name used_tp_vars_set tp_parm_set =
-  if not (Set.isSubset used_tp_vars_set tp_parm_set) then
-    raise (MyError ((sprintf "Type declaration for %s uses Type Variables that are not given as parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (used_tp_vars_set - tp_parm_set))))), (0,0)))
-  if not (Set.isSubset tp_parm_set used_tp_vars_set) then
-    printWarning (sprintf "Type declaration for %s has unused Type Parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (tp_parm_set - used_tp_vars_set)))))
-
-let checkValidUseOfTypeParmsType tp_name used_tp_vars_set tp_parm_set = ()
-
-let buildTtab (tdecs : TypeDec<AbsType> list) : TypeTable<AbsType> =
-  buildTtab' checkValidUseOfTypeParmsAbsType tdecs
-
-let buildCtab (tdecs : TypeDec<GType<'V>> list) : ConsTable =
+let buildCtab (untype_tdecs : TypeDec<Untype> list) : ConsTable =
+  let tdecs = List.map (fun (tpid, (tp_pars, untype_tp)) ->
+                          match untype_tp with
+                          | Type abstp -> (tpid, (tp_pars, abstp))
+                          | Unit -> failwith "Type declaration type was Unit."
+                        ) untype_tdecs
+  
   let cons_tpid_ls = List.map (fun (tpid, (tp_pars, abstp)) ->
                                 match abstp with
                                 | Sum (cons_tps_opt_lst) ->
@@ -187,6 +180,7 @@ let buildCtab (tdecs : TypeDec<GType<'V>> list) : ConsTable =
             ) (List.countBy fst cons_tpid_ls)
   |> ignore
   SymTab.fromList cons_tpid_ls
+
 
 
 let untypeToAbsType (untp : Untype) pos : AbsType =

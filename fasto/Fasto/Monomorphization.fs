@@ -21,17 +21,8 @@ let POLYMORPHISM_DEPTH = 10
 type AbsFunTable = SymTab.SymTab<TypedFunDec>
 type VarTable = SymTab.SymTab<AbsType>
 type TypeVarTable = SymTab.SymTab<Type>
-type ConstantTables = { ttab: TypeTable<AbsType>; ctab: ConsTable; ftab: AbsFunTable}
-
 
 type FunToNewFun = Dictionary<(string*(Type list)), (string*TypeVarTable)>
-type TypeToNewType = Dictionary<(string*(Type list)), (string*Type)>
-type ConsToNewCons = Dictionary<(string*(Type list)), string>
-type MonoDicts = { calls: FunToNewFun; new_tps: TypeToNewType; new_cons: ConsToNewCons }
-// type option<<'a> = Some of 'a | None
-// Some<<int>> 10 --> TYPETONEWTYPE = "option", [int] -> "option_I", Sum [("Some_I", Some int), ("None_I", None)]
-// Some<<int>> 12 --> Simply gets translated to Some_I 12
-
 
 // let rec unexpandedType (old_tp : Type) (new_tp : Type) =
 //   match (old_tp, new_tp) with
@@ -60,10 +51,8 @@ type MonoDicts = { calls: FunToNewFun; new_tps: TypeToNewType; new_cons: ConsToN
 //         |> List.exists (fun old_tp -> unexpandedType old_tp new_tp)
 //     )
 
-Some<<int>> 10 : option<<int>>                      -> [SOME_ID, 10]
-Some<<(int, int)>> (10, 10) : option<<(int, int)>>  -> [SOME_ID, 10, 10]
-
-let rec namedType (new_tps : TypeToNewType) (tp: Type) : string =
+let typedFname (name : string) (tps : Type list) : string =
+  let rec typedFnameHelper (tp: Type) : string =
     match tp with
     | Base Int  -> "I"
     | Base Char -> "C"
@@ -305,7 +294,9 @@ let monomorphizeFunDec (const_tabs : ConstantTables)
     (FunDec (fname', [], rettype', parms', body', fpos), calls)
 
 let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
-  let (abstdecs, fdecs) = prog
+  let fdecs = match prog with
+              | ([], fdecs) -> fdecs
+              | _ -> failwith "Type Declarations not implemented in Monomorphization."
   let absftab = SymTab.fromList (List.map2 (fun (FunDec (fname, _, _, _, _, _)) f -> (fname, f)) fdecs fdecs)
   let const_tabs = {ttab = buildTtab abstdecs; ctab = buildCtab abstdecs; ftab = absftab}
   let mono_dicts : MonoDicts = { calls = FunToNewFun(); new_tps = TypeToNewType(); new_cons = ConsToNewCons() }
@@ -363,30 +354,4 @@ let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
       let (mono_fundec, calls') = monomorphizeFunDec const_tabs mono_dicts fname var_tps' fname' tvtab
       monomorphizeFunCalls (mono_fundecs@[mono_fundec]) calls'
 
-  ([], monomorphizeFunCalls [mainf] mono_dicts.calls)
-
-// Where do we need to change things:
-// - Apply (if uses TypeIds)
-// - FunArgs
-// - SumLit
-// - monomorphizeFunDec (we need to replace typeIds wit type arguments with their new ones.)
-
-
-// type il = Cons of (option<<int>>, il) | Single of option<<int>>
-// Cons (None<<int>>, Single None<<int>>)
-
-// Cons -> TypeId("il", [])
-// "il" -> Sum ([("Cons", Some (Tuple [TypeId("option", [Base Int]), TypeId("il", [])]));
-//               ("Single", Some TypeId("option", [Base Int])); 
-//             ])
-
-// OBSERVATION:
-// If we add mutual recursion for sum-types we have to check type declarations for expanding types (or add similar type_recursion_depth)
-// type rec1<<'a>> = A of rec2<<('a, 'a)>>
-// type rec2<<'a>> = B of rec1<<('a, 'a)>>
-// fun option<<rec1<<int>>>> f() = None
-// THEN Monomorphization would look something like this:
-// rec1_int = A of rec2_tuple_int_int
-// rec2_tuple_int_int = B of rec1_tuple_tuple_int_int_tuple_int_int
-// rec1_tuple_tuple_int_int_tuple_int_int = ...
-
+  ([], monomorphizeFunCalls [mainf] calls)

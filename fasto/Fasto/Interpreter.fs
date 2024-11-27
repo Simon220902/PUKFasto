@@ -31,7 +31,7 @@ exception MyError of string * Position
 type FunTable = SymTab.SymTab<UntypedFunDec>
 type VarTable = SymTab.SymTab<Value>
 type TypeVarTable = SymTab.SymTab<Type> // A type var needs to bind to some CONCRETE Type. (Basically the transitive closure)
-type ConstantTables = { ttab: TypeTable<AbsType>; ctab: ConsTable; ftab: FunTable}
+type ConstantTables = { ttab: TypeTable; ctab: ConsTable; ftab: FunTable}
 (* Build a function table, which associates a function names with function
    declarations. *)
 let rec buildFtab (fdecs : UntypedFunDec list) : FunTable =
@@ -54,6 +54,7 @@ let rec buildFtab (fdecs : UntypedFunDec list) : FunTable =
 
 let getTypeFromCons (const_tabs : ConstantTables) (cons : ConsName) (pos : Position) =
   let (ttab, ctab) = (const_tabs.ttab, const_tabs.ctab)
+
   match SymTab.lookup cons ctab with
   | Some tp_id ->
     match SymTab.lookup tp_id ttab with
@@ -92,7 +93,7 @@ let rec absTypeToType ttab tvtab abstp pos : Type = // Remove ttab as argument i
     // | None -> raise (MyError(sprintf "Type %s is not defined" id, pos))
 
 (* Check whether a value matches a type. *)
-let rec typeMatch (ttab : TypeTable<AbsType>) (tpval : Type * Value) : bool =
+let rec typeMatch (ttab : TypeTable) (tpval : Type * Value) : bool =
     match tpval with
     | ( Base Int,  IntVal _ ) -> true
     | ( Base Bool, BoolVal _) -> true
@@ -180,7 +181,7 @@ let rec bindPattern (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) :
 (* Bind the formal parameters of a function declaration to actual parameters in
    a new vtab. *)
 let rec bindParams (fargs : Param<Untype> list)
-                   (ttab  : TypeTable<AbsType>)
+                   (ttab  : TypeTable)
                    (tvtab : TypeVarTable)
                    (aargs : Value list)
                    (fid   : String)
@@ -666,8 +667,7 @@ and callFunWithVtable (fundec       : UntypedFunDec
     3. returns its result. *)
 and evalProg (prog : UntypedProg) : Value =
     let (untype_tdecs, fdecs) = prog
-    let tdecs = tdecsUntypedToAbsType untype_tdecs
-    let const_tabs = {ttab = buildTtab tdecs; ctab = buildCtab tdecs; ftab = buildFtab fdecs}
+    let const_tabs = {ttab = buildTtab untype_tdecs; ctab = buildCtab untype_tdecs; ftab = buildFtab fdecs}
     let mainf = SymTab.lookup "main" const_tabs.ftab
     match mainf with
     | None   -> raise (MyError("Could not find the main function", (0,0)))
