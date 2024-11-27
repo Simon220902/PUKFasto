@@ -381,6 +381,13 @@ let rec compileExp  (e          : MonomorphizedExp)
     List.map2 (fun e p -> compileExp  e vtable p) exps reg_tree
     |> List.concat
   | SumLit (_, _, _, _) -> failwith "Sum types not implemented in CodeGen."
+    // Allocate a word for the cons-id and space for the result of exp_opt. (We need to get the type from the ConsTable -> TypeTable)
+    // Arrays of sum-type values will just be an array of pointers.
+    // Equal. 1) Check whether Cons-ids are the same. 2) Find out which cons-id it is and jump to the subroutine that compares its' types.
+    // type a = A | B of int | C of (int, int)
+    // One way to do it is to store [CONS_ID | LENGTH_OF_SUBSEQUENT_DATA | DATA...]
+    // type a = A of int | B of int | C of int | 
+    // Write is similar to equal, but we need a table of cons-ids -> Cons string constants.
   | Var (vname, pos) ->
     let rec mvRegTrees code from_reg_tree to_reg_tree =
       match (from_reg_tree, to_reg_tree) with
@@ -464,6 +471,9 @@ let rec compileExp  (e          : MonomorphizedExp)
         code3 @ [LABEL endLabel]
 
   | Case _ -> failwith "Case of expressions not yet implemented"
+  // We know the cases will come in order.
+  // Make a list of if-statements on each consid.
+  
   
   | Apply (f, None, args_tps, pos) ->
       (* Convention: args in regs (minReg..maxCaller), result in Rrv *)

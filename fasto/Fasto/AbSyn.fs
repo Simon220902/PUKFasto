@@ -98,19 +98,19 @@ type empty = Empty of empty
 type Type = GType<empty>
 type Untype = Unit | Type of AbsType
 
-
 type TypeDec<'T>  = TypeName*((TypeParam list)*'T)
 
-type TypeTable = SymTab.SymTab<(TypeParam list)*AbsType> // (TypeParameter list * AbsType)
+type TypeTable<'T> = SymTab.SymTab<(TypeParam list)*'T> // (TypeParameter list * AbsType)
 type ConsTable = SymTab.SymTab<string> // Though this we specifically want to be a Sum type.
 
-let buildTtab (untype_tdecs : TypeDec<Untype> list) : TypeTable =
-  let tdecs = List.map (fun (tpid, (tp_pars, untype_tp)) ->
+let tdecsUntypedToAbsType (untype_tdecs : TypeDec<Untype> list) : TypeDec<AbsType> list = 
+  List.map (fun (tpid, (tp_pars, untype_tp)) ->
                             match untype_tp with
                             | Type abstp -> (tpid, (tp_pars, abstp))
                             | Unit -> failwith "Type declaration type was Unit."
-                         ) untype_tdecs
-  let rec extractTypeVars abstp : Set<TypeVar> =
+                        ) untype_tdecs
+let buildTtab' checkValidUseOfTypeParms (tdecs : TypeDec<GType<'V>> list) : TypeTable<GType<'V>> =
+  let rec extractTypeVars abstp : Set<'V> =
     match abstp with
     | Base _ -> Set.empty
     | Array abstp' -> extractTypeVars abstp'
@@ -151,22 +151,29 @@ let buildTtab (untype_tdecs : TypeDec<Untype> list) : TypeTable =
               // check for valid use of type parameters.
               let used_tp_vars_set = extractTypeVars abstp
               let tp_parm_set = Set.ofList tp_parm_lst
-              if not (Set.isSubset used_tp_vars_set tp_parm_set) then
-                raise (MyError ((sprintf "Type declaration for %s uses Type Variables that are not given as parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (used_tp_vars_set - tp_parm_set))))), (0,0)))
-              if not (Set.isSubset tp_parm_set used_tp_vars_set) then
-                printWarning (sprintf "Type declaration for %s has unused Type Parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (tp_parm_set - used_tp_vars_set)))))
+              checkValidUseOfTypeParms tp_name used_tp_vars_set tp_parm_set
+              // if not (Set.isSubset used_tp_vars_set tp_parm_set) then
+              //   raise (MyError ((sprintf "Type declaration for %s uses Type Variables that are not given as parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (used_tp_vars_set - tp_parm_set))))), (0,0)))
+              // if not (Set.isSubset tp_parm_set used_tp_vars_set) then
+              //   printWarning (sprintf "Type declaration for %s has unused Type Parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (tp_parm_set - used_tp_vars_set)))))
               // check for use of undeclared types.
               // check if it's own type is used. Only allow this for Sum types.
               checkUndeclaredType ttab tp_name abstp
               SymTab.bind tp_name (tp_parm_lst, abstp) ttab
             ) (SymTab.empty()) tdecs
-let buildCtab (untype_tdecs : TypeDec<Untype> list) : ConsTable =
-  let tdecs = List.map (fun (tpid, (tp_pars, untype_tp)) ->
-                          match untype_tp with
-                          | Type abstp -> (tpid, (tp_pars, abstp))
-                          | Unit -> failwith "Type declaration type was Unit."
-                        ) untype_tdecs
-  
+
+let checkValidUseOfTypeParmsAbsType tp_name used_tp_vars_set tp_parm_set =
+  if not (Set.isSubset used_tp_vars_set tp_parm_set) then
+    raise (MyError ((sprintf "Type declaration for %s uses Type Variables that are not given as parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (used_tp_vars_set - tp_parm_set))))), (0,0)))
+  if not (Set.isSubset tp_parm_set used_tp_vars_set) then
+    printWarning (sprintf "Type declaration for %s has unused Type Parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (tp_parm_set - used_tp_vars_set)))))
+
+let checkValidUseOfTypeParmsType tp_name used_tp_vars_set tp_parm_set = ()
+
+let buildTtab (tdecs : TypeDec<AbsType> list) : TypeTable<AbsType> =
+  buildTtab' checkValidUseOfTypeParmsAbsType tdecs
+
+let buildCtab (tdecs : TypeDec<GType<'V>> list) : ConsTable =
   let cons_tpid_ls = List.map (fun (tpid, (tp_pars, abstp)) ->
                                 match abstp with
                                 | Sum (cons_tps_opt_lst) ->
@@ -180,7 +187,6 @@ let buildCtab (untype_tdecs : TypeDec<Untype> list) : ConsTable =
             ) (List.countBy fst cons_tpid_ls)
   |> ignore
   SymTab.fromList cons_tpid_ls
-
 
 
 let untypeToAbsType (untp : Untype) pos : AbsType =
@@ -260,14 +266,14 @@ type Exp<'T> =
   | StringLit of string * Position
   | ArrayLit  of Exp<'T> list * 'T * Position
   | TupleLit  of Exp<'T> list * 'T * Position
-  | SumLit    of ConsName * (AbsType list) option * Exp<'T> option * Position // Constructor<<type-arguments>> (Value option)
+  | SumLit    of ConsName * ('T list) option * Exp<'T> option * Position // Constructor<<type-arguments>> (Value option)
   | Var   of VarName * Position
   | Plus  of Exp<'T> * Exp<'T> * Position
   | Minus of Exp<'T> * Exp<'T> * Position
   | Equal of Exp<'T> * Exp<'T> * 'T * Position
   | Less  of Exp<'T> * Exp<'T> * Position
   | If    of Exp<'T> * Exp<'T> * Exp<'T> * Position
-  | Case  of Exp<'T> * ((ConsName * ((AbsType list) option) * (VarName option) * Exp<'T>) list) * Position
+  | Case  of Exp<'T> * ((ConsName * (('T list) option) * (VarName option) * Exp<'T>) list) * Position
   | Apply of FunName * (AbsType list) option * (Exp<'T> * 'T) list * Position
   | Let of Pat * Exp<'T> * 'T * Exp<'T> * Position // First 'T is the type of the expression being bound.
   | Index of Exp<'T> * Exp<'T> * 'T * Position // First Exp<'T> is the expression for the array and the second is the expression for the index.
@@ -376,9 +382,9 @@ let newLine exp = match exp with
                      | Let _ -> ""
                      | _     -> "\n"
 
-let ppTpArgs = function
+let ppTpArgs pp_tp = function
   | Some tp_args -> 
-    "<<" + (String.concat ", " (List.map ppAbsType tp_args)) + ">>"
+    "<<" + (String.concat ", " (List.map pp_tp tp_args)) + ">>"
   | None -> ""
 let ppTpPars tp_pars =
   match tp_pars with
@@ -386,13 +392,13 @@ let ppTpPars tp_pars =
   | _ -> 
     "<<" + (String.concat ", " (List.map (fun s -> "'"+s) tp_pars)) + ">>"
 
-let rec ppExp pp_tp d = function 
+let rec ppExp (pp_tp : 'T -> string) d = function 
   // | _ -> " | PPEXP NOT YET IMPLEMENTED FOR THE NEW TYPES | "
   | Constant(v, _)              -> ppVal d v
   | StringLit(s,_)              -> "\"" + toCString s + "\""
   | ArrayLit(es, t, _)          -> "{ " + (String.concat ", " (List.map (ppExp pp_tp d) es)) + " }"
-  | SumLit (cons, abs_tp_lst_opt, exp_opt, _) ->
-    cons + (ppTpArgs abs_tp_lst_opt)
+  | SumLit (cons, tp_lst_opt, exp_opt, _) ->
+    cons + (ppTpArgs pp_tp tp_lst_opt)
          + (match exp_opt with
             | Some exp -> " " + (ppExp pp_tp d exp)
             | None -> "")
@@ -414,15 +420,14 @@ let rec ppExp pp_tp d = function
                                     indent d)
   | Case (e, cases, _)          -> ("case (" + ppExp pp_tp d e  + ") of\n" + (indent d) + "  " +
                                     String.concat ("\n"+(indent d)+"| ") (List.map (fun (cons, tp_args_opt, var_opt, case_exp) ->
-                                                                                      cons + (ppTpArgs tp_args_opt) + " "
+                                                                                      cons + (ppTpArgs pp_tp tp_args_opt) + " "
                                                                                       + (match var_opt with
                                                                                         | Some var -> var
                                                                                         | None -> "") + " =>\n" + (indent (d+1)) + (ppExp pp_tp d case_exp)
                                                                                     ) cases)
                                     ) // This will not give a proper program but it is alright for now.
-  | Apply (id, var_tps_opt, args_tps, _) -> id + ppTpArgs var_tps_opt
+  | Apply (id, var_tps_opt, args_tps, _) -> id + ppTpArgs ppAbsType var_tps_opt
                                                + "(" + (String.concat ", " (List.map (ppExp pp_tp d) (List.map fst args_tps))) + ")"
-
   | Let (pat, e1, _, e2, _) -> ("\n" + indent (d+1) + "let " + (ppPat d pat) + " = " +
                                     ppExp pp_tp (d+2) e1 + " in" + newLine e2 +
                                     indent (d+1) + ppExp pp_tp d e2)
@@ -444,7 +449,7 @@ let rec ppExp pp_tp d = function
 
 and ppFunArg pp_tp d = function
   // | _ -> " | PPFUNARG NOT YET IMPLEMENTED FOR NEW TYPES | "
-  | FunName (s, tp_vars_opt) -> s + ppTpArgs tp_vars_opt
+  | FunName (s, tp_vars_opt) -> s + ppTpArgs ppAbsType tp_vars_opt
   | Lambda (rtp, args, body, _)   -> ("fn " + pp_tp rtp + " (" +
                                       ppParams pp_tp args + ") => " + ppExp pp_tp (d+2) body)
 

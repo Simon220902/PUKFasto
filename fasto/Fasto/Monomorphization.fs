@@ -22,59 +22,26 @@ type AbsFunTable = SymTab.SymTab<TypedFunDec>
 type VarTable = SymTab.SymTab<AbsType>
 type TypeVarTable = SymTab.SymTab<Type>
 
+
 type FunToNewFun = Dictionary<(string*(Type list)), (string*TypeVarTable)>
 
-// let rec unexpandedType (old_tp : Type) (new_tp : Type) =
-//   match (old_tp, new_tp) with
-//   | (TypeId _, _)
-//   | (_, TypeId _) -> failwith "TypeIDs not yet implemented for Monomorphization."
-//   | (TypeVar _, _)
-//   | (_, TypeVar _) -> failwith "TypeVars not possible for Type."
-//   | (_, Sum _)
-//   | (Sum _, _) -> failwith "Sumtypes not implemented in Monommorphization."
-//   | (_, Base _) -> true
-//   | (Base _, _) -> false
-//   | (Array old_tp', Array new_tp') -> unexpandedType old_tp' new_tp'
-//   | (Array old_tp', _) -> unexpandedType old_tp' new_tp
-//   | (Tuple old_tps', Tuple new_tps') when old_tps'.Length >= new_tps'.Length ->
-//     new_tps'
-//     |> List.forall (fun new_tp' ->
-//         old_tps'
-//         |> List.exists (fun old_tp' -> unexpandedType old_tp' new_tp')
-//     )
-//   | (Tuple old_tps', _) -> List.exists (fun old_tp' -> unexpandedType old_tp' new_tp) old_tps'
+// type option<<'a> = Some of 'a | None
+// Some<<int>> 10 --> TYPETONEWTYPE = "option", [int] -> "option_I", Sum [("Some_I", Some int), ("None_I", None)]
+// Some<<int>> 12 --> Simply gets translated to Some_I 12
 
-// let unexpandedTypes (old_tps : Type list) (new_tps : Type list) =
-//     new_tps
-//     |> List.forall (fun new_tp ->
-//         old_tps
-//         |> List.exists (fun old_tp -> unexpandedType old_tp new_tp)
-//     )
-
-let typedFname (name : string) (tps : Type list) : string =
+let typedFname (name : string) (tps : Type list) : string = //Make sure generated name does not collide with any name already in ftable.
   let rec typedFnameHelper (tp: Type) : string =
     match tp with
     | Base Int  -> "I"
     | Base Char -> "C"
     | Base Bool -> "B"
-    | Array tp'  -> "A" + namedType new_tps tp'
-    | Tuple tps -> (sprintf "T%i" tps.Length) + List.fold (fun s tp -> s + namedType new_tps tp) "" tps
+    | Array tp  -> "A" + typedFnameHelper tp
+    | Tuple tps -> (sprintf "T%i" tps.Length) + List.fold (fun s tp -> s + typedFnameHelper tp) "" tps
     | TypeVar e -> impossible e
     | TypeId (tp_id, tp_args) ->
-      tp_id + "_" + List.fold (fun s tp -> s + (namedType new_tps) tp) "" tp_args + "_"
-      // if new_tps.ContainsKey((tp_id, tp_args)) then fst new_tps[(tp_id, tp_args)]
-      // else failwith (sprintf "TypeId %s with Type Parameters %A was expected to be in new_types at this point." tp_id tp_pars) 
+      tp_id + "_" + List.fold (fun s tp -> s + typedFnameHelper tp) "" tp_args + "_"
     | Sum _ -> failwith "Sumtypes not implemented in Monommorphization."
-
-let typedFname (new_tps : TypeToNewType) (name : string) (tps : Type list) : string = //Make sure generated name does not collide with any name already in ftable.
-  name + "_" + List.fold (fun s tp -> s + (namedType new_tps) tp) "" tps
-
-let newTname (new_tps : TypeToNewType) (tp_id : TypeName) (tp_args : Type list) : TypeName =  
-  tp_id + "_" + List.fold (fun s tp -> s + (namedType new_tps) tp) "" tp_args + "_"
-
-let newCname (new_tps : TypeToNewType) (cons : ConsName) (tp_args : Type list) : ConsName =  
-  cons + "_" + List.fold (fun s tp -> s + (namedType new_tps) tp) "" tp_args + "_"
-
+  name + "_" + List.fold (fun s tp -> s + typedFnameHelper tp) "" tps
 
 let rec absTypeToType tvtab abstp : Type = // We know they will be bound since we checked it in the type checker.
   match abstp with
@@ -84,125 +51,40 @@ let rec absTypeToType tvtab abstp : Type = // We know they will be bound since w
   | TypeVar s -> match SymTab.lookup s tvtab with
                  | Some tp -> tp
                  | None -> failwith (sprintf "TYPEVAR '%s NOT PRESENT IN tvtab." s)
-  | TypeId _ -> failwith "TypeDec not implemented in Monommorphization."
-  | Sum _ -> failwith "Sumtypes not implemented in Monommorphization."
+  | TypeId (tp_id, abstp_args) -> TypeId (tp_id, List.map (absTypeToType tvtab) abstp_args)
+  | Sum cons_abstp_opt_lst ->
+    let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+    let tp_opt_lst = List.map (Option.map (absTypeToType (SymTab.empty()))) abstp_opt_lst
+    Sum (List.zip cons_lst tp_opt_lst)
+    //failwith "Sumtypes should never occur explicitly only in tpdec."
+
 
 let rec absTypeParamToTypeParam tvtab (Param (pat, abstp)) = Param (pat, absTypeToType tvtab abstp)
 
-let rec substituteTypeVars (const_tabs : ConstantTables)
-                           (tvtab : TypeVarTable)
-                           (mono_dicts : MonoDicts)
-                           (abstp : AbsType) : Type = // From interpreter
-  match abstp with
-  | Base btp -> Base btp
-  | Array abstp -> Array (substituteTypeVars const_tabs tvtab mono_dicts abstp)
-  | Tuple asbtps -> Tuple (List.map (substituteTypeVars const_tabs tvtab mono_dicts) asbtps)
-  | TypeVar s ->
-    match SymTab.lookup s tvtab with
-    | Some abstp -> abstp
-    | None -> failwith "Type variable not bound to type."
-  | TypeId (tp_id, abstp_args) -> 
-    let tp_id' = substituteTypeVars const_tabs tvtab mono_dicts (tp_id, abstp_args)
-    TypeId (tp_id', [])
-  | Sum cons_abstp_opt_lst -> failwith "Sum type should never appear as a type argument."
-    // let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
-    // Sum (List.zip cons_lst (List.map (Option.map (substituteTypeVars const_tabs tvtab mono_dicts)) abstp_opt_lst))
-
-// type either<<'a, 'b>> = Left of 'a | Right of 'b
-// type eitherLI<<'b>> = either<<int,'b>>
-// type eitherLIRC = eitherLI<<char>>
-//   = AFTER MONO =>
-//   type either_IC_ = Left_IC_ of int | Right_IC_ of char
-//   type eitherLI_C_ = either_IC_
-//   type eitherLIRC__ = eitherLI_C_
-
-and rec makeConcreteType (const_tabs : ConstantTables)
-                         (tvtab : TypeVarTable)
-                         (mono_dicts : MonoDicts)
-                         ((tp_pars, abstp) : (TypeVar list)*AbsType)
-                         (tp_args : Type list) =
-  let mCT = makeConcreteType const_tabs tvtab mono_dicts
-  let typedec_tvtab = SymTab.fromList (List.zip tp_pars tp_args)
-  match abstp with
-  | Base btp -> abstp
-  | Array arrtp -> Array (mCT (tp_pars, arrtp) tp_args)
-  | Tuple abstps -> Tuple (List.map (fun abstp -> mCT (tp_pars, abstp) tp_args) abstps)
-  | TypeVar v ->
-    match SymTab.lookup v typedec_tvtab with
-    | Some tp -> tp
-    | None -> failwith "TypeVar in TypeDec not in arguments. Should have been caught previously."
-  | TypeId (tp_id, tp_id_abstp_args) ->
-    let tp_id_tp_args = List.map (substituteTypeVars tvtab) tp_id_abstp_args
-    if tp_id = tp_id_being_made_concrete && tp_args = 
-    let new_tp_id = typeIdToNewTypeId const_tabs tvtab mono_dicts (tp_id, tp_id_tp_args)
-    TypeId (new_tp_id, [])
-  | Sum cons_abstp_opt_lst ->
-    let (old_cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
-    let new_cons_lst = List.map (fun cons -> newCname mono_dicts.new_tps cons tp_args) old_cons_lst
-    List.iter2 (fun old_cons new_cons -> mono_dicts.new_cons.Add((old_cons, tp_args), new_cons)) old_cons_lst new_cons_lst
-    let tp_opt_lst = List.map (fun abstp_opt -> Option.map (fun abstp -> mCT (tp_pars, abstp) tp_args)) abstp_opt_lst
-    Sum (List.zip new_cons_lst tp_opt_lst)
-
-type tree<<'a, 'b>> = Branch of (tree<<'b, 'a>>, tree<<'b, 'a>>) | LeafA of 'a | LeafB of 'b
-Branch<<int, char>> (LeafA<<int, char>> 10, LeafB<<int, char>> 'c')
-tree<<'a = int, 'b = char>> =
-  old_cons_lst = [Branch, LeafA, LeafB]
-  abstp_opt_lst = [Some (tree<<'b, 'a>>, tree<<'b, 'a>>), Some 'a, Some 'b]
-  new_cons_lst = [Branch_IC_, LeafA_IC_, LeafB_IC_]
-  tp_opt_lst = 
-
-
-// !!! Try replacing all calls to substituteTypeVars with makeConcreteType.
-and rec typeIdToNewTypeId (const_tabs : ConstantTables)
-                          (tvtab : TypeVarTable)
-                          (mono_dicts : MonoDicts)
-                          ((tp_id, abstp_args) : (TypeName*(AbsType list)))
-                          : TypeName =
-  let ttab = const_tabs.ttab
-  let (new_tps, new_cons) = (mono_dicts.new_tps, mono_dicts.new_cons)
-  let tp_args = List.map (substituteTypeVars tvtab) abstp_args
-  // If type has already been renamed... just return the new type name
-  if new_tps.ContainsKey((tp_id, tp_args)) then
-    fst new_tps[(tp_id, tp_args)]
-  else
-    // Give the type a new unused name
-    let new_tp_id = newTname new_tps tp_id tp_args // Since we have already called substituteTypeVars on the tp_args we assume that all the type ids in type args have been monomorphized
-    let (tp_pars, abstp) =
-      match SymTab.lookup cons_tp_id ttab with
-      | None ->  failwith "TypeId in ConsTable was not in TypeTable"
-      | Some tup -> tup
-    let new_tp = makeConcreteType const_tabs tvtab mono_dicts (tp_pars, abstp) tp_args //Slå op i ttab, få type kald makeConcreteType med typen, type parametrene og type argumenterne
-
-    new_tps.Add((tp_id, tp_args), (new_tp_id, new_tp))
-
-    // Go through type and substitute all things
-
-  
-
-  
-
-let rec monomorphizeExp (const_tabs : ConstantTables)
+let rec monomorphizeExp (ftab : AbsFunTable)
                         (tvtab : TypeVarTable)
-                        (mono_dicts : MonoDicts)
+                        (calls : FunToNewFun)
                         (e : TypedExp)
                         : MonomorphizedExp =
-  let (ttab, ctab, ftab) = (const_tabs.ttab, const_tabs.ctab, const_tabs.ftab)
-  let (calls, new_tps, new_cons) = (mono_dicts.calls, mono_dicts.new_tps, mono_dicts.new_cons)
-  let atp_to_tp = absTypeToType tvtab
-  let atps_to_tps =  List.map (atp_to_tp)
-  let Mono = monomorphizeExp const_tabs tvtab mono_dicts
+  let Mono = monomorphizeExp ftab tvtab calls
   let Monos = List.map Mono 
-  let Monos_tps = List.map (fun (e, tp) -> (Mono e, atp_to_tp tp))
-  let MonoFArg = monomorphizeFunArg const_tabs tvtab mono_dicts
+  let Monos_tps = List.map (fun (e, tp) -> (Mono e, absTypeToType tvtab tp))
+  let MonoFArg = monomorphizeFunArg calls ftab tvtab
+  let atp_to_tp = absTypeToType tvtab
+  let atps_to_tps =  List.map (absTypeToType tvtab)
   match e with
   | Constant (v, p) -> Constant (v, p)
   | StringLit (s, p) -> StringLit (s, p)
   | Read (btp, p) -> Read (btp, p)
   | ArrayLit (es, t, p) -> ArrayLit (Monos es, atp_to_tp t, p)
   | TupleLit (es, t, p) -> TupleLit (Monos es, atp_to_tp t, p)
-  | SumLit (cons, tp_args_opt, exp_opt, p) -> failwith "not implemen."
-    
-
+  | SumLit (cons, abstp_args_opt, exp_opt, p) ->
+    let tp_args_opt = Option.map atps_to_tps abstp_args_opt
+    let mono_exp_opt =
+      match exp_opt with
+      | Some exp -> Some (Mono exp)
+      | None -> None
+    SumLit (cons, tp_args_opt, mono_exp_opt, p)
   | Length (e, t, p) -> Length (Mono e, atp_to_tp t, p)
   | Var (name, p) -> Var (name, p)
   | Not    (e, p) -> Not (Mono e, p)
@@ -218,7 +100,14 @@ let rec monomorphizeExp (const_tabs : ConstantTables)
   | Or     (e1, e2, p) -> Or     (Mono e1, Mono e2, p)
   | Equal  (e1, e2, t, p) -> Equal  (Mono e1, Mono e2, absTypeToType tvtab t, p)
   | If (cond, e1, e2, p) -> If (Mono cond, Mono e1, Mono e2, p)
-  | Case _ -> failwith "Case of expressions not yet implemented"
+  | Case (match_exp,  cases, p) ->
+    let mono_match_exp = Mono match_exp
+    let (cons_lst, abstp_args_opt_lst, v_opt_lst, case_exp_lst) = List.foldBack (fun (c, t, v, e) (cs, ts, vs, es) -> (c::cs, t::ts, v::vs, e::es)) cases ([], [], [], [])
+    let tp_args_opt_lst = List.map (Option.map atps_to_tps) abstp_args_opt_lst
+    let mono_case_exp_lst = List.map Mono case_exp_lst
+    let mono_cases = List.map2 (fun (cons, tp_args_opt) (v_opt, mono_exp) -> (cons, tp_args_opt, v_opt, mono_exp)) (List.zip cons_lst tp_args_opt_lst) (List.zip v_opt_lst mono_case_exp_lst)
+    Case (mono_match_exp, mono_cases, p)
+
   | Apply (fname, var_tps_opt, es_tps, p) ->
     match fname with
     | "chr" | "ord" -> Apply (fname, None, Monos_tps es_tps, p)
@@ -232,7 +121,9 @@ let rec monomorphizeExp (const_tabs : ConstantTables)
         let (fname', _) = calls.[(fname, var_tps')]
         Apply (fname', None, Monos_tps es_tps, p)
       else 
-        let typed_fname = typedFname new_tps fname var_tps' // If it does not have any type arguments then we add "_" at the end.
+        let typed_fname =
+          if tpvars = [] then fname
+          else typedFname fname var_tps'
         let ftvtab = SymTab.fromList (List.zip tpvars var_tps') 
         calls.Add((fname, var_tps'),(typed_fname, ftvtab))
         Apply (typed_fname, None, Monos_tps es_tps, p)
@@ -246,13 +137,11 @@ let rec monomorphizeExp (const_tabs : ConstantTables)
   | Scan   (farg, e1, e2, t, p) ->  Scan (MonoFArg farg, Mono e1, Mono e2, absTypeToType tvtab t, p)
   | Let (pat, e, tp, body, p) -> Let (pat, Mono e, absTypeToType tvtab tp, Mono body, p)
 
-and monomorphizeFunArg (const_tabs : ConstantTables)
+and monomorphizeFunArg (calls : FunToNewFun)
+                       (ftab : AbsFunTable)
                        (tvtab : TypeVarTable)
-                       (mono_dicts : MonoDicts)
                        (farg : TypedFunArg)
                        : MonomorphizedFunArg =
-  let ftab = const_tabs.ftab
-  let calls = mono_dicts.calls
   match farg with
   | FunName (fname, var_tps_opt) ->
     match fname with
@@ -265,7 +154,8 @@ and monomorphizeFunArg (const_tabs : ConstantTables)
         let (fname', _) = calls.[(fname, var_tps')]
         FunName (fname', None)
       else 
-        let fname' = typedFname mono_dicts.new_tps fname var_tps' // If it does not have any type arguments then we add "_" at the end.
+        let fname' = if tpvars = [] then fname
+                     else typedFname fname var_tps'
         let ftvtab = SymTab.fromList (List.zip tpvars var_tps') 
         calls.Add((fname, var_tps'),(fname', ftvtab))
         FunName (fname', None)
@@ -273,41 +163,37 @@ and monomorphizeFunArg (const_tabs : ConstantTables)
   | Lambda (rettype, parms, body, p) ->
     let rettype' = absTypeToType tvtab rettype
     let parms' = List.map (absTypeParamToTypeParam tvtab) parms
-    let body' = monomorphizeExp const_tabs tvtab mono_dicts body
+    let body' = monomorphizeExp ftab tvtab calls body
     Lambda (rettype', parms', body', p)
 
-let monomorphizeFunDec (const_tabs : ConstantTables)
-                       (mono_dicts : MonoDicts)
+let monomorphizeFunDec (absftab : AbsFunTable)
+                       (calls : FunToNewFun)
                        (fname : string)
                        (var_tps' : Type list)
                        (fname' : string)
                        (tvtab : TypeVarTable)
                        : (MonomorphizedFunDec * FunToNewFun) =
-  let absftab = const_tabs.ftab
-  let calls = mono_dicts.calls
   match SymTab.lookup fname absftab with
-  | None   -> raise (MyError((sprintf "Could not find function %s" fname), (0,0)))
-  | Some (FunDec (fname, tpvars, rettype, parms, body, fpos)) ->
-    let body'  = monomorphizeExp const_tabs tvtab mono_dicts body
-    let rettype' = absTypeToType tvtab rettype
-    let parms' = List.map (absTypeParamToTypeParam tvtab) parms
-    (FunDec (fname', [], rettype', parms', body', fpos), calls)
+    | None   -> raise (MyError((sprintf "Could not find function %s" fname), (0,0)))
+    | Some (FunDec (fname, tpvars, rettype, parms, body, fpos)) ->
+      let body'  = monomorphizeExp absftab tvtab calls body
+      let rettype' = absTypeToType tvtab rettype
+      let parms' = List.map (absTypeParamToTypeParam tvtab) parms
+      (FunDec (fname', [], rettype', parms', body', fpos), calls)
 
 let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
-  let fdecs = match prog with
-              | ([], fdecs) -> fdecs
-              | _ -> failwith "Type Declarations not implemented in Monomorphization."
+  let (abstdecs, fdecs) = prog
   let absftab = SymTab.fromList (List.map2 (fun (FunDec (fname, _, _, _, _, _)) f -> (fname, f)) fdecs fdecs)
-  let const_tabs = {ttab = buildTtab abstdecs; ctab = buildCtab abstdecs; ftab = absftab}
-  let mono_dicts : MonoDicts = { calls = FunToNewFun(); new_tps = TypeToNewType(); new_cons = ConsToNewCons() }
-  let mainf = 
-    match SymTab.lookup "main" absftab with
-    | None   -> raise (MyError("Could not find the main function", (0,0)))
-    | Some (FunDec (fname, tpvars, rettype, parms, body, fpos)) ->
-      let body' = monomorphizeExp const_tabs (SymTab.empty()) mono_dicts body
-      let rettype' = absTypeToType (SymTab.empty()) rettype
-      let parms' = List.map (absTypeParamToTypeParam (SymTab.empty())) parms
-      FunDec (fname, [], rettype', parms', body', fpos)
+  
+
+  let (mainf, calls) = match SymTab.lookup "main" absftab with
+                        | None   -> raise (MyError("Could not find the main function", (0,0)))
+                        | Some (FunDec (fname, tpvars, rettype, parms, body, fpos)) ->
+                          let calls = FunToNewFun()
+                          let body' = monomorphizeExp absftab (SymTab.empty()) calls body
+                          let rettype' = absTypeToType (SymTab.empty()) rettype
+                          let parms' = List.map (absTypeParamToTypeParam (SymTab.empty())) parms
+                          (FunDec (fname, [], rettype', parms', body', fpos), calls)
 
   let rec monomorphizeFunCalls mono_fundecs (calls: FunToNewFun) : MonomorphizedFunDec list =
     // Check that there are no more than 
@@ -324,34 +210,21 @@ let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
                     else ()
                   )
     checkPolymorphismDepth ()
-  //   let calls_newfunc_names_set = calls.Values |> Seq.map (fun (first, _, _) -> first) |> Set.ofSeq
-  //   let mono_fundecs_names_set = Set.ofList (List.map getFunName mono_fundecs)
-  //   let calls_mono_fundecs_diff = Set.difference calls_newfunc_names_set mono_fundecs_names_set |> Set.toList
-  //   match calls_mono_fundecs_diff with
-  //     | [] -> mono_fundecs
-  //     | fname'::fns ->
-  //       let calls_as_list = calls |> Seq.map (fun kvp -> (kvp.Key, kvp.Value)) |> Seq.toList
-  //       let ((fname, var_tps'), (fname', tvtab, call_path)) = List.find (fun ((_, _), (f', _, _)) -> f' = fname') calls_as_list
-  //       // CHECK IF FNAME IS IN CALL_PATH, AND NOT EXPANSIVE
-  //       match List.tryFind (fun (fname', _) -> fname = fname') call_path with
-  //       | Some (_, old_tp_args) ->
-  //         if unexpandedTypes old_tp_args var_tps' then ()
-  //         else raise (MyError((sprintf "Function %s has recursive call with expansive types: Old call %s<<%s>> New call %s<<%s>>" fname fname ((String.concat ", " (List.map ppType old_tp_args))) fname ((String.concat ", " (List.map ppType var_tps')))), (0,0)))
-  //       | None -> ()
-  //       let (mono_fundec, calls') = monomorphizeFunDec call_path absftab calls fname var_tps' fname' tvtab
-  //       monomorphizeFunCalls (mono_fundecs@[mono_fundec]) calls'
-  
-  // ([], monomorphizeFunCalls [mainf] calls)
 
     let calls_newfunc_names_set = calls.Values |> Seq.map fst |> Set.ofSeq
     let mono_fundecs_names_set = Set.ofList (List.map getFunName mono_fundecs)
     let calls_mono_fundecs_diff = Set.difference calls_newfunc_names_set mono_fundecs_names_set |> Set.toList
     match calls_mono_fundecs_diff with
-    | [] -> mono_fundecs
-    | fname'::fns ->
-      let calls_as_list = calls |> Seq.map (fun kvp -> (kvp.Key, kvp.Value)) |> Seq.toList
-      let ((fname, var_tps'), (fname', tvtab)) = List.find (fun ((_, _), (f', _)) -> f' = fname') calls_as_list
-      let (mono_fundec, calls') = monomorphizeFunDec const_tabs mono_dicts fname var_tps' fname' tvtab
-      monomorphizeFunCalls (mono_fundecs@[mono_fundec]) calls'
+      | [] -> mono_fundecs
+      | fname'::fns ->
+        let calls_as_list = calls |> Seq.map (fun kvp -> (kvp.Key, kvp.Value)) |> Seq.toList
+        let ((fname, var_tps'), (fname', tvtab)) = List.find (fun ((_, _), (f', _)) -> f' = fname') calls_as_list
+        let (mono_fundec, calls') = monomorphizeFunDec absftab calls fname var_tps' fname' tvtab
+        monomorphizeFunCalls (mono_fundecs@[mono_fundec]) calls'
 
   ([], monomorphizeFunCalls [mainf] calls)
+
+// We assume that we don't have to check that TypeDeclarations are expanding or not as it will be caught by calls.
+// TODO:
+// Add calls like think but for types (and constructors)
+// Rename systematically. And make the TypeId(, tpparms) to a new type with no tpparms.
