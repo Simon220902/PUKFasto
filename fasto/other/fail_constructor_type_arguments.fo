@@ -1,0 +1,19 @@
+//Constructor type expected %i type parameters but got %i type arguments
+
+type a = A of int | B of char
+type b<<'a>> = C of 'a | D of ('a, 'a)
+
+fun int errorA(a a) = 
+    case a of
+      A<<int, char>> i => i
+    | B<<int, char>> c => ord(c)
+
+fun int errorB(b<<int>> b) =
+    case b of
+      C i => i
+    | D tpl =>
+        let (i, _) = tpl in i
+
+fun int main() =
+    //errorA(A 10)
+    errorB(D<<int>> (10, 100))
