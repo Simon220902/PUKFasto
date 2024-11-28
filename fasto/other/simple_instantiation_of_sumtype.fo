@@ -1,0 +1,4 @@
+type option<<'a>> = Some of 'a | None
+
+fun option<<int>> main() =
+    Some<<int>> 10

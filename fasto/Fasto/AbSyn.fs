@@ -172,6 +172,8 @@ let checkValidUseOfTypeParmsType tp_name used_tp_vars_set tp_parm_set = ()
 
 let buildTtab (tdecs : TypeDec<AbsType> list) : TypeTable<AbsType> =
   buildTtab' checkValidUseOfTypeParmsAbsType tdecs
+let buildTtabType (tdecs : TypeDec<Type> list) : TypeTable<Type> =
+  buildTtab' checkValidUseOfTypeParmsType tdecs
 
 let buildCtab (tdecs : TypeDec<GType<'V>> list) : ConsTable =
   let cons_tpid_ls = List.map (fun (tpid, (tp_pars, abstp)) ->
@@ -197,7 +199,7 @@ let untypeToAbsType (untp : Untype) pos : AbsType =
 let rec impossible ((Empty e) : empty) : 'a = impossible e
 
 type Value =
-    IntVal   of int
+  | IntVal   of int
   | BoolVal  of bool
   | CharVal  of char
   | ArrayVal of Value list * Type     (* Type corresponds to the element-type of the array *)
@@ -206,7 +208,7 @@ type Value =
                                                (* Eg. An option<<int>> value of None would be SumVal ("None", None, TypeId ("option", Some [Base Int])) *)
 
 type Pat =
-    Wildcard
+  | Wildcard
   // | ConstantPat of Value // Wait until we introduce proper errors in pattern matching
   | Variable of VarName
   | TuplePat of Pat list
@@ -347,7 +349,7 @@ let getFunArgs (FunDec(_, _, _, arg, _, _)) = arg
 let getFunBody (FunDec(_, _, _, _, bdy, _)) = bdy
 let getFunPos  (FunDec(_, _, _, _, _, pos)) = pos
 
-type Prog<'T> = (TypeDec<'T> list) * (FunDec<'T> list)
+type Prog<'TpTDec, 'TpFDec> = (TypeDec<'TpTDec> list) * (FunDec<'TpFDec> list)
 
 (****************************************************)
 (********** Pretty-Printing Functionality ***********)
@@ -467,10 +469,10 @@ let ppTypeDec d pp_tp (tpdec : TypeDec<'T>) =
 
 
 (* Pretty pringint a program *)
-let ppProg pp_tp (p : Prog<'T>) =
+let ppProg pp_TDectp pp_FDectp (p : Prog<'TpTDec, 'TpFDec>) =
   let (tdecs, fdecs) = p
-  (String.concat "\n\n" (List.map (ppTypeDec 0 pp_tp) tdecs)) + "\n\n" +
-  (String.concat "\n\n" (List.map (ppFun pp_tp 0) fdecs)) + "\n"
+  (String.concat "\n\n" (List.map (ppTypeDec 0 pp_TDectp) tdecs)) + "\n\n" +
+  (String.concat "\n\n" (List.map (ppFun pp_FDectp 0) fdecs)) + "\n"
 
 let expPos = function
   | Constant (_, p) -> p
@@ -518,6 +520,6 @@ type UntypedFunArg = FunArg<Untype>
 type TypedFunArg = FunArg<AbsType>
 type MonomorphizedFunArg = FunArg<Type>
 
-type UntypedProg = Prog<Untype>
-type TypedProg = Prog<AbsType>
-type MonomorphizedProg = Prog<Type>
+type UntypedProg = Prog<Untype, Untype>
+type TypedProg = Prog<AbsType, AbsType>
+type MonomorphizedProg = Prog<AbsType, Type>
