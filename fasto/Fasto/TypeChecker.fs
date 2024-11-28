@@ -656,7 +656,7 @@ let checkFun  (const_tabs : ConstantTables)
     // Check that the function is internally consistent.
     checkFunWithVtable const_tabs (SymTab.empty()) funpos fundec
 
-let checkProg (prog : Prog<Untype>) : Prog<AbsType> =
+let checkProg (prog : Prog<Untype, Untype>) : Prog<AbsType, AbsType> =
     let (untype_tdecs, funDecs) = prog
     let tdecs = tdecsUntypedToAbsType untype_tdecs
     let ftab = List.fold updateFunctionTable initFunctionTable funDecs

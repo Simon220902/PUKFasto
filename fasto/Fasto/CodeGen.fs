@@ -19,8 +19,25 @@ exception MyError of string * Position
 
 type RegTree = TupleReg of (RegTree list) | Place of reg
 
-type FunTable = SymTab.SymTab<MonomorphizedFunDec>
 type VarTable = SymTab.SymTab<RegTree>
+type ConstantTables = { ttab: TypeTable<AbsType>; ctab: ConsTable}
+
+
+// COPIED FROM TypeChecker:
+let rec substituteTypeVars tvtab abstp =
+  match abstp with
+  | Base btp -> Base btp
+  | Array abstp -> Array (substituteTypeVars tvtab abstp)
+  | Tuple asbtps -> Tuple (List.map (substituteTypeVars tvtab) asbtps)
+  | TypeVar s ->
+    match SymTab.lookup s tvtab with
+    | Some abstp -> abstp
+    | None -> failwith "Type variable not bound to type. Should have been caught by above if-statement."
+  | TypeId (tp_id, tp_args) ->
+    TypeId (tp_id, List.map (substituteTypeVars tvtab) tp_args)
+  | Sum cons_abstp_opt_lst ->
+    let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+    Sum (List.zip cons_lst (List.map (Option.map (substituteTypeVars tvtab)) abstp_opt_lst))
 
 
 let predefinedFunctions = ["ord" ; "chr"]
@@ -39,13 +56,11 @@ let newReg reg_name = RS (newName ("_" + reg_name))
 
 let rec newRegTree (name : string) (tp : Type) : RegTree =
   match tp with
-    | Base Int | Base Bool | Base Char | Array _ ->
+    | Base Int | Base Bool | Base Char | Array _ | TypeId _ | Sum _ -> // Sum is also here since let-statement's "type" will be the SumType.
       Place (newReg name)
     | Tuple tps ->
       TupleReg (List.map (newRegTree name) tps)
     | TypeVar e -> impossible e
-    | TypeId _ -> failwith "TypeDec not implemented in CodeGen."
-    | Sum _ -> failwith "Sumtypes not implemented in CodeGen."
 
 let rec copyRegTree (new_name : string) (reg_tree : RegTree) : RegTree =
   match reg_tree with
@@ -117,28 +132,28 @@ type ElemSize = ESByte | ESWord
 
 let getElemSize (tp : Type) : ElemSize =
     match tp with
-      | Base Char  -> ESByte
-      | Base Bool  -> ESByte
-      | _          -> ESWord
+    | Base Char  -> ESByte
+    | Base Bool  -> ESByte
+    | _          -> ESWord
 
 let rec getElemSizes (tp : Type) : ElemSize list =
   match tp with
-    | Tuple tps -> List.collect getElemSizes tps
-    | _ -> [getElemSize tp]
+  | Tuple tps -> List.collect getElemSizes tps
+  | _ -> [getElemSize tp]
 
 let elemSizeToInt (elmsz : ElemSize) : int =
     match elmsz with
-      | ESByte -> 1
-      | ESWord -> 4
+    | ESByte -> 1
+    | ESWord -> 4
 
 (* Pick the correct instruction from the element size. *)
 let Load elem_size = match elem_size with
-                            | ESByte -> LBU
-                            | ESWord -> LW
+                     | ESByte -> LBU
+                     | ESWord -> LW
 
 let Store elem_size = match elem_size with
-                            | ESByte -> SB
-                            | ESWord -> SW
+                      | ESByte -> SB
+                      | ESWord -> SW
 
 (* Generates the code to check that the array index is within bounds *)
 let checkBounds  ( arr_beg : reg
@@ -193,25 +208,25 @@ let compileOffsetRegsCode (size_reg : reg) (byte_size_offset_reg : reg) (word_si
   let word_offset_code = [SLLI (word_size_offset_reg, size_reg, 2) ]
   let offsets_code = Set.fold (fun code es ->
                                 match es with
-                                  | ESByte -> code@byte_offset_code
-                                  | ESWord -> code@word_offset_code
+                                | ESByte -> code@byte_offset_code
+                                | ESWord -> code@word_offset_code
                               ) [] (Set.ofList elem_sizes)
   offsets_code
 
 let compileArrayAddresses (addr_reg_list : reg list) (byte_size_offset_reg : reg) (word_size_offset_reg: reg) (elem_sizes : ElemSize list) (place : reg) : Instruction list =
   let addr_offset_code = 
     match addr_reg_list with
-      | r::rs -> [ ADDI (r, place, 4) ]
-      | [] -> [] //failwith "Arrays of the empty tuple not yet implemented."
+    | r::rs -> [ ADDI (r, place, 4) ]
+    | [] -> [] //failwith "Arrays of the empty tuple not yet implemented."
   let choose_offset_reg = function
-      | ESByte -> byte_size_offset_reg
-      | ESWord -> word_size_offset_reg
+    | ESByte -> byte_size_offset_reg
+    | ESWord -> word_size_offset_reg
       
   let rec compileStartAddressesHelper elem_sizes addr_reg_list code =
     match (elem_sizes, addr_reg_list) with
-      | (esz1::eszs, a1::a2::ass) ->
-        compileStartAddressesHelper (eszs) (a2::ass) (code @ [ADD (a2, a1, (choose_offset_reg esz1))])
-      | _ -> code
+    | (esz1::eszs, a1::a2::ass) ->
+      compileStartAddressesHelper (eszs) (a2::ass) (code @ [ADD (a2, a1, (choose_offset_reg esz1))])
+    | _ -> code
   addr_offset_code @ compileStartAddressesHelper elem_sizes addr_reg_list []
 (* dynalloc(size_reg, reg_tree, ty) generates code for allocating arrays of heap
    memory by incrementing the Rhp register (heap pointer) by a number of words.
@@ -261,6 +276,19 @@ let dynalloc (size_reg : reg,
                         ; SW (size_reg, place, 0) ]
 
     (init_offset_regs_code @ allocate_code @ arr_addr_code, addr_reg_list)
+
+let allocSumType (place : reg)
+                 (sat_data_tp_opt : Type option) =
+  // One word for cons_id
+  // x words for sat_data_tp_opt
+  // Calculate amount of data to be allocated.
+  let words = 1 + (match sat_data_tp_opt with
+                  | Some sat_data_tp ->
+                    getElemSizes sat_data_tp
+                    |> List.length // This is needed since all elements of a tuple must be word aligned.
+                  | None -> 0)
+  [ MV (place, Rhp)
+  ; ADDI (Rhp, Rhp, 4*words)]
 
 let compileAddIndexToAddresses (addr_reg_list : reg list) (byte_ind_reg : reg) (elem_sizes : ElemSize list) : Instruction list =
   let word_ind_reg = newReg "word_offset_index"
@@ -320,10 +348,12 @@ let applyRegs  ( fid  : addr
     @ stack_move_back_code
 
 (* Compile 'e' under bindings 'vtable', putting the result in register tree 'reg_tree'. *)
-let rec compileExp  (e          : MonomorphizedExp)
+let rec compileExp  (const_tabs : ConstantTables)
+                    (e          : MonomorphizedExp)
                     (vtable    : VarTable)
                     (reg_tree  : RegTree)
                   : Instruction list =
+  let (ttab, ctab) = (const_tabs.ttab, const_tabs.ctab)
   match e with
   | Constant (IntVal n, pos) ->
       [ LI ((unpackRegTreeSingle reg_tree), n) ] (* assembler will generate appropriate
@@ -353,7 +383,7 @@ let rec compileExp  (e          : MonomorphizedExp)
   | Constant (ArrayVal (vs, tp), pos) ->
     (* Create corresponding ArrayLit expression to re-use code. *)
     let arraylit = ArrayLit (List.map (fun v -> Constant (v, pos)) vs, tp, pos)
-    compileExp  arraylit vtable reg_tree
+    compileExp const_tabs arraylit vtable reg_tree
   | Constant (SumVal (_, _, _), _) -> failwith "Sum types not yet implemented in the code gen."
   | ArrayLit (elems, tp, pos) ->
     let elem_sizes = getElemSizes tp
@@ -367,7 +397,7 @@ let rec compileExp  (e          : MonomorphizedExp)
                   dynalloc_code
 
     let compileElem elem_exp =
-      let elem_code = compileExp  elem_exp vtable tmp_reg_tree
+      let elem_code = compileExp const_tabs elem_exp vtable tmp_reg_tree
       let tmp_regs  = regTreeTraversal tmp_reg_tree 
       elem_code 
       @ storeRegsAtAddresses tmp_regs addr_regs elem_sizes
@@ -378,9 +408,62 @@ let rec compileExp  (e          : MonomorphizedExp)
   
   | TupleLit (exps, tp, pos) ->
     let reg_tree = unpackRegTreeTuple reg_tree
-    List.map2 (fun e p -> compileExp  e vtable p) exps reg_tree
+    List.map2 (fun e p -> compileExp const_tabs e vtable p) exps reg_tree
     |> List.concat
-  | SumLit (_, _, _, _) -> failwith "Sum types not implemented in CodeGen."
+  
+  | SumLit (cons, tp_args_opt, exp_opt, pos) ->
+    // Sum of (((ConsName * (GType<'V> option)) list))
+    let tp_id =
+      match SymTab.lookup cons ctab with
+      | Some tp_id -> tp_id
+      | None -> failwith "Constructor not in ctab."
+    let (tp_pars, cons_abstp_opt_lst) =
+      match SymTab.lookup tp_id ttab with
+      | Some (tp_pars, (Sum cons_abstp_opt_lst)) -> (tp_pars, cons_abstp_opt_lst)
+      | _ -> failwith "TypeId of constructor from ctab is not sum type in ttab."
+    
+    let place = unpackRegTreeSingle reg_tree
+
+    let cons_id = List.findIndex (fun (cons', _) -> cons = cons') cons_abstp_opt_lst
+    let cons_id_reg = newReg "cons_id"
+    let cons_id_save_code = [LI (cons_id_reg, cons_id) ; SW (cons_id_reg, place, 0)]
+    
+    let (_, sat_data_abstp_opt) = List.find (fun (cons', _) -> cons = cons') cons_abstp_opt_lst
+    let sat_data_tp_opt = 
+      match sat_data_abstp_opt with
+      | Some sat_data_abstp ->
+        let tvtab = SymTab.fromList (List.zip tp_pars (Option.defaultValue [] tp_args_opt))
+        Some (substituteTypeVars tvtab sat_data_abstp)
+      | None -> None 
+    
+    let (eval_exp_opt_code, save_sat_data_code) =
+      match (sat_data_tp_opt, exp_opt) with
+      | (Some sat_data_tp, Some exp) ->
+        let sat_data_reg_tree = newRegTree "sat_data" sat_data_tp
+        let eval_exp_opt_code = compileExp const_tabs exp vtable sat_data_reg_tree
+        let sat_data_regs = regTreeTraversal sat_data_reg_tree
+        let save_sat_data_code = List.mapi (fun i r -> SW (r, place, 4*(i+1))) sat_data_regs
+        (eval_exp_opt_code, save_sat_data_code)
+      | (None, None) -> ([], [])
+      | _ -> failwith "Constructors expression option did not match sumlits expression option. This should not happen."
+
+    eval_exp_opt_code
+    @ allocSumType place sat_data_tp_opt
+    @ cons_id_save_code
+    @ save_sat_data_code
+    // type option<<'a>> = Some of 'a | None
+    // (["a"], Sum [("Some", Some (TypeVar "a")); ("None", None)])
+    // Some ... => cons_id = 0
+    // None     => cons_id = 1
+    // Eval cons_id = index in cons_tp_opt_lst?
+    // Eval sattelite data.
+    // Some 10 MEM REP: -> [0, 10]
+    // SumVal memory representation: [ cons_id | sattelite_data ]
+
+
+
+
+
     // Allocate a word for the cons-id and space for the result of exp_opt. (We need to get the type from the ConsTable -> TypeTable)
     // Arrays of sum-type values will just be an array of pointers.
     // Equal. 1) Check whether Cons-ids are the same. 2) Find out which cons-id it is and jump to the subroutine that compares its' types.
@@ -388,6 +471,7 @@ let rec compileExp  (e          : MonomorphizedExp)
     // One way to do it is to store [CONS_ID | LENGTH_OF_SUBSEQUENT_DATA | DATA...]
     // type a = A of int | B of int | C of int | 
     // Write is similar to equal, but we need a table of cons-ids -> Cons string constants.
+
   | Var (vname, pos) ->
     let rec mvRegTrees code from_reg_tree to_reg_tree =
       match (from_reg_tree, to_reg_tree) with
@@ -404,15 +488,15 @@ let rec compileExp  (e          : MonomorphizedExp)
   | Plus (e1, e2, pos) ->
       let t1 = newReg "plus_L"
       let t2 = newReg "plus_R"
-      let code1 = compileExp  e1 vtable (Place t1)
-      let code2 = compileExp  e2 vtable (Place t2)
+      let code1 = compileExp const_tabs e1 vtable (Place t1)
+      let code2 = compileExp const_tabs e2 vtable (Place t2)
       code1 @ code2 @ [ADD ((unpackRegTreeSingle reg_tree),t1,t2)]
 
   | Minus (e1, e2, pos) ->
       let t1 = newReg "minus_L"
       let t2 = newReg "minus_R"
-      let code1 = compileExp  e1 vtable (Place t1)
-      let code2 = compileExp e2 vtable (Place t2)
+      let code1 = compileExp const_tabs e1 vtable (Place t1)
+      let code2 = compileExp const_tabs e2 vtable (Place t2)
       code1 @ code2 @ [SUB ((unpackRegTreeSingle reg_tree),t1,t2)]
 
   (* TODO project task 1:
@@ -425,15 +509,15 @@ let rec compileExp  (e          : MonomorphizedExp)
   | Times (e1, e2, pos) ->
       let t1 = newReg "times_L"
       let t2 = newReg "times_R"
-      let code1 = compileExp e1 vtable (Place t1)
-      let code2 = compileExp e2 vtable (Place t2)
+      let code1 = compileExp const_tabs e1 vtable (Place t1)
+      let code2 = compileExp const_tabs e2 vtable (Place t2)
       code1 @ code2 @ [MUL ((unpackRegTreeSingle reg_tree),t1,t2)]
 
   | Divide (e1, e2, (line, _)) ->
       let t1 = newReg "divide_L"
       let t2 = newReg "divide_R"
-      let code1 = compileExp e1 vtable (Place t1)
-      let code2 = compileExp e2 vtable (Place t2)
+      let code1 = compileExp const_tabs e1 vtable (Place t1)
+      let code2 = compileExp const_tabs e2 vtable (Place t2)
 
       let safe_lab = newLab "safe"
       let check_not_zero = [ BNE (t2, Rzero, safe_lab)
@@ -446,26 +530,26 @@ let rec compileExp  (e          : MonomorphizedExp)
 
   | Not (e, pos) ->
       let t = newReg "not_R"
-      let code = compileExp e vtable (Place t)
+      let code = compileExp const_tabs e vtable (Place t)
       code @ [XORI ((unpackRegTreeSingle reg_tree),t,1)]
 
   | Negate (e, pos) ->
       let t = newReg "negate_R"
-      let code = compileExp e vtable (Place t)
+      let code = compileExp const_tabs e vtable (Place t)
       code @ [SUB ((unpackRegTreeSingle reg_tree),Rzero, t)]
 
   | Let (pat, e1, tp, e2, pos) ->
-      let (code1, vtable1) = compilePat pat e1 tp vtable
-      let code2 = compileExp e2 vtable1 reg_tree
+      let (code1, vtable1) = compilePat const_tabs pat e1 tp vtable
+      let code2 = compileExp const_tabs e2 vtable1 reg_tree
       code1 @ code2
 
   | If (e1, e2, e3, pos) ->
       let thenLabel = newLab "then"
       let elseLabel = newLab "else"
       let endLabel = newLab "endif"
-      let code1 = compileCond e1 vtable thenLabel elseLabel
-      let code2 = compileExp e2 vtable reg_tree
-      let code3 = compileExp e3 vtable reg_tree
+      let code1 = compileCond const_tabs e1 vtable thenLabel elseLabel
+      let code2 = compileExp const_tabs e2 vtable reg_tree
+      let code3 = compileExp const_tabs e3 vtable reg_tree
       code1 @ [LABEL thenLabel] @ code2  @
         [ J endLabel; LABEL elseLabel ] @
         code3 @ [LABEL endLabel]
@@ -473,14 +557,14 @@ let rec compileExp  (e          : MonomorphizedExp)
   | Case _ -> failwith "Case of expressions not yet implemented"
   // We know the cases will come in order.
   // Make a list of if-statements on each consid.
-  
+
   
   | Apply (f, None, args_tps, pos) ->
       (* Convention: args in regs (minReg..maxCaller), result in Rrv *)
       let (args, tps) = List.unzip args_tps
       let compileArg arg tp =
             let arg_reg_tree = newRegTree "arg" tp
-            (arg_reg_tree, compileExp arg vtable arg_reg_tree)
+            (arg_reg_tree, compileExp const_tabs arg vtable arg_reg_tree)
       let (arg_reg_trees, argcode) = List.unzip (List.map2 compileArg args tps)
       let applyCode = applyRegs(f, arg_reg_trees, reg_tree, pos)
       List.concat argcode @  (* Evaluate args *)
@@ -505,10 +589,10 @@ let rec compileExp  (e          : MonomorphizedExp)
     let (exps, tps) = List.unzip es_tps
     let exps_code =
       match exps with
-        | [e] -> compileExp e vtable reg_tree
+        | [e] -> compileExp const_tabs e vtable reg_tree
         | _ ->
           let reg_trees = unpackRegTreeTuple reg_tree
-          List.collect (fun (e, rt) -> compileExp e vtable rt) (List.zip exps reg_trees)
+          List.collect (fun (e, rt) -> compileExp const_tabs e vtable rt) (List.zip exps reg_trees)
 
     let rec genWriteCodeCompositeTypes rt tp =
       match tp with
@@ -637,8 +721,8 @@ let rec compileExp  (e          : MonomorphizedExp)
   | Equal (e1, e2, tp, pos) ->
       let t1 = newRegTree "eq_L" tp
       let t2 = newRegTree "eq_R" tp
-      let code1 = compileExp e1 vtable t1
-      let code2 = compileExp e2 vtable t2
+      let code1 = compileExp const_tabs e1 vtable t1
+      let code2 = compileExp const_tabs e2 vtable t2
       let falseLabel = newLab "false"
 
       let rec checkEquality rt1 rt2 tp =
@@ -707,29 +791,22 @@ let rec compileExp  (e          : MonomorphizedExp)
   | Less (e1, e2, pos) ->
       let t1 = newReg "lt_L"
       let t2 = newReg "lt_R"
-      let code1 = compileExp e1 vtable (Place t1)
-      let code2 = compileExp e2 vtable (Place t2)
+      let code1 = compileExp const_tabs e1 vtable (Place t1)
+      let code2 = compileExp const_tabs e2 vtable (Place t2)
       code1 @ code2 @ [SLT ((unpackRegTreeSingle reg_tree),t1,t2)]
 
-  (* TODO project task 1:
-        Look in `AbSyn.fs` for the expression constructors of `And` and `Or`.
-        The implementation of `And` and `Or` is more complicated than `Plus`
-        because you need to ensure the short-circuit semantics, e.g.,
-        in `e1 || e2` if the execution of `e1` will evaluate to `true` then
-        the code of `e2` must not be executed. Similarly for `And` (&&).
-  *)
   | And (e1, e2, pos) ->
       let end_and = newLab "end_and"
       let t1 = newReg "and_L"
-      let code1 = compileExp e1 vtable (Place t1)
-      let code2 = compileExp e2 vtable reg_tree
+      let code1 = compileExp const_tabs e1 vtable (Place t1)
+      let code2 = compileExp const_tabs e2 vtable reg_tree
       [LI ((unpackRegTreeSingle reg_tree), 0)]@code1@[BEQ (t1, Rzero, end_and)]@code2@[LABEL end_and]
 
   | Or (e1, e2, pos) ->
       let end_or = newLab "end_or"
       let t1 = newReg "or_L"
-      let code1 = compileExp e1 vtable (Place t1)
-      let code2 = compileExp e2 vtable reg_tree
+      let code1 = compileExp const_tabs e1 vtable (Place t1)
+      let code2 = compileExp const_tabs e2 vtable reg_tree
       [LI ((unpackRegTreeSingle reg_tree), 1)]@code1@[BNE (t1, Rzero, end_or)]@code2@[LABEL end_or]
 
   (* Indexing:
@@ -740,10 +817,10 @@ let rec compileExp  (e          : MonomorphizedExp)
    *)
   | Index (a_exp, i_exp, ty, pos) ->
       let arr_reg = newReg "arr"
-      let arr_code = compileExp a_exp vtable (Place arr_reg)
+      let arr_code = compileExp const_tabs a_exp vtable (Place arr_reg)
 
       let ind_reg  = newReg "arr_ind"
-      let ind_code = compileExp i_exp vtable (Place ind_reg)
+      let ind_code = compileExp const_tabs i_exp vtable (Place ind_reg)
 
       let (check_code, size_reg) = checkBounds(arr_reg, ind_reg, pos)
       let addr_reg_tree  = newRegTree "addr" ty
@@ -761,14 +838,14 @@ let rec compileExp  (e          : MonomorphizedExp)
                                       | TupleReg lst ->
                                         List.mapi (fun idx elem -> if idx <> i then elem else reg_tree) lst
                                       | _ -> failwith "Type checker should have ensured that a tuple entry only could be made on tuple expression.")
-      compileExp t_exp vtable tuple_reg_tree
+      compileExp const_tabs t_exp vtable tuple_reg_tree
 
   (* Second-Order Array Combinators (SOACs):
      iota, map, reduce
   *)
   | Iota (n_exp, (line, _)) ->
       let size_reg = newReg "size"
-      let n_code = compileExp n_exp vtable (Place size_reg)
+      let n_code = compileExp const_tabs n_exp vtable (Place size_reg)
       (* size_reg is now the integer n. *)
 
       (* Check that array size N >= 0:
@@ -816,7 +893,7 @@ let rec compileExp  (e          : MonomorphizedExp)
 
   | Length(arr, _, pos) ->
       let arr_addr = newReg "len_arr"
-      let code1    = compileExp arr vtable (Place arr_addr)
+      let code1    = compileExp const_tabs arr vtable (Place arr_addr)
       code1 @ [ LW((unpackRegTreeSingle reg_tree), arr_addr, 0) ]
 
   | Map (farg, arr_exp, elem_type, ret_type, pos) ->
@@ -827,7 +904,7 @@ let rec compileExp  (e          : MonomorphizedExp)
       let src_addr_reg_list = newRegTree "src_arr_addr" elem_type |> regTreeTraversal
       let arg_reg_tree = newRegTree "arg" elem_type
       let res_reg_tree = newRegTree "res" ret_type
-      let arr_code = compileExp arr_exp vtable (Place src_arr_reg)
+      let arr_code = compileExp const_tabs arr_exp vtable (Place src_arr_reg)
       let place = unpackRegTreeSingle reg_tree
 
       let get_size_code = [ LW (size_reg, src_arr_reg, 0) ]
@@ -846,7 +923,7 @@ let rec compileExp  (e          : MonomorphizedExp)
 
       let loop_map_code = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list src_sizes
                         @ incrementAddressesByElemSize src_addr_reg_list src_sizes
-                        @ applyFunArg(farg, [arg_reg_tree], vtable, res_reg_tree, pos)
+                        @ applyFunArg const_tabs (farg, [arg_reg_tree], vtable, res_reg_tree, pos)
                         @ storeRegsAtAddresses (regTreeTraversal res_reg_tree) dst_addr_reg_list dst_sizes
                         @ incrementAddressesByElemSize dst_addr_reg_list dst_sizes
 
@@ -873,10 +950,10 @@ let rec compileExp  (e          : MonomorphizedExp)
       let src_addr_reg_list = newRegTree "src_arr_addr" tp |> regTreeTraversal
       let arg_reg_tree = newRegTree "arg" tp
       
-      let arr_code = compileExp arr_exp vtable (Place src_arr_reg)
+      let arr_code = compileExp const_tabs arr_exp vtable (Place src_arr_reg)
       let get_size_code = [ LW(size_reg, src_arr_reg, 0) ]
 
-      let acc_code = compileExp acc_exp vtable reg_tree
+      let acc_code = compileExp const_tabs acc_exp vtable reg_tree
 
       let src_start_addr_code = compileStartArrayAddresses src_addr_reg_list size_reg src_sizes src_arr_reg
       
@@ -888,7 +965,7 @@ let rec compileExp  (e          : MonomorphizedExp)
                              ]
       let loop_reduce_code   = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list src_sizes
                              @ incrementAddressesByElemSize src_addr_reg_list src_sizes
-                             @ applyFunArg(binop, [reg_tree; arg_reg_tree], vtable, reg_tree, pos)
+                             @ applyFunArg const_tabs (binop, [reg_tree; arg_reg_tree], vtable, reg_tree, pos)
       let loop_footer_code = [ ADDI (i_reg, i_reg, 1)
                              ; J loop_beg
                              ; LABEL loop_end
@@ -904,7 +981,7 @@ let rec compileExp  (e          : MonomorphizedExp)
   | Replicate (n_exp, a_exp, a_type, (line, _)) ->
       let a_sizes = getElemSizes a_type
       let size_reg = newReg "size"
-      let n_code = compileExp n_exp vtable (Place size_reg)
+      let n_code = compileExp const_tabs n_exp vtable (Place size_reg)
       let safe_lab = newLab "safe"
       let checksize_code = [ BGE (size_reg, Rzero, safe_lab)
                       ; LI (Ra0, line)
@@ -915,7 +992,7 @@ let rec compileExp  (e          : MonomorphizedExp)
       let place = unpackRegTreeSingle reg_tree
 
       let a_reg_tree = newRegTree "elem" a_type
-      let a_code = compileExp a_exp vtable a_reg_tree
+      let a_code = compileExp const_tabs a_exp vtable a_reg_tree
 
       let (dynalloc_code, dst_addr_reg_list) = dynalloc (size_reg, place, a_type)
       let i_reg = newReg "i"
@@ -958,7 +1035,7 @@ let rec compileExp  (e          : MonomorphizedExp)
       let bool_tmp_reg = newReg "bool_tmp"
       let place = unpackRegTreeSingle reg_tree
 
-      let arr_code = compileExp arr_exp vtable (Place src_arr_reg)
+      let arr_code = compileExp const_tabs arr_exp vtable (Place src_arr_reg)
       let get_size_code = [ LW (size_reg, src_arr_reg, 0) ]
 
       let i_reg = newReg "i"
@@ -983,7 +1060,7 @@ let rec compileExp  (e          : MonomorphizedExp)
 
       let loop_filter_mask_body_code  = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list sizes
                                       @ incrementAddressesByElemSize src_addr_reg_list sizes
-                                      @ applyFunArg(farg, [arg_reg_tree], vtable, (Place cond_reg), pos)
+                                      @ applyFunArg const_tabs (farg, [arg_reg_tree], vtable, (Place cond_reg), pos)
                                       @ [ SB (cond_reg, bool_addr_reg, 0)
                                         ; ADD (j_reg, j_reg, cond_reg)
                                         ; ADDI (bool_addr_reg, bool_addr_reg, (elemSizeToInt ESByte))]
@@ -1046,9 +1123,9 @@ let rec compileExp  (e          : MonomorphizedExp)
       let (dynalloc_code, dst_addr_reg_list) = dynalloc (size_reg, place, tp)
       let src_start_addr_code = compileStartArrayAddresses src_addr_reg_list size_reg sizes src_arr_reg
 
-      let arr_code = compileExp arr_exp vtable (Place src_arr_reg)
+      let arr_code = compileExp const_tabs arr_exp vtable (Place src_arr_reg)
       let get_size_code = [ LW (size_reg, src_arr_reg, 0) ]
-      let e_code = compileExp e_exp vtable res_reg_tree
+      let e_code = compileExp const_tabs e_exp vtable res_reg_tree
       let init_reg = [ MV (i_reg, Rzero) ]
 
       let loop_header = [ LABEL (loop_beg)
@@ -1057,7 +1134,7 @@ let rec compileExp  (e          : MonomorphizedExp)
 
       let loop_scan = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list sizes
                      @ incrementAddressesByElemSize src_addr_reg_list sizes
-                     @ applyFunArg (binop, [res_reg_tree; arg_reg_tree], vtable, res_reg_tree, pos)
+                     @ applyFunArg const_tabs (binop, [res_reg_tree; arg_reg_tree], vtable, res_reg_tree, pos)
                      @ storeRegsAtAddresses (regTreeTraversal res_reg_tree) dst_addr_reg_list sizes
                      @ incrementAddressesByElemSize dst_addr_reg_list sizes
 
@@ -1076,7 +1153,8 @@ let rec compileExp  (e          : MonomorphizedExp)
       @ loop_scan
       @ loop_footer
 
-and applyFunArg ( ff     : MonomorphizedFunArg
+and applyFunArg (const_tabs : ConstantTables)
+                ( ff     : MonomorphizedFunArg
                 , args   : RegTree list
                 , vtable : VarTable
                 , reg_tree  : RegTree
@@ -1100,28 +1178,30 @@ and applyFunArg ( ff     : MonomorphizedFunArg
       let pats = List.map (fun (Param (pat, ty)) -> pat) parms
       let vtable' = List.fold2 bindParamPat vtable pats args
       let tmp_reg_tree = newRegTree "fun_arg_res" ret_tp // This is needed when we have arrays as input
-      // compileExp body vtable' reg_tree
-      compileExp body vtable' tmp_reg_tree
+      // compileExp const_tabs body vtable' reg_tree
+      compileExp const_tabs body vtable' tmp_reg_tree
       @ List.map MV (List.zip (regTreeTraversal reg_tree) (regTreeTraversal tmp_reg_tree)) // Copy from tmp regs to place.
 
 (* compile condition *)
-and compileCond  (c      : MonomorphizedExp)
+and compileCond  (const_tabs : ConstantTables)
+                 (c      : MonomorphizedExp)
                  (vtable : VarTable)
                  (tlab   : addr)
                  (flab   : addr)
                : Instruction list =
   let t1 = newReg "cond"
-  let code1 = compileExp c vtable (Place t1)
+  let code1 = compileExp const_tabs c vtable (Place t1)
   code1 @ [BNE (t1, Rzero, tlab); J flab]
 
 (* compile let declaration *)
-and compilePat  (pat : Pat)
+and compilePat  (const_tabs : ConstantTables)
+                (pat : Pat)
                 (e : MonomorphizedExp)
                 (tp : Type)
                 (vtable : VarTable)
               : (Instruction list * VarTable) =
   let reg_tree = newRegTree "let_tmp" tp
-  let code = compileExp e vtable reg_tree
+  let code = compileExp const_tabs e vtable reg_tree
 
   let rec bindRegTree vtable pat reg_tree =
     match (pat, reg_tree) with
@@ -1174,7 +1254,7 @@ and getArgs  (parms   : Param<Type> list)
   (args_code, vtable')
   
 (* compile function declaration *)
-and compileFun (fundec : MonomorphizedFunDec) : Instruction list =
+and compileFun (const_tabs : ConstantTables) (fundec : MonomorphizedFunDec) : Instruction list =
     let (FunDec (fname, tp_vars, resty, args, exp, (line,col))) = fundec
     if tp_vars <> [] then failwith "FunDec not yet implemented for TypeVars in compileFun."
     (* make a vtable from bound formal parameters,
@@ -1186,7 +1266,7 @@ and compileFun (fundec : MonomorphizedFunDec) : Instruction list =
     
     (* function return value *)
     let rtmps = newRegTree (fname + "_res") resty
-    let body = compileExp exp vtable_local rtmps (* target expr *)
+    let body = compileExp const_tabs exp vtable_local rtmps (* target expr *)
 
     (* Generator code for moving return value into registers and possibly onto stack.  *)
     let (return_code, _, real_reg_return_list) = storeMoveCode maxNumArgRetReg rtmps stack_return_location
@@ -1216,12 +1296,11 @@ and compileFun (fundec : MonomorphizedFunDec) : Instruction list =
      JR (Rra, [])]        (* return *)
 
 (* compile program *)
-let compile (funs : MonomorphizedProg) : Instruction list =
+let compile (prog : MonomorphizedProg) : Instruction list =
   stringTable := []
-  let fdecs = match funs with
-              | ([], fdecs) -> fdecs
-              | _ -> failwith "Type Declarations not implemented for CodeGen."
-  let funsCode = List.concat (List.map compileFun fdecs)
+  let (tdecs, fdecs) = prog
+  let const_tabs = {ttab = buildTtab tdecs; ctab = buildCtab tdecs}
+  let funsCode = List.concat (List.map (compileFun const_tabs) fdecs)
   let stringdata = List.map buildString (!stringTable)
   let main_prog =
       [TEXT "0x00400000"]

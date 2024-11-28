@@ -22,12 +22,7 @@ type AbsFunTable = SymTab.SymTab<TypedFunDec>
 type VarTable = SymTab.SymTab<AbsType>
 type TypeVarTable = SymTab.SymTab<Type>
 
-
 type FunToNewFun = Dictionary<(string*(Type list)), (string*TypeVarTable)>
-
-// type option<<'a> = Some of 'a | None
-// Some<<int>> 10 --> TYPETONEWTYPE = "option", [int] -> "option_I", Sum [("Some_I", Some int), ("None_I", None)]
-// Some<<int>> 12 --> Simply gets translated to Some_I 12
 
 let typedFname (name : string) (tps : Type list) : string = //Make sure generated name does not collide with any name already in ftable.
   let rec typedFnameHelper (tp: Type) : string =
@@ -48,13 +43,14 @@ let rec absTypeToType tvtab abstp : Type = // We know they will be bound since w
   | Base btp -> Base btp
   | Tuple abstps -> Tuple (List.map (absTypeToType tvtab) abstps)
   | Array abstp -> Array (absTypeToType tvtab abstp)
-  | TypeVar s -> match SymTab.lookup s tvtab with
-                 | Some tp -> tp
-                 | None -> failwith (sprintf "TYPEVAR '%s NOT PRESENT IN tvtab." s)
+  | TypeVar s -> 
+    match SymTab.lookup s tvtab with
+    | Some tp -> tp
+    | None -> failwith (sprintf "TYPEVAR '%s NOT PRESENT IN tvtab." s)
   | TypeId (tp_id, abstp_args) -> TypeId (tp_id, List.map (absTypeToType tvtab) abstp_args)
   | Sum cons_abstp_opt_lst ->
     let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
-    let tp_opt_lst = List.map (Option.map (absTypeToType (SymTab.empty()))) abstp_opt_lst
+    let tp_opt_lst = List.map (Option.map (absTypeToType tvtab)) abstp_opt_lst
     Sum (List.zip cons_lst tp_opt_lst)
     //failwith "Sumtypes should never occur explicitly only in tpdec."
 
@@ -64,14 +60,13 @@ let rec absTypeParamToTypeParam tvtab (Param (pat, abstp)) = Param (pat, absType
 let rec monomorphizeExp (ftab : AbsFunTable)
                         (tvtab : TypeVarTable)
                         (calls : FunToNewFun)
-                        (e : TypedExp)
-                        : MonomorphizedExp =
+                        (e : TypedExp) =
+  let atp_to_tp = absTypeToType tvtab
   let Mono = monomorphizeExp ftab tvtab calls
   let Monos = List.map Mono 
-  let Monos_tps = List.map (fun (e, tp) -> (Mono e, absTypeToType tvtab tp))
+  let Monos_tps = List.map (fun (e, tp) -> (Mono e, atp_to_tp tp))
   let MonoFArg = monomorphizeFunArg calls ftab tvtab
-  let atp_to_tp = absTypeToType tvtab
-  let atps_to_tps =  List.map (absTypeToType tvtab)
+  let atps_to_tps =  List.map atp_to_tp
   match e with
   | Constant (v, p) -> Constant (v, p)
   | StringLit (s, p) -> StringLit (s, p)
@@ -98,7 +93,7 @@ let rec monomorphizeExp (ftab : AbsFunTable)
   | Divide (e1, e2, p) -> Divide (Mono e1, Mono e2, p)
   | And    (e1, e2, p) -> And    (Mono e1, Mono e2, p)
   | Or     (e1, e2, p) -> Or     (Mono e1, Mono e2, p)
-  | Equal  (e1, e2, t, p) -> Equal  (Mono e1, Mono e2, absTypeToType tvtab t, p)
+  | Equal  (e1, e2, t, p) -> Equal  (Mono e1, Mono e2, atp_to_tp t, p)
   | If (cond, e1, e2, p) -> If (Mono cond, Mono e1, Mono e2, p)
   | Case (match_exp,  cases, p) ->
     let mono_match_exp = Mono match_exp
@@ -128,14 +123,14 @@ let rec monomorphizeExp (ftab : AbsFunTable)
         calls.Add((fname, var_tps'),(typed_fname, ftvtab))
         Apply (typed_fname, None, Monos_tps es_tps, p)
 
-  | TupleEntry (e, t, i, p) -> TupleEntry (Mono e, absTypeToType tvtab t, i, p)
-  | Replicate (e1, e2, t, p) -> Replicate (Mono e1, Mono e2, absTypeToType tvtab t, p)
-  | Index     (e1, e2, t, p) -> Index (Mono e1, Mono e2, absTypeToType tvtab t, p)
-  | Filter (farg, e, t, p) ->  Filter (MonoFArg farg, Mono e, absTypeToType tvtab t, p)
-  | Map    (farg, e, t1, t2, p) -> Map    (MonoFArg farg, Mono e, absTypeToType tvtab t1, absTypeToType tvtab t2, p)
-  | Reduce (farg, e1, e2, t, p) -> Reduce (MonoFArg farg, Mono e1, Mono e2, absTypeToType tvtab t, p)
-  | Scan   (farg, e1, e2, t, p) ->  Scan (MonoFArg farg, Mono e1, Mono e2, absTypeToType tvtab t, p)
-  | Let (pat, e, tp, body, p) -> Let (pat, Mono e, absTypeToType tvtab tp, Mono body, p)
+  | TupleEntry (e, t, i, p) -> TupleEntry (Mono e, atp_to_tp t, i, p)
+  | Replicate (e1, e2, t, p) -> Replicate (Mono e1, Mono e2, atp_to_tp t, p)
+  | Index     (e1, e2, t, p) -> Index (Mono e1, Mono e2, atp_to_tp t, p)
+  | Filter (farg, e, t, p) ->  Filter (MonoFArg farg, Mono e, atp_to_tp t, p)
+  | Map    (farg, e, t1, t2, p) -> Map    (MonoFArg farg, Mono e, atp_to_tp t1, atp_to_tp t2, p)
+  | Reduce (farg, e1, e2, t, p) -> Reduce (MonoFArg farg, Mono e1, Mono e2, atp_to_tp t, p)
+  | Scan   (farg, e1, e2, t, p) ->  Scan (MonoFArg farg, Mono e1, Mono e2, atp_to_tp t, p)
+  | Let (pat, e, tp, body, p) -> Let (pat, Mono e, atp_to_tp tp, Mono body, p)
 
 and monomorphizeFunArg (calls : FunToNewFun)
                        (ftab : AbsFunTable)
@@ -184,7 +179,6 @@ let monomorphizeFunDec (absftab : AbsFunTable)
 let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
   let (abstdecs, fdecs) = prog
   let absftab = SymTab.fromList (List.map2 (fun (FunDec (fname, _, _, _, _, _)) f -> (fname, f)) fdecs fdecs)
-  
 
   let (mainf, calls) = match SymTab.lookup "main" absftab with
                         | None   -> raise (MyError("Could not find the main function", (0,0)))
@@ -222,7 +216,7 @@ let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
         let (mono_fundec, calls') = monomorphizeFunDec absftab calls fname var_tps' fname' tvtab
         monomorphizeFunCalls (mono_fundecs@[mono_fundec]) calls'
 
-  ([], monomorphizeFunCalls [mainf] calls)
+  (abstdecs, monomorphizeFunCalls [mainf] calls)
 
 // We assume that we don't have to check that TypeDeclarations are expanding or not as it will be caught by calls.
 // TODO:
