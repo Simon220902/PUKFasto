@@ -155,7 +155,7 @@ let typeNormalForm (const_tabs : ConstantTables) (tp : AbsType) : AbsType =
             else SymTab.fromList (List.zip tp_pars tp_args')
           typeNormalForm' id_opt (substituteTypeVars tvtab tp')
         | None -> raise (MyError (sprintf "Type %s was used but is not declared" tp_id, (0,0)))
-  typeNormalForm' None tp 
+  typeNormalForm' None tp
 
 let compareTypes (const_tab : ConstantTables) (tp1 : AbsType) (tp2 : AbsType) =
   (typeNormalForm const_tab tp1) = (typeNormalForm const_tab tp2)
