@@ -27,17 +27,6 @@ type VarTable = SymTab.SymTab<AbsType>
 type TypeVarTable = SymTab.SymTab<AbsType>
 type ConstantTables = { ttab: TypeTable<AbsType>; ctab: ConsTable; ftab: FunTable}
 
-// THIS WAS COPIED FROM INTERPRETER THINK ABOUT MOVING TO ABSYN (REQUIRES ALSO MOVING ConstantTables)
-// let getTypeFromCons (const_tabs : ConstantTables) (cons : ConsName) (pos : Position) =
-//   let (ttab, ctab) = (const_tabs.ttab, const_tabs.ctab)
-//   match SymTab.lookup cons ctab with
-//   | Some tp_id ->
-//     match SymTab.lookup tp_id ttab with
-//     | Some (tp_pars_opt, abstp) -> (tp_pars_opt, abstp)
-//     | None -> failwith (sprintf "TypeId %s for constructor %s is not in Type Table" tp_id cons)
-//   | None -> raise (MyError(sprintf "Constructor %s is not defined" cons, pos))
-
-
 (* Table of predefined conversion functions *)
 let initFunctionTable : FunTable =
     SymTab.fromList
@@ -126,39 +115,6 @@ let rec substituteTypeVars (ttab : TypeTable<AbsType>) tvtab abstp =
     | Some (tp_pars, Sum _) -> TypeId (tp_id, tp_args')
     | None -> raise (MyError (sprintf "Type %s was used but is not declared" tp_id, (0,0)))
     // if points to Alias, replace (recursively until it points to sum-type)
-  
-// Current normal form for types expands until it hits type id of the sum type being expanded (i.e. the recursive reference of that sum type) 
-// If Mutual recursion between sum types gets supported in the future the below normal form will not work.
-// let typeNormalForm (const_tabs : ConstantTables) (tp : AbsType) : AbsType =
-//   let (ttab, ctab) = (const_tabs.ttab, const_tabs.ctab)
-//   let rec typeNormalForm' (id_opt : TypeName option) (tp : AbsType) : AbsType =
-//     match tp with
-//     | Array arrtp -> Array (typeNormalForm' id_opt arrtp)
-//     | Tuple tps -> Tuple (List.map (typeNormalForm' id_opt) tps)
-//     | TypeVar v -> TypeVar v
-//     | Base btp -> Base btp
-//     | Sum cons_abstp_opt_lst -> // Unused TypeParameters makes it so we can't reconstruct the Type Arguments.
-//       let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
-//       let tp_id =
-//         match SymTab.lookup cons_lst[0] ctab with
-//         | Some tp_id -> tp_id
-//         | None -> failwith "Constructor's type not part of ctab."
-//       let abstp_opt_lst' = List.map (Option.map (typeNormalForm' (Some tp_id))) abstp_opt_lst
-//       Sum (List.zip cons_lst abstp_opt_lst')
-//     | TypeId (tp_id, tp_args) ->
-//       let tp_args' = List.map (typeNormalForm' id_opt) tp_args
-//       if Some tp_id = id_opt
-//       then TypeId (tp_id, tp_args')
-//       else 
-//         match SymTab.lookup tp_id ttab with
-//         | Some (tp_pars, tp') ->
-//           let tvtab = 
-//             if tp_pars.Length <> tp_args.Length 
-//             then raise (MyError(sprintf "Type %s expects %i type arguments but got %i" tp_id (tp_pars.Length) (tp_args.Length), (0,0)))
-//             else SymTab.fromList (List.zip tp_pars tp_args')
-//           typeNormalForm' id_opt (substituteTypeVars tvtab tp')
-//         | None -> raise (MyError (sprintf "Type %s was used but is not declared" tp_id, (0,0)))
-//   typeNormalForm' None tp
 
 let compareTypes (tp1 : AbsType) (tp2 : AbsType) =
   tp1 = tp2
