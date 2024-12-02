@@ -24,6 +24,8 @@ type TypeVarTable = SymTab.SymTab<Type>
 
 type FunToNewFun = Dictionary<(string*(Type list)), (string*TypeVarTable)>
 
+let replaceUnderscore (s : string) : string =
+  String.collect (fun c -> if c = '_' then "_'" else sprintf "%c" c) s
 let typedFname (name : string) (tps : Type list) : string = //Make sure generated name does not collide with any name already in ftable.
   let rec typedFnameHelper (tp: Type) : string =
     match tp with
@@ -34,9 +36,8 @@ let typedFname (name : string) (tps : Type list) : string = //Make sure generate
     | Tuple tps -> (sprintf "T%i" tps.Length) + List.fold (fun s tp -> s + typedFnameHelper tp) "" tps
     | TypeVar e -> impossible e
     | TypeId (tp_id, tp_args) ->
-      tp_id + "_" + List.fold (fun s tp -> s + typedFnameHelper tp) "" tp_args + "_"
-    | Sum _ -> failwith "Sumtypes not implemented in Monommorphization."
-  name + "_" + List.fold (fun s tp -> s + typedFnameHelper tp) "" tps
+      (replaceUnderscore tp_id) + "_" + List.fold (fun s tp -> s + typedFnameHelper tp) "" tp_args + "_"
+  (replaceUnderscore name) + "_" + List.fold (fun s tp -> s + typedFnameHelper tp) "" tps
 
 let rec absTypeToType tvtab abstp : Type = // We know they will be bound since we checked it in the type checker.
   match abstp with
@@ -48,10 +49,10 @@ let rec absTypeToType tvtab abstp : Type = // We know they will be bound since w
     | Some tp -> tp
     | None -> failwith (sprintf "TYPEVAR '%s NOT PRESENT IN tvtab." s)
   | TypeId (tp_id, abstp_args) -> TypeId (tp_id, List.map (absTypeToType tvtab) abstp_args)
-  | Sum cons_abstp_opt_lst ->
-    let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
-    let tp_opt_lst = List.map (Option.map (absTypeToType tvtab)) abstp_opt_lst
-    Sum (List.zip cons_lst tp_opt_lst)
+  // | Sum cons_abstp_opt_lst ->
+  //   let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+  //   let tp_opt_lst = List.map (Option.map (absTypeToType tvtab)) abstp_opt_lst
+  //   Sum (List.zip cons_lst tp_opt_lst)
     //failwith "Sumtypes should never occur explicitly only in tpdec."
 
 
@@ -97,10 +98,9 @@ let rec monomorphizeExp (ftab : AbsFunTable)
   | If (cond, e1, e2, p) -> If (Mono cond, Mono e1, Mono e2, p)
   | Case (match_exp,  cases, p) ->
     let mono_match_exp = Mono match_exp
-    let (cons_lst, abstp_args_opt_lst, v_opt_lst, case_exp_lst) = List.foldBack (fun (c, t, v, e) (cs, ts, vs, es) -> (c::cs, t::ts, v::vs, e::es)) cases ([], [], [], [])
-    let tp_args_opt_lst = List.map (Option.map atps_to_tps) abstp_args_opt_lst
+    let (cons_lst, v_opt_lst, case_exp_lst) = List.unzip3 cases
     let mono_case_exp_lst = List.map Mono case_exp_lst
-    let mono_cases = List.map2 (fun (cons, tp_args_opt) (v_opt, mono_exp) -> (cons, tp_args_opt, v_opt, mono_exp)) (List.zip cons_lst tp_args_opt_lst) (List.zip v_opt_lst mono_case_exp_lst)
+    let mono_cases = List.zip3 cons_lst v_opt_lst mono_case_exp_lst
     Case (mono_match_exp, mono_cases, p)
 
   | Apply (fname, var_tps_opt, es_tps, p) ->

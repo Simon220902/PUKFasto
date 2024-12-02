@@ -272,17 +272,18 @@ let buildTtabType (tdecs : TypeDec<Type> list) : TypeTable<Type> =
   buildTtab' checkValidUseOfTypeParmsType tdecs
 
 let buildCtab (tdecs : TypeDec<GType<'V>> list) : ConsTable =
-  let cons_tpid_ls = List.map (fun (tpid, (tp_pars, tp_in_tpdec)) ->
-                                match tp_in_tpdec with
-                                | Sum (cons_tps_opt_lst) ->
-                                  List.map (fun (cons, _) -> (cons, tpid)) cons_tps_opt_lst
-                                | _ -> []
-                              ) tdecs
+  let cons_tpid_ls = 
+    List.map (fun (tpid, (tp_pars, tp_in_tpdec)) ->
+      match tp_in_tpdec with
+      | Sum (cons_tps_opt_lst) ->
+        List.map (fun (cons, _) -> (cons, tpid)) cons_tps_opt_lst
+      | _ -> []
+    ) tdecs
                       |> List.concat
   List.iter (fun (cons, num) ->
-              if num > 1 then raise (MyError(sprintf "Constructor %s was used multiple times" cons, (0,0)))
-              else ()
-            ) (List.countBy fst cons_tpid_ls)
+    if num > 1 then raise (MyError(sprintf "Constructor %s was used multiple times" cons, (0,0)))
+    else ()
+  ) (List.countBy fst cons_tpid_ls)
   |> ignore
   SymTab.fromList cons_tpid_ls
 
@@ -307,7 +308,7 @@ type Pat =
 let extractNamesFromPattern (pat : Pat) : VarName list =
   let rec extractNamesFromPatternHelper lst pat =
     match pat with
-      Wildcard -> lst
+    | Wildcard -> lst
     | Variable id -> id::lst
     | TuplePat pats -> List.fold extractNamesFromPatternHelper lst pats
   extractNamesFromPatternHelper [] pat
@@ -347,7 +348,7 @@ type Param<'T> =
   Param of Pat * 'T
 
 type Exp<'T> =
-    Constant  of Value * Position
+  | Constant  of Value * Position
   | StringLit of string * Position
   | ArrayLit  of Exp<'T> list * 'T * Position
   | TupleLit  of Exp<'T> list * 'T * Position
@@ -533,7 +534,6 @@ let rec ppExp (pp_tp : 'T -> string) d = function
     "write(" + (String.concat ", " (List.map (ppExp pp_tp d) (List.map fst es_tps))) + ")"
 
 and ppFunArg pp_tp d = function
-  // | _ -> " | PPFUNARG NOT YET IMPLEMENTED FOR NEW TYPES | "
   | FunName (s, tp_vars_opt) -> s + ppTpArgs ppAbsType tp_vars_opt
   | Lambda (rtp, args, body, _)   -> ("fn " + pp_tp rtp + " (" +
                                       ppParams pp_tp args + ") => " + ppExp pp_tp (d+2) body)
@@ -546,9 +546,17 @@ let ppFun pp_tp d = function
                                                )
 
 let ppTypeDec d pp_tp (tpdec : TypeDec<'T>) =
-  let (tp_name, (tp_param_lst, tp)) = tpdec
-  "type " + tp_name + (ppTpPars tp_param_lst) + " = " + (pp_tp tp)
-
+  let (tp_name, (tp_param_lst, tp_in_tpdec)) = tpdec
+  "type " + tp_name + (ppTpPars tp_param_lst) + " = " +
+    (match tp_in_tpdec with
+    | Alias tp -> pp_tp tp
+    | Sum cons_tps_opt_lst -> 
+      List.map (fun (cons, tp_opt) -> 
+        match tp_opt with
+        | Some tp -> cons + " of " + pp_tp tp
+        | None -> cons
+      ) cons_tps_opt_lst
+      |> String.concat "\n  | ") 
 
 
 (* Pretty pringint a program *)

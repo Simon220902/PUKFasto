@@ -35,9 +35,9 @@ let rec substituteTypeVars tvtab abstp =
     | None -> failwith "Type variable not bound to type. Should have been caught by above if-statement."
   | TypeId (tp_id, tp_args) ->
     TypeId (tp_id, List.map (substituteTypeVars tvtab) tp_args)
-  | Sum cons_abstp_opt_lst ->
-    let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
-    Sum (List.zip cons_lst (List.map (Option.map (substituteTypeVars tvtab)) abstp_opt_lst))
+  // | Sum cons_abstp_opt_lst ->
+  //   let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+  //   Sum (List.zip cons_lst (List.map (Option.map (substituteTypeVars tvtab)) abstp_opt_lst))
 
 
 let predefinedFunctions = ["ord" ; "chr"]
@@ -56,7 +56,7 @@ let newReg reg_name = RS (newName ("_" + reg_name))
 
 let rec newRegTree (name : string) (tp : Type) : RegTree =
   match tp with
-    | Base Int | Base Bool | Base Char | Array _ | TypeId _ | Sum _ -> // Sum is also here since let-statement's "type" will be the SumType.
+    | Base Int | Base Bool | Base Char | Array _ | TypeId _ -> // Sum is also here since let-statement's "type" will be the SumType.
       Place (newReg name)
     | Tuple tps ->
       TupleReg (List.map (newRegTree name) tps)
@@ -677,7 +677,6 @@ let rec compileExp  (const_tabs : ConstantTables)
           @ [ LA (Ra0, "m.rcurly")
             ; JAL ("p.message", [Ra0]) ]
         | TypeId _ -> failwith "TypeDec not implemented in CodeGen."
-        | Sum _ -> failwith "Sumtypes not implemented in CodeGen."
 
     let genWriteCode rt tp =
        match tp with
@@ -776,8 +775,6 @@ let rec compileExp  (const_tabs : ConstantTables)
           @ loop_footer_code
         | TypeVar e -> impossible e
         | TypeId _ -> failwith "TypeDec not implmented in CodeGen."
-        | Sum _ -> failwith "Sumtypes not implemented in CodeGen."
-
 
       let place = unpackRegTreeSingle reg_tree
       code1
