@@ -24,8 +24,15 @@ type TypeVarTable = SymTab.SymTab<Type>
 
 type FunToNewFun = Dictionary<(string*(Type list)), (string*TypeVarTable)>
 
+let getFunDec fname ftab =
+  match SymTab.lookup fname ftab with 
+  | Some f -> f 
+  | None -> 
+    failwith ("ftab should contain all functions declared. Non-declared functions " + 
+      sprintf "(%s) called should have been caught in Type Checker." fname)
+
 let replaceUnderscore (s : string) : string =
-  String.collect (fun c -> if c = '_' then "_'" else sprintf "%c" c) s
+  String.collect (fun c -> if c = '_' then "__" else sprintf "%c" c) s
 let typedFname (name : string) (tps : Type list) : string = //Make sure generated name does not collide with any name already in ftable.
   let rec typedFnameHelper (tp: Type) : string =
     match tp with
@@ -107,7 +114,7 @@ let rec monomorphizeExp (ftab : AbsFunTable)
     match fname with
     | "chr" | "ord" -> Apply (fname, None, Monos_tps es_tps, p)
     | _ ->
-      let (FunDec (fname, tpvars, rettype, parms, body, pos)) = match SymTab.lookup fname ftab with Some f -> f | None -> failwith (sprintf "ftab should contain all functions declared. Non-declared functions (%s) called should have been caught in Type Checker." fname)
+      let (FunDec (fname, tpvars, _, _, _, _)) = getFunDec fname ftab
       let var_tps' =
         match var_tps_opt with
         | Some var_tps -> atps_to_tps var_tps
@@ -143,14 +150,13 @@ and monomorphizeFunArg (calls : FunToNewFun)
     | "chr" | "ord" -> 
       FunName (fname, None)
     | _ ->
-      let (FunDec (fname, tpvars, rettype, parms, body, pos)) = match SymTab.lookup fname ftab with Some f -> f | None -> failwith "ftab should contain all functions declared. Non-declared functions called should have been caught in Type Checker."
+      let (FunDec (fname, tpvars, _, _, _, _)) = getFunDec fname ftab
       let var_tps' = Option.defaultValue [] var_tps_opt |> List.map (absTypeToType tvtab)
       if calls.ContainsKey((fname, var_tps')) then
-        let (fname', _) = calls.[(fname, var_tps')]
+        let fname' = fst calls.[(fname, var_tps')]
         FunName (fname', None)
       else 
-        let fname' = if tpvars = [] then fname
-                     else typedFname fname var_tps'
+        let fname' = typedFname fname var_tps'
         let ftvtab = SymTab.fromList (List.zip tpvars var_tps') 
         calls.Add((fname, var_tps'),(fname', ftvtab))
         FunName (fname', None)
@@ -164,57 +170,58 @@ and monomorphizeFunArg (calls : FunToNewFun)
 let monomorphizeFunDec (absftab : AbsFunTable)
                        (calls : FunToNewFun)
                        (fname : string)
-                       (var_tps' : Type list)
+                       (var_tps' : Type list) // UNUSED!!!
                        (fname' : string)
                        (tvtab : TypeVarTable)
                        : (MonomorphizedFunDec * FunToNewFun) =
   match SymTab.lookup fname absftab with
-    | None   -> raise (MyError((sprintf "Could not find function %s" fname), (0,0)))
-    | Some (FunDec (fname, tpvars, rettype, parms, body, fpos)) ->
-      let body'  = monomorphizeExp absftab tvtab calls body
-      let rettype' = absTypeToType tvtab rettype
-      let parms' = List.map (absTypeParamToTypeParam tvtab) parms
-      (FunDec (fname', [], rettype', parms', body', fpos), calls)
+  | None   -> raise (MyError((sprintf "Could not find function %s" fname), (0,0)))
+  | Some (FunDec (fname, tpvars, rettype, parms, body, fpos)) ->
+    let body'  = monomorphizeExp absftab tvtab calls body
+    let rettype' = absTypeToType tvtab rettype
+    let parms' = List.map (absTypeParamToTypeParam tvtab) parms
+    (FunDec (fname', [], rettype', parms', body', fpos), calls)
 
 let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
   let (abstdecs, fdecs) = prog
   let absftab = SymTab.fromList (List.map2 (fun (FunDec (fname, _, _, _, _, _)) f -> (fname, f)) fdecs fdecs)
 
-  let (mainf, calls) = match SymTab.lookup "main" absftab with
-                        | None   -> raise (MyError("Could not find the main function", (0,0)))
-                        | Some (FunDec (fname, tpvars, rettype, parms, body, fpos)) ->
-                          let calls = FunToNewFun()
-                          let body' = monomorphizeExp absftab (SymTab.empty()) calls body
-                          let rettype' = absTypeToType (SymTab.empty()) rettype
-                          let parms' = List.map (absTypeParamToTypeParam (SymTab.empty())) parms
-                          (FunDec (fname, [], rettype', parms', body', fpos), calls)
+  let (mainf, calls) = 
+    match SymTab.lookup "main" absftab with
+    | None   -> raise (MyError("Could not find the main function", (0,0)))
+    | Some (FunDec (fname, tpvars, rettype, parms, body, fpos)) ->
+      let calls = FunToNewFun()
+      let body' = monomorphizeExp absftab (SymTab.empty()) calls body
+      let rettype' = absTypeToType (SymTab.empty()) rettype
+      let parms' = List.map (absTypeParamToTypeParam (SymTab.empty())) parms
+      (FunDec (fname, [], rettype', parms', body', fpos), calls)
 
   let rec monomorphizeFunCalls mono_fundecs (calls: FunToNewFun) : MonomorphizedFunDec list =
     // Check that there are no more than 
     let checkPolymorphismDepth () =
       let (fnames, _) = List.unzip (Seq.toList calls.Keys)
       List.fold (fun name_calls fname ->
-                  match Map.tryFind fname name_calls with
-                  | Some calls -> Map.add fname (calls+1) name_calls
-                  | None -> Map.add fname 1 name_calls
-                ) Map.empty fnames
+        match Map.tryFind fname name_calls with
+        | Some calls -> Map.add fname (calls+1) name_calls
+        | None -> Map.add fname 1 name_calls
+      ) Map.empty fnames
       |> Map.iter (fun fname calls ->
-                    if calls > POLYMORPHISM_DEPTH then
-                      raise (MyError((sprintf "Function %s exceeded polymorphism depth" fname), (0,0)))
-                    else ()
-                  )
+            if calls > POLYMORPHISM_DEPTH then
+              raise (MyError((sprintf "Function %s exceeded polymorphism depth" fname), (0,0)))
+            else ()
+          )
     checkPolymorphismDepth ()
 
     let calls_newfunc_names_set = calls.Values |> Seq.map fst |> Set.ofSeq
     let mono_fundecs_names_set = Set.ofList (List.map getFunName mono_fundecs)
     let calls_mono_fundecs_diff = Set.difference calls_newfunc_names_set mono_fundecs_names_set |> Set.toList
     match calls_mono_fundecs_diff with
-      | [] -> mono_fundecs
-      | fname'::fns ->
-        let calls_as_list = calls |> Seq.map (fun kvp -> (kvp.Key, kvp.Value)) |> Seq.toList
-        let ((fname, var_tps'), (fname', tvtab)) = List.find (fun ((_, _), (f', _)) -> f' = fname') calls_as_list
-        let (mono_fundec, calls') = monomorphizeFunDec absftab calls fname var_tps' fname' tvtab
-        monomorphizeFunCalls (mono_fundecs@[mono_fundec]) calls'
+    | [] -> mono_fundecs
+    | fname'::fns ->
+      let calls_as_list = calls |> Seq.map (fun kvp -> (kvp.Key, kvp.Value)) |> Seq.toList
+      let ((fname, var_tps'), (fname', tvtab)) = List.find (fun ((_, _), (f', _)) -> f' = fname') calls_as_list
+      let (mono_fundec, calls') = monomorphizeFunDec absftab calls fname var_tps' fname' tvtab
+      monomorphizeFunCalls (mono_fundecs@[mono_fundec]) calls'
 
   (abstdecs, monomorphizeFunCalls [mainf] calls)
 
