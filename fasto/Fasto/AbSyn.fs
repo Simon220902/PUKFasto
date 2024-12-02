@@ -91,76 +91,172 @@ type GType<'V> =
   | Array of GType<'V>
   | TypeVar of 'V
   | TypeId of TypeName * GType<'V> list // Type Arguments (For sum-type)
-  | Sum of (((ConsName * (GType<'V> option)) list)) // The type parameterized GType option is an experiment.
+  // | Sum of (((ConsName * (GType<'V> option)) list)) // The type parameterized GType option is an experiment.
 
 type AbsType = GType<TypeVar>
 type empty = Empty of empty
 type Type = GType<empty>
 type Untype = Unit | Type of AbsType
 
-type TypeDec<'T>  = TypeName*((TypeParam list)*'T)
+// type TypeDec<'T>  = TypeName*((TypeParam list)*'T)
+type TypeInTypeDec<'T>  = Alias of 'T | Sum of (ConsName * ('T option)) list
+type TypeDec<'T>  = TypeName*((TypeParam list)*TypeInTypeDec<'T>)
 
-type TypeTable<'T> = SymTab.SymTab<(TypeParam list)*'T> // (TypeParameter list * AbsType)
+type TypeTable<'T> = SymTab.SymTab<(TypeParam list)*TypeInTypeDec<'T>> // (TypeParameter list * AbsType)
 type ConsTable = SymTab.SymTab<string> // Though this we specifically want to be a Sum type.
 
+let untypeToAbsType (untp : Untype) pos : AbsType =
+  match untp with
+  | Unit -> raise (MyError("Untype was expected to be Type of AbsType but was Unit. This should not be possible after parsing.", pos))
+  | Type abstp -> abstp
+
 let tdecsUntypedToAbsType (untype_tdecs : TypeDec<Untype> list) : TypeDec<AbsType> list = 
-  List.map (fun (tpid, (tp_pars, untype_tp)) ->
-                            match untype_tp with
-                            | Type abstp -> (tpid, (tp_pars, abstp))
-                            | Unit -> failwith "Type declaration type was Unit."
+  List.map (fun (tpid, (tp_pars, tp_in_tp_dec)) ->
+                            match tp_in_tp_dec with
+                            | Alias untp -> (tpid, (tp_pars, Alias (untypeToAbsType untp (0,0))))
+                            | Sum (cons_abstp_opt_lst) -> 
+                              let tp_in_tp_dec = cons_abstp_opt_lst
+                                                 |> List.map (fun (cn, atp_opt) -> (cn, Option.map (fun untp -> untypeToAbsType untp (0,0)) atp_opt))
+                                                 |> Sum
+                              (tpid, (tp_pars, tp_in_tp_dec))
                         ) untype_tdecs
+
 let buildTtab' checkValidUseOfTypeParms (tdecs : TypeDec<GType<'V>> list) : TypeTable<GType<'V>> =
-  let rec extractTypeVars abstp : Set<'V> =
-    match abstp with
-    | Base _ -> Set.empty
-    | Array abstp' -> extractTypeVars abstp'
-    | Tuple abstps
-    | TypeId (_, abstps) -> List.fold (Set.union) Set.empty (List.map extractTypeVars abstps)
-    | Sum cons_abstp_opt_lst ->
+  let extractTypeVars tpdec : Set<'V> =
+    let rec extractTypeVarsHelper abstp : Set<'V> = 
+      match abstp with
+      | Base _ -> Set.empty
+      | Array abstp' -> extractTypeVarsHelper abstp'
+      | Tuple abstps
+      | TypeId (_, abstps) -> List.fold (Set.union) Set.empty (List.map extractTypeVarsHelper abstps)
+      | TypeVar n -> Set.singleton n
+    match tpdec with
+    | (_, (_, Alias abstp)) -> extractTypeVarsHelper abstp        
+    | (_, (_, Sum cons_abstp_opt_lst)) ->
       let (_, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
       let abstps = List.filter (Option.isSome) abstp_opt_lst |> List.map (Option.get)
-      List.fold (Set.union) Set.empty (List.map extractTypeVars abstps)
-    | TypeVar n -> Set.singleton n
+      List.fold (Set.union) Set.empty (List.map extractTypeVarsHelper abstps)
+  
+  // Check that no names of tdecs are the same.
+  List.fold (fun s (tp_name, _) ->
+    if not (Set.contains tp_name s) then Set.add tp_name s
+    else raise (MyError (sprintf "Type %s has multiple declarations." tp_name, (0,0)))
+  ) (Set.empty) tdecs
+  |> ignore
+  // Check sum-types first
+  // Put the Sum-types into the type table. (These can refer to whatever they want (as long as it exists))
+  // Go through each TypeDec. If it is a Alias then check that it only refers to types already in the ttable. Add it if so.
+  let (sum_type_tdecs, aliases_tdecs) =
+    List.foldBack (fun tdec (sum_types, aliases) ->
+      match tdec with
+      | (_, (_, Sum _)) -> (tdec::sum_types, aliases)
+      | (_, (_, Alias _)) -> (sum_types, tdec::aliases)
+    ) tdecs ([], [])
+  
+  // Check that sum type declarations make sense.
+  let sum_type_ttab =
+    List.fold (fun ttab sum_type_tdec ->
+      match sum_type_tdec with
+      | (tp_name, (tp_pars, Sum cons_abstp_opt_lst)) ->
+        let used_tp_vars_set = extractTypeVars sum_type_tdec
+        let tp_parm_set = Set.ofList tp_pars
+        checkValidUseOfTypeParms tp_name used_tp_vars_set tp_parm_set
+        SymTab.bind tp_name (tp_pars, Sum cons_abstp_opt_lst) ttab
+      | (_, (_, Alias _)) -> failwith "Should have been filtered out above."
+    ) (SymTab.empty ()) sum_type_tdecs
+  // Go through Aliases in order and check that they make sense and only refer to things already defined.
+  let rec checkTypeIdsInType (ttab :TypeTable<'T>) tp_name abstp =
+    match abstp with
+    | TypeId (tp_id, tp_args) ->
+      match SymTab.lookup tp_id ttab with
+      | Some (tp_pars, _) ->
+        if tp_args.Length <> tp_pars.Length then raise (MyError((sprintf "Type %s expects %i type arguments but got %i in Type Declaration for %s." tp_id tp_pars.Length tp_args.Length tp_name),(0,0)))
+        else ()
+      | None -> raise (MyError((sprintf "Type %s is not defined in Type Declaration for %s." tp_id tp_name),(0,0)))
+    | Base _ | TypeVar _ -> ()
+    | Array atp -> checkTypeIdsInType ttab tp_name atp
+    | Tuple tps -> List.iter (checkTypeIdsInType ttab tp_name) tps
+  let full_ttab = // Check type aliases (no recursive aliases)...
+    List.fold (fun ttab alias_tdec ->
+      match alias_tdec with
+      | (tp_name, (tp_pars, Alias abstp)) ->
+        let used_tp_vars_set = extractTypeVars alias_tdec
+        let tp_parm_set = Set.ofList tp_pars
+        checkValidUseOfTypeParms tp_name used_tp_vars_set tp_parm_set
+        checkTypeIdsInType ttab tp_name abstp
+        SymTab.bind tp_name (tp_pars, Alias abstp) ttab
+      | (_, (_, Sum _)) -> failwith "Should have been filtered out above."
+    ) sum_type_ttab aliases_tdecs
+  // Check that all types use TypeIds correctly.
+  List.iter (fun (tp_name, (_, tp_in_tpdec)) ->
+    match tp_in_tpdec with
+    | Sum cons_abstp_opt_lst ->
+      List.iter (fun (cons, abstp_opt) -> 
+        match abstp_opt with 
+        | Some abstp -> checkTypeIdsInType full_ttab tp_name abstp 
+        | _ -> ()
+      ) cons_abstp_opt_lst
+    | Alias abstp -> failwith "Should have been filtered out above." //checkTypeIdsInType full_ttab abstp // This has already been checked
+  ) sum_type_tdecs
+  full_ttab
+  
 
-  let checkUndeclaredType ttab tp_name abstp =
-    let rec helper part_of_sumtype abstp =
-      match abstp with
-      | Base _ | TypeVar _ -> ()
-      | Array abstp' -> helper part_of_sumtype abstp'
-      | Tuple abstp' -> List.iter (helper part_of_sumtype) abstp'
-      | TypeId (tp_name', tp_args) ->
-        if not part_of_sumtype then
-          if tp_name' = tp_name then raise (MyError((sprintf "Type alias %s is recursive" tp_name), (0,0)))
-          List.iter (helper part_of_sumtype) tp_args
-        if part_of_sumtype && tp_name' = tp_name then ()
-        else
-          match SymTab.lookup tp_name' ttab with
-          | Some _ -> ()
-          | None -> raise (MyError((sprintf "Type alias %s refers to undefined type %s" tp_name tp_name'), (0,0)))
-      | Sum cons_abstp_opt_lst ->
-        let (_, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
-        List.iter (function Some tp -> helper true tp | _ -> ()) abstp_opt_lst
-    helper false abstp
+// let buildTtab' checkValidUseOfTypeParms (tdecs : TypeDec<GType<'V>> list) : TypeTable<GType<'V>> =
+//   let extractTypeVars tp_in_tpdec : Set<'V> =
+//     let rec extractTypeVarsHelper abstp : Set<'V> = 
+//       match abstp with
+//       | Base _ -> Set.empty
+//       | Array abstp' -> extractTypeVarsHelper abstp'
+//       | Tuple abstps
+//       | TypeId (_, abstps) -> List.fold (Set.union) Set.empty (List.map extractTypeVarsHelper abstps)
+//       | TypeVar n -> Set.singleton n
+//     match tp_in_tpdec with
+//     | Alias (tp_id, abstp) -> extractTypeVarsHelper abstp        
+//     | Sum cons_abstp_opt_lst ->
+//       let (_, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+//       let abstps = List.filter (Option.isSome) abstp_opt_lst |> List.map (Option.get)
+//       List.fold (Set.union) Set.empty (List.map extractTypeVarsHelper abstps)
 
-  // A type has to be declared prior to it being used in a following type declaration.
-  List.fold (fun ttab (tp_name, (tp_parm_lst, abstp)) ->
-              // check that tp_name is not already in ttab
-              match SymTab.lookup tp_name ttab with
-              | Some _ -> raise (MyError (sprintf "Multiple Type Declartions use the name %s" tp_name, (0,0)))
-              | None -> ()
-              // check for valid use of type parameters.
-              let used_tp_vars_set = extractTypeVars abstp
-              let tp_parm_set = Set.ofList tp_parm_lst
-              checkValidUseOfTypeParms tp_name used_tp_vars_set tp_parm_set
-              // if not (Set.isSubset used_tp_vars_set tp_parm_set) then
-              //   raise (MyError ((sprintf "Type declaration for %s uses Type Variables that are not given as parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (used_tp_vars_set - tp_parm_set))))), (0,0)))
-              // if not (Set.isSubset tp_parm_set used_tp_vars_set) then
-              //   printWarning (sprintf "Type declaration for %s has unused Type Parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (tp_parm_set - used_tp_vars_set)))))
-              // check for use of undeclared types.
-              // check if it's own type is used. Only allow this for Sum types.
-              checkUndeclaredType ttab tp_name abstp
-              SymTab.bind tp_name (tp_parm_lst, abstp) ttab
-            ) (SymTab.empty()) tdecs
+//   let checkUndeclaredType ttab tp_name tp_in_tpdec =
+//     let rec helper part_of_sumtype abstp =
+//       match abstp with
+//       | Base _ | TypeVar _ -> ()
+//       | Array abstp' -> helper part_of_sumtype abstp'
+//       | Tuple abstp' -> List.iter (helper part_of_sumtype) abstp'
+//       | TypeId (tp_name', tp_args) ->
+//         if not part_of_sumtype then
+//           if tp_name' = tp_name then raise (MyError((sprintf "Type alias %s is recursive" tp_name), (0,0)))
+//           List.iter (helper part_of_sumtype) tp_args
+//         if part_of_sumtype && tp_name' = tp_name then ()
+//         else
+//           match SymTab.lookup tp_name' ttab with
+//           | Some _ -> ()
+//           | None -> raise (MyError((sprintf "Type alias %s refers to undefined type %s" tp_name tp_name'), (0,0)))
+//     match tp_in_tp_dec with
+//     | Alias abstp -> helper false tp_in_tpdec
+//     | Sum cons_abstp_opt_lst ->
+//       let (_, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+//       List.iter (function Some tp -> helper true tp | _ -> ()) abstp_opt_lst
+
+//   // A type has to be declared prior to it being used in a following type declaration.
+//   List.fold (fun ttab (tp_name, (tp_parm_lst, tp_in_tpdec)) ->
+//               // check that tp_name is not already in ttab
+//               match SymTab.lookup tp_name ttab with
+//               | Some _ -> raise (MyError (sprintf "Multiple Type Declartions use the name %s" tp_name, (0,0)))
+//               | None -> ()
+//               // check for valid use of type parameters.
+//               let used_tp_vars_set = extractTypeVars tp_in_tpdec
+//               let tp_parm_set = Set.ofList tp_parm_lst
+//               checkValidUseOfTypeParms tp_name used_tp_vars_set tp_parm_set
+//               // if not (Set.isSubset used_tp_vars_set tp_parm_set) then
+//               //   raise (MyError ((sprintf "Type declaration for %s uses Type Variables that are not given as parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (used_tp_vars_set - tp_parm_set))))), (0,0)))
+//               // if not (Set.isSubset tp_parm_set used_tp_vars_set) then
+//               //   printWarning (sprintf "Type declaration for %s has unused Type Parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (tp_parm_set - used_tp_vars_set)))))
+//               // check for use of undeclared types.
+//               // check if it's own type is used. Only allow this for Sum types.
+//               checkUndeclaredType ttab tp_name tp_in_tpdec
+//               SymTab.bind tp_name (tp_parm_lst, abstp) ttab
+//             ) (SymTab.empty()) tdecs
 
 let checkValidUseOfTypeParmsAbsType tp_name used_tp_vars_set tp_parm_set =
   if not (Set.isSubset used_tp_vars_set tp_parm_set) then
@@ -176,8 +272,8 @@ let buildTtabType (tdecs : TypeDec<Type> list) : TypeTable<Type> =
   buildTtab' checkValidUseOfTypeParmsType tdecs
 
 let buildCtab (tdecs : TypeDec<GType<'V>> list) : ConsTable =
-  let cons_tpid_ls = List.map (fun (tpid, (tp_pars, abstp)) ->
-                                match abstp with
+  let cons_tpid_ls = List.map (fun (tpid, (tp_pars, tp_in_tpdec)) ->
+                                match tp_in_tpdec with
                                 | Sum (cons_tps_opt_lst) ->
                                   List.map (fun (cons, _) -> (cons, tpid)) cons_tps_opt_lst
                                 | _ -> []
@@ -189,12 +285,6 @@ let buildCtab (tdecs : TypeDec<GType<'V>> list) : ConsTable =
             ) (List.countBy fst cons_tpid_ls)
   |> ignore
   SymTab.fromList cons_tpid_ls
-
-
-let untypeToAbsType (untp : Untype) pos : AbsType =
-  match untp with
-  | Unit -> raise (MyError("Untype was expected to be Type of AbsType but was Unit. This should not be possible after parsing.", pos))
-  | Type abstp -> abstp
 
 let rec impossible ((Empty e) : empty) : 'a = impossible e
 
@@ -245,13 +335,6 @@ let rec ppGType (ppV : 'V -> string) (t : GType<'V>) =
   | TypeVar v -> ppV v
   | TypeId (id, []) -> id
   | TypeId (id, tps) -> id + "<<" + (String.concat ", " (List.map (ppGType ppV) tps)) + ">>"
-  | Sum (cons_tp_opt_lst) ->
-    String.concat "\n  | " (List.map (fun (cons, tp_opt) -> 
-                                      cons +
-                                      (match tp_opt with
-                                      | Some tp -> " of "+(ppGType ppV tp)
-                                      | None -> "")
-                                   ) cons_tp_opt_lst)
 
 let ppType = ppGType impossible
 let ppAbsType = ppGType (sprintf "'%s")
@@ -275,7 +358,7 @@ type Exp<'T> =
   | Equal of Exp<'T> * Exp<'T> * 'T * Position
   | Less  of Exp<'T> * Exp<'T> * Position
   | If    of Exp<'T> * Exp<'T> * Exp<'T> * Position
-  | Case  of Exp<'T> * ((ConsName * (('T list) option) * (VarName option) * Exp<'T>) list) * Position
+  | Case  of Exp<'T> * (ConsName * (VarName option) * Exp<'T>) list * Position
   | Apply of FunName * (AbsType list) option * (Exp<'T> * 'T) list * Position
   | Let of Pat * Exp<'T> * 'T * Exp<'T> * Position // First 'T is the type of the expression being bound.
   | Index of Exp<'T> * Exp<'T> * 'T * Position // First Exp<'T> is the expression for the array and the second is the expression for the index.
@@ -421,8 +504,8 @@ let rec ppExp (pp_tp : 'T -> string) d = function
                                     indent (d+2) + "else " + ppExp pp_tp (d+1) e3 + "\n" +
                                     indent d)
   | Case (e, cases, _)          -> ("case (" + ppExp pp_tp d e  + ") of\n" + (indent d) + "  " +
-                                    String.concat ("\n"+(indent d)+"| ") (List.map (fun (cons, tp_args_opt, var_opt, case_exp) ->
-                                                                                      cons + (ppTpArgs pp_tp tp_args_opt) + " "
+                                    String.concat ("\n"+(indent d)+"| ") (List.map (fun (cons, var_opt, case_exp) ->
+                                                                                      cons + " "
                                                                                       + (match var_opt with
                                                                                         | Some var -> var
                                                                                         | None -> "") + " =>\n" + (indent (d+1)) + (ppExp pp_tp d case_exp)

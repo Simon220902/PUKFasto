@@ -28,14 +28,14 @@ type TypeVarTable = SymTab.SymTab<AbsType>
 type ConstantTables = { ttab: TypeTable<AbsType>; ctab: ConsTable; ftab: FunTable}
 
 // THIS WAS COPIED FROM INTERPRETER THINK ABOUT MOVING TO ABSYN (REQUIRES ALSO MOVING ConstantTables)
-let getTypeFromCons (const_tabs : ConstantTables) (cons : ConsName) (pos : Position) =
-  let (ttab, ctab) = (const_tabs.ttab, const_tabs.ctab)
-  match SymTab.lookup cons ctab with
-  | Some tp_id ->
-    match SymTab.lookup tp_id ttab with
-    | Some (tp_pars_opt, abstp) -> (tp_pars_opt, abstp)
-    | None -> failwith (sprintf "TypeId %s for constructor %s is not in Type Table" tp_id cons)
-  | None -> raise (MyError(sprintf "Constructor %s is not defined" cons, pos))
+// let getTypeFromCons (const_tabs : ConstantTables) (cons : ConsName) (pos : Position) =
+//   let (ttab, ctab) = (const_tabs.ttab, const_tabs.ctab)
+//   match SymTab.lookup cons ctab with
+//   | Some tp_id ->
+//     match SymTab.lookup tp_id ttab with
+//     | Some (tp_pars_opt, abstp) -> (tp_pars_opt, abstp)
+//     | None -> failwith (sprintf "TypeId %s for constructor %s is not in Type Table" tp_id cons)
+//   | None -> raise (MyError(sprintf "Constructor %s is not defined" cons, pos))
 
 
 (* Table of predefined conversion functions *)
@@ -95,9 +95,6 @@ let rec typeToAbsType (tp : Type) : AbsType =
   | Array tp -> Array (typeToAbsType tp)
   | TypeVar e -> TypeVar (impossible e)
   | TypeId (tp_id, tp_args) -> TypeId (tp_id, List.map typeToAbsType tp_args)
-  | Sum cons_tp_opt_lst ->
-    let (cons_lst, tp_opt_lst) = List.unzip cons_tp_opt_lst
-    Sum (List.zip cons_lst (List.map (Option.map typeToAbsType) tp_opt_lst))
 
 let makeTypeVarTable fname pos var_tps_opt tp_vars : TypeVarTable =
   match var_tps_opt with
@@ -110,55 +107,61 @@ let makeTypeVarTable fname pos var_tps_opt tp_vars : TypeVarTable =
     then reportError (sprintf "Function %s expects %i type variables to be set but none were set." fname (List.length tp_vars)) pos // This needs to be changed if we implement type inference.
     else  SymTab.empty()
         
-let rec substituteTypeVars tvtab abstp =
+let rec substituteTypeVars (ttab : TypeTable<AbsType>) tvtab abstp =
   match abstp with
   | Base btp -> Base btp
-  | Array abstp -> Array (substituteTypeVars tvtab abstp)
-  | Tuple asbtps -> Tuple (List.map (substituteTypeVars tvtab) asbtps)
+  | Array abstp -> Array (substituteTypeVars ttab tvtab abstp)
+  | Tuple asbtps -> Tuple (List.map (substituteTypeVars ttab tvtab) asbtps)
   | TypeVar s ->
     match SymTab.lookup s tvtab with
     | Some abstp -> abstp
     | None -> failwith "Type variable not bound to type. Should have been caught by above if-statement."
   | TypeId (tp_id, tp_args) ->
-    TypeId (tp_id, List.map (substituteTypeVars tvtab) tp_args)
-  | Sum cons_abstp_opt_lst ->
-    let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
-    Sum (List.zip cons_lst (List.map (Option.map (substituteTypeVars tvtab)) abstp_opt_lst))
+    let tp_args' = (List.map (substituteTypeVars ttab tvtab) tp_args)
+    match SymTab.lookup tp_id ttab with
+    | Some (tp_pars, Alias abstp) when tp_pars.Length = tp_args'.Length ->
+      let tvtab' = SymTab.fromList (List.zip tp_pars tp_args')
+      substituteTypeVars ttab tvtab' abstp
+    | Some (tp_pars, Alias abstp) -> raise (MyError (sprintf "Type %s expects %i type arguments but got %i" tp_id tp_pars.Length tp_args'.Length, (0,0)))
+    | Some (tp_pars, Sum _) -> TypeId (tp_id, tp_args')
+    | None -> raise (MyError (sprintf "Type %s was used but is not declared" tp_id, (0,0)))
+    // if points to Alias, replace (recursively until it points to sum-type)
+  
 // Current normal form for types expands until it hits type id of the sum type being expanded (i.e. the recursive reference of that sum type) 
 // If Mutual recursion between sum types gets supported in the future the below normal form will not work.
-let typeNormalForm (const_tabs : ConstantTables) (tp : AbsType) : AbsType =
-  let (ttab, ctab) = (const_tabs.ttab, const_tabs.ctab)
-  let rec typeNormalForm' (id_opt : TypeName option) (tp : AbsType) : AbsType =
-    match tp with
-    | Array arrtp -> Array (typeNormalForm' id_opt arrtp)
-    | Tuple tps -> Tuple (List.map (typeNormalForm' id_opt) tps)
-    | TypeVar v -> TypeVar v
-    | Base btp -> Base btp
-    | Sum cons_abstp_opt_lst -> // Unused TypeParameters makes it so we can't reconstruct the Type Arguments.
-      let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
-      let tp_id =
-        match SymTab.lookup cons_lst[0] ctab with
-        | Some tp_id -> tp_id
-        | None -> failwith "Constructor's type not part of ctab."
-      let abstp_opt_lst' = List.map (Option.map (typeNormalForm' (Some tp_id))) abstp_opt_lst
-      Sum (List.zip cons_lst abstp_opt_lst')
-    | TypeId (tp_id, tp_args) ->
-      let tp_args' = List.map (typeNormalForm' id_opt) tp_args
-      if Some tp_id = id_opt
-      then TypeId (tp_id, tp_args')
-      else 
-        match SymTab.lookup tp_id ttab with
-        | Some (tp_pars, tp') ->
-          let tvtab = 
-            if tp_pars.Length <> tp_args.Length 
-            then raise (MyError(sprintf "Type %s expects %i type arguments but got %i" tp_id (tp_pars.Length) (tp_args.Length), (0,0)))
-            else SymTab.fromList (List.zip tp_pars tp_args')
-          typeNormalForm' id_opt (substituteTypeVars tvtab tp')
-        | None -> raise (MyError (sprintf "Type %s was used but is not declared" tp_id, (0,0)))
-  typeNormalForm' None tp
+// let typeNormalForm (const_tabs : ConstantTables) (tp : AbsType) : AbsType =
+//   let (ttab, ctab) = (const_tabs.ttab, const_tabs.ctab)
+//   let rec typeNormalForm' (id_opt : TypeName option) (tp : AbsType) : AbsType =
+//     match tp with
+//     | Array arrtp -> Array (typeNormalForm' id_opt arrtp)
+//     | Tuple tps -> Tuple (List.map (typeNormalForm' id_opt) tps)
+//     | TypeVar v -> TypeVar v
+//     | Base btp -> Base btp
+//     | Sum cons_abstp_opt_lst -> // Unused TypeParameters makes it so we can't reconstruct the Type Arguments.
+//       let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+//       let tp_id =
+//         match SymTab.lookup cons_lst[0] ctab with
+//         | Some tp_id -> tp_id
+//         | None -> failwith "Constructor's type not part of ctab."
+//       let abstp_opt_lst' = List.map (Option.map (typeNormalForm' (Some tp_id))) abstp_opt_lst
+//       Sum (List.zip cons_lst abstp_opt_lst')
+//     | TypeId (tp_id, tp_args) ->
+//       let tp_args' = List.map (typeNormalForm' id_opt) tp_args
+//       if Some tp_id = id_opt
+//       then TypeId (tp_id, tp_args')
+//       else 
+//         match SymTab.lookup tp_id ttab with
+//         | Some (tp_pars, tp') ->
+//           let tvtab = 
+//             if tp_pars.Length <> tp_args.Length 
+//             then raise (MyError(sprintf "Type %s expects %i type arguments but got %i" tp_id (tp_pars.Length) (tp_args.Length), (0,0)))
+//             else SymTab.fromList (List.zip tp_pars tp_args')
+//           typeNormalForm' id_opt (substituteTypeVars tvtab tp')
+//         | None -> raise (MyError (sprintf "Type %s was used but is not declared" tp_id, (0,0)))
+//   typeNormalForm' None tp
 
-let compareTypes (const_tab : ConstantTables) (tp1 : AbsType) (tp2 : AbsType) =
-  (typeNormalForm const_tab tp1) = (typeNormalForm const_tab tp2)
+let compareTypes (tp1 : AbsType) (tp2 : AbsType) =
+  tp1 = tp2
 
 (* Type-check the two operands to a binary operator - they must both be
    of type 't'. Returns the decorated operands on success. *)
@@ -168,9 +171,9 @@ let rec checkBinOp  (const_tabs : ConstantTables)
                   : (TypedExp * TypedExp) =
     let (t1, e1') = checkExp const_tabs vtab e1
     let (t2, e2') = checkExp const_tabs vtab e2
-    if not (compareTypes const_tabs t1 t) then
+    if not (compareTypes t1 t) then
       reportTypeWrong "1st argument of binary operator" t t1 pos
-    if not (compareTypes const_tabs t2 t) then
+    if not (compareTypes t2 t) then
       reportTypeWrong "2nd argument of binary operator" t t2 pos
     (e1', e2')
 
@@ -194,7 +197,7 @@ and checkExp  (const_tabs : ConstantTables)
         let (type_exp, exp_dec) = checkExp const_tabs vtab exp
         let exps_dec =
           List.map (fun ei -> let (ti, ei') = checkExp const_tabs vtab ei
-                              if not (compareTypes const_tabs ti type_exp) then
+                              if not (compareTypes ti type_exp) then
                                 reportTypesDifferent "components of array literal"
                                                     type_exp ti pos
                               ei')
@@ -210,36 +213,30 @@ and checkExp  (const_tabs : ConstantTables)
           match SymTab.lookup cons ctab with
           | None -> raise (MyError (sprintf "Constructor %s does not belong to a defined type" cons, pos))
           | Some tp_id -> tp_id
-        let (tp_pars, tp_with_type_vars) =
+        let (tp_pars, cons_abstp_opt_lst) =
           match SymTab.lookup cons_tp_id ttab with
-          | None ->  failwith "TypeId in ConsTable was not in TypeTable"
-          | Some tup -> tup       
+          | Some (tp_pars, Sum cons_abstp_opt_lst) -> (tp_pars, cons_abstp_opt_lst)
+          | _ ->  failwith "TypeId in ConsTable was not in TypeTable or not SumType."
         // - Its type arguments fit with what the constructor expects.
         let tvtab =
-          match (tp_pars, Option.defaultValue [] abstp_args_opt) with
-          | (tp_pars, abstp_args) when tp_pars.Length = abstp_args.Length ->
-            SymTab.fromList (List.zip tp_pars abstp_args)
-          | (tp_pars, abstp_args) -> 
-            raise (MyError (sprintf "Type %s expects %i type arguments but was given %i" cons_tp_id (tp_pars.Length) (abstp_args.Length), pos))
-        let tp = substituteTypeVars tvtab tp_with_type_vars
-        match tp with
-        | Sum cons_abstp_opt_lst -> //Sum of (((ConsName * (GType<'V> option)) list))
-          // Find the cons and the possible sattelite data:
-          let exp_expected_tp_opt =
-            match List.tryFind (fun (cons', _) -> cons' = cons) cons_abstp_opt_lst with
-            | None -> failwith "Type in ConsTable did not contain itself."
-            | Some (_, exp_expected_tp_opt) -> exp_expected_tp_opt
-          match (exp_expected_tp_opt, exp_opt) with
-          | (None, None) -> (tp,  SumLit (cons, abstp_args_opt, None, pos))//AbsType * TypedExp)
-          | (Some exp_expected_tp, Some exp) ->
-            // - Its expression has the correct type.
-            let (exp_actual_tp, typed_exp) = checkExp const_tabs vtab exp
-            if compareTypes const_tabs exp_expected_tp exp_actual_tp then // POSSIBLY MODULO TYPEID DIFFERENCES????
-              (tp,  SumLit (cons, abstp_args_opt, Some typed_exp, pos))
-            else reportTypeWrong (sprintf "data to constructor %s" cons) exp_expected_tp exp_actual_tp pos
-          | (Some exp_expected_tp, None) -> raise (MyError (sprintf "Constructor %s expected a value of type %s but none was given" cons (ppAbsType exp_expected_tp), pos))
-          | (None, Some _) -> raise (MyError (sprintf "Constructor %s does not expect a value but was given one" cons, pos))
-        | _ -> failwith "TypeId from ConsTable was not sum type."
+          let abstp_args = Option.defaultValue [] abstp_args_opt
+          if tp_pars.Length = abstp_args.Length then SymTab.fromList (List.zip tp_pars abstp_args)
+          else raise (MyError (sprintf "Type %s expects %i type arguments but was given %i" cons_tp_id (tp_pars.Length) (abstp_args.Length), pos))
+        // Find the cons and the possible sattelite data type:
+        let exp_expected_tp_opt =
+          match List.tryFind (fun (cons', _) -> cons' = cons) cons_abstp_opt_lst with
+          | None -> failwith "Type in ConsTable did not contain itself."
+          | Some (_, exp_expected_tp_opt) -> exp_expected_tp_opt
+        // - Its expression has the correct type.
+        let tp = substituteTypeVars ttab (SymTab.empty()) (TypeId (cons_tp_id, Option.defaultValue [] abstp_args_opt))
+        match (exp_expected_tp_opt, exp_opt) with
+        | (Some exp_expected_tp, Some exp) ->
+          let (exp_tp, exp') = checkExp const_tabs vtab exp
+          if compareTypes exp_expected_tp exp_tp then (tp, SumLit (cons, abstp_args_opt, Some exp', pos))
+          else reportTypeWrong (sprintf "data to constructor %s" cons) exp_expected_tp exp_tp pos
+        | (None, None) -> (tp, SumLit (cons, abstp_args_opt, None, pos))
+        | (Some exp_expected_tp, None) -> raise (MyError (sprintf "Constructor %s expected a value of type %s but none was given" cons (ppAbsType exp_expected_tp), pos))
+        | (None, Some _) -> raise (MyError (sprintf "Constructor %s does not expect a value but was given one" cons, pos))
     | Var (s, pos) ->
         match SymTab.lookup s vtab with
           | None   -> reportUnknownId "variable" s pos
@@ -264,17 +261,17 @@ and checkExp  (const_tabs : ConstantTables)
         (Base Bool, Or (e1_dec, e2_dec, pos))
     | Not (e, pos) ->
         let (t, e') = checkExp const_tabs vtab e
-        if compareTypes const_tabs t (Base Bool) then (Base Bool, Not (e', pos))
+        if compareTypes t (Base Bool) then (Base Bool, Not (e', pos))
         else reportTypeWrong "argument to not" (Base Bool) t pos
     | Negate (e, pos) ->
         let (t, e') = checkExp const_tabs vtab e
-        if compareTypes const_tabs t (Base Int) then (Base Int, Negate (e', pos))
+        if compareTypes t (Base Int) then (Base Int, Negate (e', pos))
         else reportTypeWrong "argument to negate" (Base Int) t pos
     (* The types for e1, e2 must be the same. The result is always a Bool. *)
     | Equal (e1, e2, _, pos) ->
         let  (t1, e1') = checkExp const_tabs vtab e1
         let  (t2, e2') = checkExp const_tabs vtab e2
-        if compareTypes const_tabs t1 t2 then
+        if compareTypes t1 t2 then
           (Base Bool, Equal (e1', e2', t1, pos))
         else
           reportTypesDifferent "arguments of == " t1 t2 pos
@@ -290,7 +287,7 @@ and checkExp  (const_tabs : ConstantTables)
         let (pred_t, pred') = checkExp const_tabs vtab pred
         let (t1, e1') = checkExp const_tabs vtab e1
         let (t2, e2') = checkExp const_tabs vtab e2
-        let target_type = if compareTypes const_tabs t1 t2 then t1
+        let target_type = if compareTypes t1 t2 then t1
                           else reportTypesDifferent "branches of conditional"
                                                     t1 t2 pos
         match pred_t with
@@ -302,57 +299,62 @@ and checkExp  (const_tabs : ConstantTables)
        expected type. *)
     | Case (match_exp, cases, pos) -> //Exp<'T> * ((ConsName * ((AbsType list) option) * (VarName option) * Exp<'T>) list) * Position
         // Checking that the cases are correct themselves:
-        // Check that all cases map to the same TypeId.
-        let (cons_lst, untp_args_opt_lst, vname_opt_lst, case_exp_lst) = List.foldBack (fun (c, t, v, e) (cs, ts, vs, es) -> (c::cs, t::ts, v::vs, e::es)) cases ([],[],[],[])
-        let tp_args_opt_lst = List.map (Option.map (List.map (fun untp -> untypeToAbsType untp pos))) untp_args_opt_lst
-        // Get the Type and parameters from the TypeId.
-        let (tp_pars, abstp) = List.map (fun cons -> getTypeFromCons const_tabs cons pos) cons_lst |> Set.ofList |> function s when (Set.count s) = 1 -> Set.minElement s | _ -> raise (MyError ("Types of constructors in case-of do not match", pos))
-        // - If it has type parameters, check that all cases have the correct number of arguments and that they are the same.
-        let tp_args_opt = Set.ofList tp_args_opt_lst |> function s when (Set.count s) = 1 -> Set.minElement s | _ -> raise (MyError ("Type arguments of constructors in case-of do not match", pos))
-        let tvtab =
-          match (tp_pars, tp_args_opt) with
-          | ([], None) -> SymTab.empty()
-          | (tp_pars, Some abstp_lst) when tp_pars.Length = abstp_lst.Length ->
-            SymTab.fromList (List.zip tp_pars abstp_lst)
-          | _ -> raise (MyError (sprintf "Constructor type expected %i type parameters but got %i type arguments" (List.length tp_pars) (List.length (Option.defaultValue [] tp_args_opt)), pos))
+        let (cons_lst, vname_opt_lst, case_exp_lst) = List.unzip3 cases
+        // - Check that all cases map to the same TypeId.
+        let tp_id =
+          List.map (fun cons ->
+            match SymTab.lookup cons ctab with
+            | Some tp_id -> tp_id
+            | None -> raise (MyError(sprintf "Constructor %s is not defined" cons, pos))
+          ) cons_lst
+          |> Set.ofList 
+          |> function 
+             | s when (Set.count s) = 1 -> Set.minElement s 
+             | _ -> raise (MyError ("Types of constructors in case-of do not match", pos))
         // - Check that the constructors that binds values, actually need values and vice versa.
-        let cons_abstp_opt_lst =
-          match abstp with
-          | Sum cons_abstp_opt_lst ->
-            List.iter2 (fun (cons, v_opt) (cons', abstp_opt) ->
-                        if cons <> cons' then raise (MyError (sprintf "Constructors need to be in the order of definition (expected %s got %s)" cons' cons, pos))
-                        match (v_opt, abstp_opt) with
-                          (None, None)
-                        | (Some _, Some _) -> ()
-                        | (Some _, None) -> raise (MyError ("Constructor %s has no value but has variable", pos))
-                        | (None, Some _) -> raise (MyError ("Constructor %s has value but has no variable", pos))
-                      ) (List.zip cons_lst vname_opt_lst) cons_abstp_opt_lst
-            cons_abstp_opt_lst
-          | _ -> failwith "Type in ConsTable was not sum type."
-        let expected_tp = substituteTypeVars tvtab abstp
+        let (tp_pars, cons_abstp_opt_lst) =
+          match SymTab.lookup tp_id ttab with
+          | Some (tp_pars, Sum cons_abstp_opt_lst) -> (tp_pars, cons_abstp_opt_lst)
+          | Some _ -> failwith (sprintf "TypeId %s for is not a Sum type in Type Table" tp_id)
+          | None -> failwith (sprintf "TypeId %s for is not in Type Table" tp_id)
+        
+        let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+        List.iter2 (fun (case_cons, vopt) (cons, abstp_opt) ->
+          if case_cons = cons then
+            match (vopt, abstp_opt) with
+            | (Some _, Some _)
+            | (None, None) -> ()
+            | (Some _, None) -> raise (MyError ("Constructor %s takes no value but has variable", pos))
+            | (None, Some _) -> raise (MyError ("Constructor %s takes a value but has no variable", pos))
+          else raise (MyError (sprintf "Costructors have to come in the order they are defined, expected %s but was %s" cons case_cons, pos))
+        ) (List.zip cons_lst vname_opt_lst) cons_abstp_opt_lst
+
         // Check the match_exp
         let (match_tp, match_exp_typed) = checkExp const_tabs vtab match_exp
+
         // Check that it has the correct type
-        if not (compareTypes const_tabs expected_tp match_tp) then
-          reportTypeWrong "expression in case-of" expected_tp match_tp pos
+        match match_tp with
+        | TypeId (tp_id', _) when tp_id' = tp_id -> ()
+        | _ -> reportTypeWrongKind "case-of expression" (sprintf "constructors are of %s" tp_id) match_tp pos
         // For all constructors bind the possible type and check their expression evaluate to the same type.
-        let (tp_cases, typed_exp_cases) = List.map3 (fun cons vname_opt case_exp ->
-                                                      let (_, cons_val_tp_opt) = List.find (fun (cons', _) -> cons = cons') cons_abstp_opt_lst
-                                                      let vtab' =
-                                                        match (vname_opt, cons_val_tp_opt) with
-                                                        | (Some vn, Some cons_val_tp) -> SymTab.bind vn cons_val_tp vtab
-                                                        | (None, None) -> vtab
-                                                        | _ -> failwith "Incongruency between constructor possible varname and constructor possible type should have been caught above."
-                                                      checkExp const_tabs vtab' case_exp
-                                                    ) cons_lst vname_opt_lst case_exp_lst |> List.unzip
+        let (tp_cases, typed_exp_cases) =
+          List.map3 (fun cons vname_opt case_exp ->
+            let (_, cons_val_tp_opt) = List.find (fun (cons', _) -> cons = cons') cons_abstp_opt_lst
+            let vtab' =
+              match (vname_opt, cons_val_tp_opt) with
+              | (Some vn, Some cons_val_tp) -> SymTab.bind vn cons_val_tp vtab
+              | (None, None) -> vtab
+              | _ -> failwith "Incongruency between constructor possible varname and constructor possible type should have been caught above."
+            checkExp const_tabs vtab' case_exp
+          ) cons_lst vname_opt_lst case_exp_lst 
+          |> List.unzip
         let tp_case =
           List.fold2 (fun prior_tp cur_tp cons ->
-                        if compareTypes const_tabs prior_tp cur_tp then cur_tp
+                        if compareTypes prior_tp cur_tp then cur_tp
                         else reportTypeWrong (sprintf "case for constructor %s" cons) prior_tp cur_tp pos
                      ) tp_cases[0] tp_cases cons_lst
-        let cases_typed = List.map2 (fun (cons, tp_args_opt, vname_opt) typed_exp_case -> (cons, tp_args_opt, vname_opt, typed_exp_case)) (List.zip3 cons_lst tp_args_opt_lst vname_opt_lst) typed_exp_cases
+        let cases_typed = List.zip3 cons_lst vname_opt_lst typed_exp_cases
         (tp_case, Case (match_exp_typed, cases_typed, pos))
-
     | Apply (f, var_tps_opt, args_tps, pos) ->
         let (tp_vars, result_type, expected_arg_types, _) =
             match SymTab.lookup f ftab with
@@ -368,14 +370,14 @@ and checkExp  (const_tabs : ConstantTables)
         let (tps_args, args_dec) =
             List.mapi2 (fun i ti ai ->
                           let (ti', ai') = checkExp const_tabs vtab ai
-                          let renamed_ti = substituteTypeVars tvtab ti
-                          if not (compareTypes const_tabs ti' renamed_ti) then
+                          let renamed_ti = substituteTypeVars ttab tvtab ti
+                          if not (compareTypes ti' renamed_ti) then
                             reportTypeWrong ("function argument #"+string (i+1))
                                             renamed_ti ti' pos
                           else (ti', ai')
                         ) expected_arg_types args
             |> List.unzip
-        let substitued_result_type = substituteTypeVars tvtab result_type
+        let substitued_result_type = substituteTypeVars ttab tvtab result_type
         (substitued_result_type, Apply (f, var_tps_opt, (List.zip args_dec tps_args), pos))
 
     | Let (pat, exp, _, exp_body, pos) ->
@@ -418,7 +420,7 @@ and checkExp  (const_tabs : ConstantTables)
     | Index (a_exp, i_exp, _, pos) ->
         let (a_type, a_exp_dec) = checkExp const_tabs vtab a_exp
         let (i_type, i_exp_dec) = checkExp const_tabs vtab i_exp
-        if not (compareTypes const_tabs i_type (Base Int)) then
+        if not (compareTypes i_type (Base Int)) then
           reportTypeWrong "indexing expression" (Base Int) i_type pos
         let elem_type =
           match a_type with
@@ -437,7 +439,7 @@ and checkExp  (const_tabs : ConstantTables)
           reportNotTupleType "tuple entry" t_type pos
     | Iota (n_exp, pos) ->
         let  (e_type, n_exp_dec) = checkExp const_tabs vtab n_exp
-        if not (compareTypes const_tabs e_type (Base Int)) then
+        if not (compareTypes e_type (Base Int)) then
           reportTypeWrong "argument of iota" (Base Int) e_type pos
         (Array (Base Int), Iota (n_exp_dec, pos))
     | Length (arr_exp, _, pos) ->
@@ -456,7 +458,7 @@ and checkExp  (const_tabs : ConstantTables)
               | (f', res, [a1]) -> (f', res, a1)
               | (_, res, args) ->
                    reportArityWrong "first argument of map" 1 (args,res) pos
-        if not (compareTypes const_tabs elem_type f_arg_type) then
+        if not (compareTypes elem_type f_arg_type) then
           reportTypesDifferent "function-argument and array-element types in map"
                                f_arg_type elem_type pos
         (Array f_res_type, Map (f', arr_exp_dec, elem_type, f_res_type, pos))
@@ -471,19 +473,19 @@ and checkExp  (const_tabs : ConstantTables)
         let (f', f_argres_type) =
             match checkFunArg const_tabs vtab pos f with
               | (f', res, [a1; a2]) ->
-                  if not (compareTypes const_tabs a1 a2) then
+                  if not (compareTypes a1 a2) then
                      reportTypesDifferent "argument types of operation in reduce"
                                           a1 a2 pos
-                  if not (compareTypes const_tabs res a2) then
+                  if not (compareTypes res a2) then
                      reportTypesDifferent "argument and return type of operation in reduce"
                                           a1 res pos
                   (f', res)
               | (_, res, args) ->
                   reportArityWrong "operation in reduce" 2 (args,res) pos
-        if not (compareTypes const_tabs elem_type f_argres_type) then
+        if not (compareTypes elem_type f_argres_type) then
           reportTypesDifferent "operation and array-element types in reduce"
                                f_argres_type elem_type pos
-        if not (compareTypes const_tabs e_type f_argres_type) then
+        if not (compareTypes e_type f_argres_type) then
           reportTypesDifferent "operation and start-element types in scan"
                                f_argres_type e_type pos
         (f_argres_type, Reduce (f', e_dec, arr_dec, elem_type, pos))
@@ -491,7 +493,7 @@ and checkExp  (const_tabs : ConstantTables)
     | Replicate (ne, ae, _, pos) ->
         let (ne_type, ne_dec) = checkExp const_tabs vtab ne
         let (ae_type, ae_dec) = checkExp const_tabs vtab ae
-        if compareTypes const_tabs ne_type (Base Int) then
+        if compareTypes ne_type (Base Int) then
           (Array ae_type, Replicate (ne_dec, ae_dec, ae_type, pos))
         else reportTypeWrong "first argument \"replicate\"" (Base Int) ne_type pos
 
@@ -507,7 +509,7 @@ and checkExp  (const_tabs : ConstantTables)
               | (_, res, [a1]) -> reportTypeWrongKind "return type of function in filter" "bool" res pos
               | (_, res, args) ->
                 reportArityWrong "first argument of map" 1 (args,res) pos
-        if compareTypes const_tabs elem_type f_arg_type then
+        if compareTypes elem_type f_arg_type then
           (arr_type, Filter (f', arr_exp_dec, elem_type, pos))
         else reportTypesDifferent "function-argument and array-element types in filter"
                                f_arg_type elem_type pos
@@ -522,19 +524,19 @@ and checkExp  (const_tabs : ConstantTables)
         let (f', f_argres_type) =
           match (checkFunArg const_tabs vtab pos f) with
             | (f', res, [a1; a2]) ->
-              if not (compareTypes const_tabs a1 a2) then
+              if not (compareTypes a1 a2) then
                 reportTypesDifferent "argument types of operation in scan"
                                       a1 a2 pos
-              else if not (compareTypes const_tabs res a1) then
+              else if not (compareTypes res a1) then
                 reportTypesDifferent "argument and return type of operation in scan"
                                       a1 res pos
               else (f', res)
             | (_, res, args) ->
                 reportArityWrong "operation in scan" 2 (args,res) pos
-        if not (compareTypes const_tabs elem_type f_argres_type) then
+        if not (compareTypes elem_type f_argres_type) then
           reportTypesDifferent "operation and array-element types in scan"
                                 f_argres_type elem_type pos
-        else if not (compareTypes const_tabs e_type f_argres_type) then
+        else if not (compareTypes e_type f_argres_type) then
           reportTypesDifferent "operation and start-element types in scan"
                                 f_argres_type e_type pos
         else (arr_type, Scan (f', e_dec, arr_dec, elem_type, pos))
@@ -544,7 +546,7 @@ and checkFunArg  (const_tabs : ConstantTables)
                  (pos  : Position)
                  (ff   : UntypedFunArg)
                : (TypedFunArg * AbsType * AbsType list) =
-  let ftab = const_tabs.ftab
+  let (ftab, ttab) = (const_tabs.ftab, const_tabs.ttab)
   match ff with
   | FunName (fname, var_tps_opt) ->
     let (tp_vars, ret_type, arg_types, _) =
@@ -552,8 +554,8 @@ and checkFunArg  (const_tabs : ConstantTables)
           | Some tup -> tup
           | None     -> reportUnknownId "parameter function" fname pos
     let tvtab = makeTypeVarTable fname pos var_tps_opt tp_vars    
-    let arg_types' = List.map (substituteTypeVars tvtab) arg_types
-    let ret_type' = substituteTypeVars tvtab ret_type
+    let arg_types' = List.map (substituteTypeVars ttab tvtab) arg_types
+    let ret_type' = substituteTypeVars ttab tvtab ret_type
     (FunName (fname, var_tps_opt), ret_type', arg_types')
   | Lambda (rettype, parms, body, funpos) ->
     let lambda = FunDec ("<lambda>", [], rettype, parms, body, funpos)
@@ -596,7 +598,7 @@ and checkFunWithVtable  (const_tabs : ConstantTables)
     let vtab' = SymTab.combine paramtable vtab
     let (body_type, body') = checkExp const_tabs vtab' body
     let rettype' = untypeToAbsType rettype funpos
-    if compareTypes const_tabs body_type rettype'
+    if compareTypes body_type rettype'
     then (FunDec (fname, tp_vars, rettype', parms', body', pos))
     else reportTypeWrong "function body" rettype' body_type funpos
 
@@ -636,11 +638,11 @@ let checkFun  (const_tabs : ConstantTables)
       | Tuple abstps -> List.fold (fun s abstp -> Set.union s (collectTypeVars abstp)) Set.empty abstps
       | TypeVar s -> Set.singleton s
       | TypeId (_, tp_args) -> List.fold (fun s abstp -> Set.union s (collectTypeVars abstp)) Set.empty tp_args
-      | Sum cons_abstp_opt_lst -> 
-        List.map snd cons_abstp_opt_lst 
-        |> List.map (Option.map collectTypeVars)
-        |> List.map (Option.defaultValue Set.empty)
-        |> Set.unionMany
+      // | Sum cons_abstp_opt_lst -> 
+      //   List.map snd cons_abstp_opt_lst 
+      //   |> List.map (Option.map collectTypeVars)
+      //   |> List.map (Option.defaultValue Set.empty)
+      //   |> Set.unionMany
   
     let fun_types_tp_vars_set = collectTypeVars (Tuple ((untypeToAbsType rettype funpos)::(List.map (fun (Param (_, abstp)) -> untypeToAbsType abstp funpos) parms)))
     
