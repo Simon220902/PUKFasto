@@ -109,12 +109,12 @@ let rec substituteTypeVars (ttab : TypeTable<AbsType>) tvtab abstp =
     let tp_args' = (List.map (substituteTypeVars ttab tvtab) tp_args)
     match SymTab.lookup tp_id ttab with
     | Some (tp_pars, Alias abstp) when tp_pars.Length = tp_args'.Length ->
+      // if points to Alias, replace (recursively until it points to sum-type) or with actual type it points to.
       let tvtab' = SymTab.fromList (List.zip tp_pars tp_args')
       substituteTypeVars ttab tvtab' abstp
     | Some (tp_pars, Alias abstp) -> raise (MyError (sprintf "Type %s expects %i type arguments but got %i" tp_id tp_pars.Length tp_args'.Length, (0,0)))
     | Some (tp_pars, Sum _) -> TypeId (tp_id, tp_args')
     | None -> raise (MyError (sprintf "Type %s was used but is not declared" tp_id, (0,0)))
-    // if points to Alias, replace (recursively until it points to sum-type)
 
 let compareTypes (tp1 : AbsType) (tp2 : AbsType) =
   tp1 = tp2
