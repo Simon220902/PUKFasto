@@ -26,8 +26,8 @@ let rec findCyclesFromNode (graph : Graph)
   // Check if the current node is a source for an edge in the current path
   let src_nodes = List.map (fun edge -> edge.Source) cur_path
   if List.contains node src_nodes then
-    let start_index = List.findIndex (fun edge -> edge.Source = node) cur_path
-    Set.add (cur_path.[(start_index - 1)..]) cycles
+    let start_index = List.findIndex (fun edge -> edge.Destination = node) cur_path
+    Set.add (cur_path.[start_index..]) cycles
   elif Set.contains node visited then cycles
   else 
     // Mark the current node as visited
