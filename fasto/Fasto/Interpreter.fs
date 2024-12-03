@@ -139,22 +139,23 @@ let reportNonArray str v pos = reportBadType str "an array" v pos
 
 let reportNonTuple str v pos = reportBadType str "a tuple" v pos
 
-let rec bindPattern (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) : VarTable =
-  match pat with
-  | Wildcard -> vtab
-  // | ConstantPat want -> raise (MyError ("Constant patterns are not allowed in let destructurings.", pos)) // SHOULD NOT BE PARSEABLE.
-  | Variable id ->
-    SymTab.bind id v vtab
-  | TuplePat pats ->
-    // We want to check that the pattern has appropriate dimensions with regards to the value
-    // We can do this by checking the length and then recursively bind the values in the tuples
-    match v with
-    | TupleVal vals ->
-      if (List.length vals) = (List.length pats) then
-        List.fold2 (bindPattern pos) vtab pats vals // This will catch if any of the dimensions do not fit futher down.
-      else
-        reportWrongValuePat "dimensions" pat v pos // IF we have a let (a,b,(c,d,e)) = (1,2,(3,4)) in ... this will result in the error "Bad dimensions for tuple value, pattern was: (c, d, e) but got tuple value: (3, 4)" and some position information.
-    | _ -> reportWrongValuePat "value" pat v pos
+let bindPattern (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) : VarTable =
+  let rec bindPatternHelper (vtab : VarTable) (pat' : Pat) (v' : Value) : VarTable = // Helper is to give better error-messages (so we get the full pattern and value)
+    match pat' with
+    | Wildcard -> vtab
+    | Variable id ->
+      SymTab.bind id v' vtab
+    | TuplePat pats ->
+      // We want to check that the pattern has appropriate dimensions with regards to the value
+      // We can do this by checking the length and then recursively bind the values in the tuples
+      match v' with
+      | TupleVal vals ->
+        if (List.length vals) = (List.length pats) then
+          List.fold2 bindPatternHelper vtab pats vals // This will catch if any of the dimensions do not fit futher down.
+        else
+          reportWrongValuePat "dimensions" pat v pos // IF we have a let (a,b,(c,d,e)) = (1,2,(3,4)) in ... this will result in the error "Bad dimensions for tuple value, pattern was: (c, d, e) but got tuple value: (3, 4)" and some position information.
+      | _ -> reportWrongValuePat "value" pat v pos
+  bindPatternHelper vtab pat v
 
 (* Bind the formal parameters of a function declaration to actual parameters in
    a new vtab. *)
@@ -193,7 +194,7 @@ let rec bindLet (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) : Var
   let names_num = extractNamesFromPattern pat |> List.countBy id
   List.iter (fun (name, n) ->
               if n > 1 then
-                raise (MyError( "Variable name " + name + " is used multiple times in same let binding.", pos ))
+                raise (MyError( "Variable name " + name + " is used multiple times in same pattern.", pos ))
               else ()
             ) names_num
   bindPattern pos vtab pat v
@@ -338,7 +339,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
   | Case (match_exp, cases, pos) ->
     // Checking that the cases are correct themselves.
     // Check that all cases map to the same TypeId.
-    let (cons_lst, v_opt_lst, cons_exps) = List.unzip3 cases
+    let (cons_lst, pat_opt_lst, cons_exps) = List.unzip3 cases
     let tp_id = 
       List.map (fun cons -> 
         let (tp_id, _, _) = getTypeFromCons const_tabs cons pos in tp_id
@@ -352,13 +353,14 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
     // Finds its constructor and bind the possible value (if Some)
     match match_v with
     | SumVal (cons', v_opt, tp) ->
-      match tp with // We can't do a proper type-match because we do not know what the type-arguments are supposed to be.
+      match tp with
       | TypeId (tp_id', tp_args) when tp_id' = tp_id ->
-        let (_, vname_opt, cons_exp) = List.find (fun (cons,_,_) -> cons = cons') cases // BETTER ERROR MESSAGE HERE AS WELL
-        let vtab' = match (vname_opt, v_opt) with
-                    | (Some vname, Some v) -> SymTab.bind vname v vtab
-                    | (None, None) -> vtab
-                    | _ -> failwith "Incongruency between expected sattelite data. Should have been caught above."
+        let (_, pat_opt, cons_exp) = List.find (fun (cons,_,_) -> cons = cons') cases // BETTER ERROR MESSAGE HERE AS WELL
+        let vtab' =
+          match (pat_opt, v_opt) with
+          | (Some pat, Some v) -> bindPattern pos vtab pat v
+          | (None, None) -> vtab
+          | _ -> failwith "Incongruency between expected sattelite data. Should have been caught above."
         evalExp (cons_exp, vtab', const_tabs, tvtab)
       | TypeId (tp_id', tp_args) -> raise (MyError (sprintf "Constructors in case-exp expect the type to be of %s but scrutinee expression had type %s" tp_id (ppType tp), pos))
       | _ -> failwith "SumVal type was not TypeId."

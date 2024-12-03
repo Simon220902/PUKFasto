@@ -45,7 +45,7 @@ let reportError msg pos = raise (MyError (msg, pos))
 
 let reportTypePatternWrong place tExp pat pos =
   reportError ("Mismatch in " + place + ": pattern expected value with shape " +
-               (ppPat 0 pat) + ", but got value of type" + (ppAbsType tExp)) pos
+               (ppPat 0 pat) + ", but got value of type " + (ppAbsType tExp)) pos
 
 let reportTypeWrong place tExp tFound pos =
   reportError ("Type mismatch in " + place + ": expected " +
@@ -131,6 +131,16 @@ let makeTypeVarTable ttab fname pos var_tps_opt tp_vars : TypeVarTable =
 
 let compareTypes ttab (tp1 : AbsType) (tp2 : AbsType) =
   tp1 = tp2
+
+let bindPatToType pos where_str pat tp vtab =
+  let rec bindPatToTypeHelper pat' tp' vtab =
+    match (pat', tp') with
+    | (TuplePat pats, Tuple tps) when pats.Length = tps.Length ->
+      List.fold2 (fun vtab' pat' tp' -> bindPatToTypeHelper pat' tp' vtab') vtab pats tps
+    | (Wildcard, _) -> vtab
+    | (Variable name, tp') -> SymTab.bind name tp' vtab
+    | _ -> reportTypePatternWrong (sprintf "%s-pattern" where_str) tp pat pos
+  bindPatToTypeHelper pat tp vtab
 
 (* Type-check the two operands to a binary operator - they must both be
    of type 't'. Returns the decorated operands on success. *)
@@ -280,7 +290,7 @@ and checkExp  (const_tabs : ConstantTables)
        expected type. *)
     | Case (match_exp, cases, pos) -> //Exp<'T> * ((ConsName * ((AbsType list) option) * (VarName option) * Exp<'T>) list) * Position
         // Checking that the cases are correct themselves:
-        let (cons_lst, vname_opt_lst, case_exp_lst) = List.unzip3 cases
+        let (cons_lst, pat_opt_lst, case_exp_lst) = List.unzip3 cases
         // - Check that all cases map to the same TypeId.
         let tp_id =
           List.map (fun cons ->
@@ -298,8 +308,7 @@ and checkExp  (const_tabs : ConstantTables)
           | Some (tp_pars, Sum cons_abstp_opt_lst) -> (tp_pars, cons_abstp_opt_lst)
           | Some _ -> failwith (sprintf "TypeId %s for is not a Sum type in Type Table" tp_id)
           | None -> failwith (sprintf "TypeId %s for is not in Type Table" tp_id)
-        
-        let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+
         List.iter2 (fun (case_cons, vopt) (cons, abstp_opt) ->
           if case_cons = cons then
             match (vopt, abstp_opt) with
@@ -312,36 +321,41 @@ and checkExp  (const_tabs : ConstantTables)
           else 
             raise (MyError (sprintf "Costructors have to come in the order they are defined, expected %s but was %s" 
               cons case_cons, pos))
-        ) (List.zip cons_lst vname_opt_lst) cons_abstp_opt_lst
+        ) (List.zip cons_lst pat_opt_lst) cons_abstp_opt_lst
 
         // Check the match_exp
         let (match_tp, match_exp_typed) = checkExp const_tabs vtab match_exp
 
-        // Check that it has the correct type
-        match match_tp with
-        | TypeId (tp_id', _) when tp_id' = tp_id -> ()
-        | _ -> 
-          reportTypeWrongKind "case-of expression" (sprintf "constructors are of %s" tp_id) 
-            match_tp pos
+        // Check that it has the correct type and update types of constructor values.
+        let cons_abstp_opt_lst = 
+          match match_tp with
+          | TypeId (tp_id', abstp_args) when tp_id' = tp_id ->
+            let tvtab = SymTab.fromList (List.zip tp_pars abstp_args)
+            List.map (fun (cons, abstp_opt) ->
+              (cons, Option.map (fun abstp -> removeTypeAlias ttab abstp |> substituteTypeVars ttab tvtab) abstp_opt)
+            ) cons_abstp_opt_lst
+          | _ -> 
+            reportTypeWrongKind "case-of expression" (sprintf "constructors are of %s" tp_id) 
+              match_tp pos
         // For all constructors bind the possible type and check their expression evaluate to the same type.
         let (tp_cases, typed_exp_cases) =
-          List.map3 (fun cons vname_opt case_exp ->
+          List.map3 (fun cons pat_opt case_exp ->
             let (_, cons_val_tp_opt) = List.find (fun (cons', _) -> cons = cons') cons_abstp_opt_lst
             let vtab' =
-              match (vname_opt, cons_val_tp_opt) with
-              | (Some vn, Some cons_val_tp) -> SymTab.bind vn (removeTypeAlias ttab cons_val_tp) vtab
+              match (pat_opt, cons_val_tp_opt) with
+              | (Some pat, Some cons_val_tp) -> bindPatToType pos "case" pat (removeTypeAlias ttab cons_val_tp) vtab
               | (None, None) -> vtab
               | _ -> 
                 failwith "Incongruency between constructor possible varname and constructor possible type should have been caught above."
             checkExp const_tabs vtab' case_exp
-          ) cons_lst vname_opt_lst case_exp_lst 
+          ) cons_lst pat_opt_lst case_exp_lst
           |> List.unzip
         let tp_case =
           List.fold2 (fun prior_tp cur_tp cons ->
                         if compareTypes ttab prior_tp cur_tp then cur_tp
                         else reportTypeWrong (sprintf "case for constructor %s" cons) prior_tp cur_tp pos
                      ) tp_cases[0] tp_cases cons_lst
-        let cases_typed = List.zip3 cons_lst vname_opt_lst typed_exp_cases
+        let cases_typed = List.zip3 cons_lst pat_opt_lst typed_exp_cases
         (tp_case, Case (match_exp_typed, cases_typed, pos))
     | Apply (f, var_tps_opt, args_tps, pos) ->
         let (tp_vars, result_type, expected_arg_types, _) =
@@ -381,15 +395,7 @@ and checkExp  (const_tabs : ConstantTables)
       
       let (t1, exp_dec) = checkExp const_tabs vtab exp
 
-      let rec bindPatToType pat' tp vtab =
-        match (pat', tp) with
-        | (TuplePat pats, Tuple tps) when pats.Length = tps.Length ->
-          List.fold2 (fun vtab' pat' tp -> bindPatToType pat' tp vtab') vtab pats tps
-        | (Wildcard, _) -> vtab
-        | (Variable name, tp) -> SymTab.bind name tp vtab
-        | _ -> reportTypePatternWrong "let-pattern" t1 pat pos
-
-      let new_vtab = bindPatToType pat t1 vtab
+      let new_vtab = bindPatToType pos "let" pat t1 vtab
       let (t2, exp_body_dec) = (checkExp const_tabs new_vtab exp_body)
       (t2, Let (pat, exp_dec, t1, exp_body_dec, pos))
 

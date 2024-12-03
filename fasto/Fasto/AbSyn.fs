@@ -359,7 +359,7 @@ type Exp<'T> =
   | Equal of Exp<'T> * Exp<'T> * 'T * Position
   | Less  of Exp<'T> * Exp<'T> * Position
   | If    of Exp<'T> * Exp<'T> * Exp<'T> * Position
-  | Case  of Exp<'T> * (ConsName * (VarName option) * Exp<'T>) list * Position
+  | Case  of Exp<'T> * (ConsName * (Pat option) * Exp<'T>) list * Position
   | Apply of FunName * (AbsType list) option * (Exp<'T> * 'T) list * Position
   | Let of Pat * Exp<'T> * 'T * Exp<'T> * Position // First 'T is the type of the expression being bound.
   | Index of Exp<'T> * Exp<'T> * 'T * Position // First Exp<'T> is the expression for the array and the second is the expression for the index.
@@ -505,10 +505,10 @@ let rec ppExp (pp_tp : 'T -> string) d = function
                                     indent (d+2) + "else " + ppExp pp_tp (d+1) e3 + "\n" +
                                     indent d)
   | Case (e, cases, _)          -> ("case (" + ppExp pp_tp d e  + ") of\n" + (indent d) + "  " +
-                                    String.concat ("\n"+(indent d)+"| ") (List.map (fun (cons, var_opt, case_exp) ->
+                                    String.concat ("\n"+(indent d)+"| ") (List.map (fun (cons, pat_opt, case_exp) ->
                                                                                       cons + " "
-                                                                                      + (match var_opt with
-                                                                                        | Some var -> var
+                                                                                      + (match pat_opt with
+                                                                                        | Some pat -> ppPat 0 pat
                                                                                         | None -> "") + " =>\n" + (indent (d+1)) + (ppExp pp_tp d case_exp)
                                                                                     ) cases)
                                     ) // This will not give a proper program but it is alright for now.

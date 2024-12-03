@@ -105,7 +105,7 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 
 %left CASE ARROW
 %nonassoc ELSE IN
-%nonassoc OF BAR // WE HAVE SHIFT/REDUCE ERROR: hift/reduce error at state 218 on terminal BAR between {[explicit left 9987] shift(219)} and {noprec reduce(Cases:Case)} - assuming the former because we prefer shift when unable to compare precedences
+%nonassoc OF BAR // WE HAVE SHIFT/REDUCE ERROR: shift/reduce error at state 218 on terminal BAR between {[explicit left 9987] shift(219)} and {noprec reduce(Cases:Case)} - assuming the former because we prefer shift when unable to compare precedences
 %left CONSTRUCTOR
 %left OR
 %left AND
@@ -277,12 +277,12 @@ ConstantVal : NUM            { (IntVal (fst $1), snd $1, Base Int) }
             | FALSE          { (BoolVal false, $1, Base Bool) }
 ;
 
-Pat  : ID                { Variable (fst $1) }
-     | UNDERSCORE        { Wildcard }
-     | LPAR RPAR         { TuplePat [] } 
-     | LPAR Pat RPAR     { $2 } 
-     | LPAR Pat COMMA Pats RPAR
-                         { TuplePat ($2::$4) } 
+Pat : ID                { Variable (fst $1) }
+    | UNDERSCORE        { Wildcard }
+    | LPAR RPAR         { TuplePat [] } 
+    | LPAR Pat RPAR     { $2 } 
+    | LPAR Pat COMMA Pats RPAR
+                        { TuplePat ($2::$4) } 
 ;
 Pats : Pat COMMA Pats { $1::$3 }
      | Pat            { [$1] }
@@ -297,8 +297,8 @@ Cases : Case BAR Cases { $1 :: $3 }
       | Case           { [$1] }
 ;
 
-Case : CONSTRUCTOR ID ARROW Exp
-        { (fst $1, Some (fst $2), $4) }
+Case : CONSTRUCTOR Pat ARROW Exp
+        { (fst $1, Some $2, $4) }
      | CONSTRUCTOR ARROW Exp
         { (fst $1, None, $3) }
 ;
