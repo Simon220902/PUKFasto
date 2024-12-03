@@ -164,6 +164,7 @@ let parseFastoFile (filename : string) : AbSyn.UntypedProg =
 let compile (filename : string) optimiser : Unit =
     let pgm = parseFastoFile filename
     let pgm_decorated  = TypeChecker.checkProg pgm
+    ExpandingTypesCheck.expandingTypesCheckProg pgm_decorated
     let pgm_monomorphized = Monomorphization.monomorphizeProg pgm_decorated
     let pgm_optimised = optimiser pgm_monomorphized
     let asm_code      = CodeGen.compile pgm_optimised
@@ -187,6 +188,7 @@ let interpretSimple (filename : string) : AbSyn.Value =
 let printOptimised (argFilename : string) optimiser : Unit =
     let pgm = parseFastoFile argFilename
     let pgm_decorated = TypeChecker.checkProg pgm
+    ExpandingTypesCheck.expandingTypesCheckProg pgm_decorated
     let pgm_monomorphized = Monomorphization.monomorphizeProg pgm_decorated
     let pgm_optimised = optimiser pgm_monomorphized
     printfn "%s\n" (ppProg ppAbsType ppType pgm_optimised)
@@ -194,6 +196,7 @@ let printOptimised (argFilename : string) optimiser : Unit =
 let printMonomorphized (argFilename : string) : Unit =
     let pgm = parseFastoFile argFilename
     let pgm_decorated = TypeChecker.checkProg pgm
+    ExpandingTypesCheck.expandingTypesCheckProg pgm_decorated
     let pgm_monomorphized = Monomorphization.monomorphizeProg pgm_decorated
     printfn "%s\n" (ppProg ppAbsType ppType pgm_monomorphized)
 

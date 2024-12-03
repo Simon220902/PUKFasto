@@ -364,11 +364,11 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
       | _ -> failwith "SumVal type was not TypeId."
       
     | _ -> failwith "Type of expression is not sum type and was not caught above."
-  | Apply(fid, abstps, args_tps, pos) ->
+  | Apply(fid, abstp_args_opt, args_tps, pos) ->
         let (args, _) = List.unzip args_tps
         let evargs = List.map (fun e -> evalExp(e, vtab, const_tabs, tvtab)) args
         match (SymTab.lookup fid ftab) with
-        | Some f -> callFunWithVtable(f, evargs, SymTab.empty(), const_tabs, tvtab, abstps, pos)
+        | Some f -> callFunWithVtable(f, evargs, SymTab.empty(), const_tabs, tvtab, abstp_args_opt, pos)
         | None   -> raise (MyError("Call to unknown function "+fid, pos))
   | Let (pat, e1, _, e2, pos) ->
         let res = evalExp(e1, vtab, const_tabs, tvtab)
