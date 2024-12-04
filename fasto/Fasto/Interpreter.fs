@@ -189,12 +189,12 @@ let rec bindParams (fargs : Param<Untype> list)
               ) (List.zip fargs aargs)
     List.fold2 (bindPattern pcall) (SymTab.empty ()) pats aargs
 
-let rec bindLet (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) : VarTable = // We evaluate the pattern as F# does.
+let rec bindLet (pos : Position) where_str (vtab : VarTable) (pat : Pat) (v : Value) : VarTable = // We evaluate the pattern as F# does.
   // Check none of the variable names in the pattern are not the same
   let names_num = extractNamesFromPattern pat |> List.countBy id
   List.iter (fun (name, n) ->
               if n > 1 then
-                raise (MyError( "Variable name " + name + " is used multiple times in same pattern.", pos ))
+                raise (MyError(sprintf "Variable name %s is used multiple times in same %s-pattern." name where_str, pos ))
               else ()
             ) names_num
   bindPattern pos vtab pat v
@@ -358,7 +358,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
         let (_, pat_opt, cons_exp) = List.find (fun (cons,_,_) -> cons = cons') cases // BETTER ERROR MESSAGE HERE AS WELL
         let vtab' =
           match (pat_opt, v_opt) with
-          | (Some pat, Some v) -> bindPattern pos vtab pat v
+          | (Some pat, Some v) -> bindLet pos "case" vtab pat v
           | (None, None) -> vtab
           | _ -> failwith "Incongruency between expected sattelite data. Should have been caught above."
         evalExp (cons_exp, vtab', const_tabs, tvtab)
@@ -375,7 +375,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
   | Let (pat, e1, _, e2, pos) ->
         let res = evalExp(e1, vtab, const_tabs, tvtab)
         // Now we need to handle the pattern match on the result
-        let nvtab = bindLet pos vtab pat res
+        let nvtab = bindLet pos "let" vtab pat res
         evalExp(e2, nvtab, const_tabs, tvtab)
   | Index(a_e, i_e, tp, pos) ->
         let arrv = evalExp(a_e, vtab, const_tabs, tvtab)

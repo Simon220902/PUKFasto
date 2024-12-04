@@ -20,7 +20,31 @@ exception MyError of string * Position
 type RegTree = TupleReg of (RegTree list) | Place of reg
 
 type VarTable = SymTab.SymTab<RegTree>
-type ConstantTables = { ttab: TypeTable<AbsType>; ctab: ConsTable}
+type PureConsOffsetTable = SymTab.SymTab<int> // This saves the index into the pure constructor table for each pure constructor.
+type ConstantTables = { ttab: TypeTable<AbsType>; ctab: ConsTable ; pcofftab : PureConsOffsetTable}
+
+// type TypeDec<'T>  = TypeName*((TypeParam list)*TypeInTypeDec<'T>)
+let pureConsOffsetTable (tdecs : TypeDec<AbsType> list) : PureConsOffsetTable * (Instruction list) =
+  let (num_pc, pc_offset_lst, pc_id_lst) =
+    List.fold ( fun (num_pc, pc_offset_lst, pc_id_lst) (_, (_, tp_in_tp_dec)) ->
+      match tp_in_tp_dec with
+      | Alias _ -> failwith "There should be no Aliases after TypeCheck."
+      | Sum cons_tp_opt_lst ->
+        let (_, num_pc, pc_offset_lst, pc_id_lst) = 
+          List.fold ( fun (cons_id, num_pc, pc_offset_lst, pc_id_lst) (cons, tp_opt) ->
+            match tp_opt with
+            | Some _ -> (cons_id+1, num_pc, pc_offset_lst, pc_id_lst)
+            | None -> (cons_id+1, num_pc+1, (cons, num_pc)::pc_offset_lst, cons_id::pc_id_lst)
+          ) (0, num_pc, pc_offset_lst, pc_id_lst) cons_tp_opt_lst
+        (num_pc, pc_offset_lst, pc_id_lst)
+    ) (0, [], []) tdecs
+  if num_pc > 0 then
+    if num_pc*4 > 2047 then raise (MyError(("Number of Constructors with no arguments is larger than that what we can save in a WORD data instruction."), (0,0)))
+    else (SymTab.fromList pc_offset_lst, [LABEL "d.PureConsTable" ; WORD (List.rev pc_id_lst)])
+  else (SymTab.empty(), [])
+
+let loadPureConsAddress offset (place : reg)  : Instruction list =
+  [LA (place, "d.PureConsTable") ; ADDI (place, place, 4*offset)]
 
 
 // COPIED FROM TypeChecker:
@@ -353,7 +377,7 @@ let rec compileExp  (const_tabs : ConstantTables)
                     (vtable    : VarTable)
                     (reg_tree  : RegTree)
                   : Instruction list =
-  let (ttab, ctab) = (const_tabs.ttab, const_tabs.ctab)
+  let (ttab, ctab, pcofftab) = (const_tabs.ttab, const_tabs.ctab, const_tabs.pcofftab)
   match e with
   | Constant (IntVal n, pos) ->
       [ LI ((unpackRegTreeSingle reg_tree), n) ] (* assembler will generate appropriate
@@ -424,10 +448,6 @@ let rec compileExp  (const_tabs : ConstantTables)
     
     let place = unpackRegTreeSingle reg_tree
 
-    let cons_id = List.findIndex (fun (cons', _) -> cons = cons') cons_abstp_opt_lst
-    let cons_id_reg = newReg "cons_id"
-    let cons_id_save_code = [LI (cons_id_reg, cons_id) ; SW (cons_id_reg, place, 0)]
-    
     let (_, sat_data_abstp_opt) = List.find (fun (cons', _) -> cons = cons') cons_abstp_opt_lst
     let sat_data_tp_opt = 
       match sat_data_abstp_opt with
@@ -435,7 +455,22 @@ let rec compileExp  (const_tabs : ConstantTables)
         let tvtab = SymTab.fromList (List.zip tp_pars (Option.defaultValue [] tp_args_opt))
         Some (substituteTypeVars tvtab sat_data_abstp)
       | None -> None 
-    
+
+    let cons_id_code =
+      let (_, abstp_opt) = List.find (fun (cons', _) -> cons = cons') cons_abstp_opt_lst
+      match abstp_opt with
+      | None ->
+        match SymTab.lookup cons pcofftab with
+        | Some offset -> loadPureConsAddress offset place
+        | None -> failwith "Constructor with no arguments was not in PureConsOffsetTab"
+      | Some _ ->
+        let cons_id = List.findIndex (fun (cons', _) -> cons = cons') cons_abstp_opt_lst
+        let cons_id_reg = newReg "cons_id"
+        let cons_id_save_code = [LI (cons_id_reg, cons_id) ; SW (cons_id_reg, place, 0)]
+        allocSumType place sat_data_tp_opt
+        @ cons_id_save_code
+
+
     let (eval_exp_opt_code, save_sat_data_code) =
       match (sat_data_tp_opt, exp_opt) with
       | (Some sat_data_tp, Some exp) ->
@@ -448,8 +483,7 @@ let rec compileExp  (const_tabs : ConstantTables)
       | _ -> failwith "Constructors expression option did not match sumlits expression option. This should not happen."
 
     eval_exp_opt_code
-    @ allocSumType place sat_data_tp_opt
-    @ cons_id_save_code
+    @ cons_id_code
     @ save_sat_data_code
     // type option<<'a>> = Some of 'a | None
     // (["a"], Sum [("Some", Some (TypeVar "a")); ("None", None)])
@@ -467,8 +501,8 @@ let rec compileExp  (const_tabs : ConstantTables)
     // Allocate a word for the cons-id and space for the result of exp_opt. (We need to get the type from the ConsTable -> TypeTable)
     // Arrays of sum-type values will just be an array of pointers.
     // Equal. 1) Check whether Cons-ids are the same. 2) Find out which cons-id it is and jump to the subroutine that compares its' types.
-    // type a = A | B of int | C of (int, int)
-    // One way to do it is to store [CONS_ID | LENGTH_OF_SUBSEQUENT_DATA | DATA...]
+    // type a = A | B of int | C of (int, int)
+    // One way to do it is to store [CONS_ID | LENGTH_OF_SUBSEQUENT_DATA | DATA...]
     // type a = A of int | B of int | C of int | 
     // Write is similar to equal, but we need a table of cons-ids -> Cons string constants.
 
@@ -676,7 +710,9 @@ let rec compileExp  (const_tabs : ConstantTables)
           @ [ LABEL write_closing_bracket ]
           @ [ LA (Ra0, "m.rcurly")
             ; JAL ("p.message", [Ra0]) ]
-        | TypeId _ -> failwith "TypeDec not implemented in CodeGen."
+        | TypeId (tp_id, tp_args) ->
+          [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
+
 
     let genWriteCode rt tp =
        match tp with
@@ -1292,11 +1328,13 @@ and compileFun (const_tabs : ConstantTables) (fundec : MonomorphizedFunDec) : In
   @ [LW (Rra, Rsp, -4);   (* restore return addr *)
      JR (Rra, [])]        (* return *)
 
+
 (* compile program *)
 let compile (prog : MonomorphizedProg) : Instruction list =
   stringTable := []
   let (tdecs, fdecs) = prog
-  let const_tabs = {ttab = buildTtab tdecs; ctab = buildCtab tdecs}
+  let (pcofftab, pc_id_word_table) = pureConsOffsetTable tdecs
+  let const_tabs = {ttab = buildTtab tdecs; ctab = buildCtab tdecs; pcofftab = pcofftab }
   let funsCode = List.concat (List.map (compileFun const_tabs) fdecs)
   let stringdata = List.map buildString (!stringTable)
   let main_prog =
@@ -1409,6 +1447,7 @@ let compile (prog : MonomorphizedProg) : Instruction list =
         ASCIIZ "true";
         LABEL "m.false";
         ASCIIZ "false"]
+    @  pc_id_word_table
     @
        [COMMENT "Message strings for specific errors";
         LABEL "m.BadSize";
