@@ -17,6 +17,8 @@ type Graph = {
 
 type Path = List<Edge>
 
+type NodeTab = SymTab.SymTab<Node>
+
 let rec findCyclesFromNode (graph : Graph) 
                            (visited : Set<Node>) 
                            (cur_path : Path) 
@@ -88,10 +90,28 @@ let detectExpandingTypeRecursion (graph: Graph) : unit =
       let fname = (List.head cycle).Source |> fst
       failwith (sprintf "Expanding types via recursive calls detected for function %s" fname))
 
-let rec expandingTypesCheckExp (src_node : Node) (fmap : Map<FunName, TypeParam list>) (e : TypedExp) (graph : Graph) : Graph =
-  let ETCE = expandingTypesCheckExp src_node fmap
+let addEdgeToGraph (src_node : Node) 
+                   (node_map : NodeTab) 
+                   (fname : FunName) 
+                   (tp_args_opt : Option<List<AbsType>>) 
+                   (graph : Graph)
+                   : Graph =
+  match fname with
+  | "chr" | "ord" -> graph
+  | _ ->
+    let dst_node = 
+      match SymTab.lookup fname node_map with
+      | Some node -> node
+      | None -> failwith "TypeChecker should have caught this"; 
+    let edge = { Source      = src_node; 
+                 Destination = dst_node
+                 TypeArgs    = Option.defaultValue [] tp_args_opt }
+    {graph with Edges = Set.add edge (graph.Edges)}
+
+let rec expandingTypesCheckExp (src_node : Node) (node_map : NodeTab) (e : TypedExp) (graph : Graph) : Graph =
+  let ETCE = expandingTypesCheckExp src_node node_map
   let ETCEs = (fun e graph -> List.fold (fun graph e -> ETCE e graph) graph e)
-  let ETCFunArg = expandingTypesCheckFunArg src_node fmap
+  let ETCFunArg = expandingTypesCheckFunArg src_node node_map
   match e with
   | Let (_, e1, _, e2, _)
   | Replicate (e1, e2, _, _) | Or (e1, e2, _)
@@ -114,36 +134,21 @@ let rec expandingTypesCheckExp (src_node : Node) (fmap : Map<FunName, TypeParam 
   | TupleEntry (e', _, _, _)
   | Length (e', _, _) | Not    (e', _) 
   | Negate (e', _)    | Iota   (e', _)        -> ETCE e' graph
-  | Apply (fname, tp_args_opt, es_tps, p)     -> match fname with
-                                                 | "chr" | "ord" -> graph
-                                                 | _ ->
-                                                   let graph' = ETCEs (List.map fst es_tps) graph
-                                                   let dst_node = (fname, Map.find fname fmap)
-                                                   let tp_args = Option.defaultValue [] tp_args_opt
-                                                   let edge = { Source = src_node; 
-                                                                Destination = dst_node; 
-                                                                TypeArgs = tp_args}
-                                                   {graph' with Edges = Set.add edge (graph'.Edges)}
+  | Apply (fname, tp_args_opt, es_tps, p)     -> ETCEs (List.map fst es_tps) graph
+                                                 |> addEdgeToGraph src_node node_map fname tp_args_opt
 
-and expandingTypesCheckFunArg (src_node : Node) (fmap : Map<FunName, TypeParam list>) (farg : TypedFunArg) (graph : Graph) : Graph =
+and expandingTypesCheckFunArg (src_node : Node) (node_map : NodeTab) (farg : TypedFunArg) (graph : Graph) : Graph =
   match farg with
-  | FunName (fname, tp_args_opt) ->
-    match fname with
-    | "chr" | "ord" -> graph
-    | _ ->
-      let tp_args = Option.defaultValue [] tp_args_opt
-      let dst_node = (fname, Map.find fname fmap)
-      let edge = {Source = src_node; Destination = dst_node; TypeArgs = tp_args}
-      {Nodes = graph.Nodes; Edges = Set.add edge (graph.Edges)}
-  | Lambda (rettype, parms, body, p) -> expandingTypesCheckExp src_node fmap body graph
+  | FunName (fname, tp_args_opt) -> addEdgeToGraph src_node node_map fname tp_args_opt graph
+  | Lambda (rettype, parms, body, p) -> expandingTypesCheckExp src_node node_map body graph
 
 let expandingTypesCheckProg (prog : TypedProg) : unit =
   let (src_nodes, bodys) = 
     snd prog 
     |> List.map (fun (FunDec (fname, tp_parms, _, _, body, _)) -> ((fname, tp_parms), body))
     |> List.unzip
-  let fmap = Map.ofList src_nodes
+  let node_map = SymTab.fromList (List.zip (List.map fst src_nodes) src_nodes)
   List.fold2 (fun graph' src_node body -> 
-    expandingTypesCheckExp src_node fmap body graph'
+    expandingTypesCheckExp src_node node_map body graph'
   ) { Nodes = Set.ofList src_nodes; Edges = Set.empty } src_nodes bodys
   |> detectExpandingTypeRecursion
