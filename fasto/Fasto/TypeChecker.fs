@@ -288,7 +288,7 @@ and checkExp  (const_tabs : ConstantTables)
        function argument and an expected type for the return value. Check
        each actual argument.  Ensure that each actual argument type has the
        expected type. *)
-    | Case (match_exp, _, cases, pos) -> //Exp<'T> * ((ConsName * ((AbsType list) option) * (VarName option) * Exp<'T>) list) * Position
+    | Case (match_exp, _, cases, pos) -> //GIVE BETTER ERROR MESSAGES IF CASES ARE NOT WELL FITTING!!!!!!!!! (found problem when having nested case of expressions.)
         // Checking that the cases are correct themselves:
         let (cons_lst, pat_opt_lst, case_exp_lst) = List.unzip3 cases
         // - Check that all cases map to the same TypeId.
@@ -308,8 +308,8 @@ and checkExp  (const_tabs : ConstantTables)
           | Some (tp_pars, Sum cons_abstp_opt_lst) -> (tp_pars, cons_abstp_opt_lst)
           | Some _ -> failwith (sprintf "TypeId %s for is not a Sum type in Type Table" tp_id)
           | None -> failwith (sprintf "TypeId %s for is not in Type Table" tp_id)
-
-        List.iter2 (fun (case_cons, vopt) (cons, abstp_opt) ->
+        
+        List.iter2 (fun (case_cons, vopt) (cons, abstp_opt) -> //THESE MIGHT NOT FIT TOGETHER WELL CHECK BEFORE HAND!
           if case_cons = cons then
             match (vopt, abstp_opt) with
             | (Some _, Some _)

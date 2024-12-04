@@ -95,7 +95,7 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 %token <char * Position> CHARLIT
 %token <string * Position> ID STRINGLIT TYPEVAR CONSTRUCTOR
 //keywords
-%token <Position> BOOL CHAR ELSE FN FUN IF IN INT LET THEN TRUE FALSE TYPE OF CASE
+%token <Position> BOOL CHAR ELSE FN FUN IF IN INT LET THEN TRUE FALSE TYPE OF CASE ENDCASE
 //specials
 %token <Position> IOTA LENGTH MAP READ REDUCE FILTER SCAN REPLICATE WRITE
 //symbols
@@ -240,7 +240,7 @@ Exp :
     | NOT       Exp  { Not ($2, $1) }
     | IF Exp THEN Exp ELSE Exp
                      { If ($2, $4, $6, $1) }
-    | CASE Exp OF Cases
+    | CASE Exp OF Cases ENDCASE
                      { Case ($2, Unit, $4, $1) }
     | ID LPAR Expz RPAR
                      { Apply (fst $1, None, (List.map (fun arg -> (arg, Unit)) $3), snd $1) }

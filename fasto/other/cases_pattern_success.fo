@@ -3,6 +3,8 @@ type option<<'a>> = Some of 'a | None
 fun int main() =
     let some_tuple = Some<<(int, (int, char))>> (0, (1, 'a')) in
     let none = None<<(int, (int, char))>> in
+    let _ = write(some_tuple, "\n") in
+    let _ = write(none, "\n") in
     let res = case some_tuple of
                 Some (_, (i, c)) =>
                 let _ = write("WAS SOME:\n") in
@@ -11,5 +13,6 @@ fun int main() =
                 i
               | None =>
                 let _ = write("WAS NONE.", "\n") in 0
+              endcase
     in
     let _ = write("RESULT OF CASE: ", res, "\n") in res

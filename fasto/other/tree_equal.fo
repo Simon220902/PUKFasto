@@ -1,0 +1,21 @@
+type tree = Branch of (tree, tree) | Leaf of int
+
+fun bool tree_equal(tree t1, tree t2) =
+    case t1 of
+      Branch (t1_, t1__) =>
+        case t2 of
+          Branch (t2_, t2__) =>
+            tree_equal(t1_, t2_) && tree_equal(t1__, t2__)
+        | Leaf a => false
+        endcase
+    | Leaf a =>
+        case t2 of
+          Branch (t2_, t2__) => false
+        | Leaf b => a == b
+        endcase
+    endcase
+
+fun bool main() =
+    let t1 = Leaf 10 in
+    let t2 = Branch (Leaf 10, Branch (Leaf 11, Leaf 12)) in
+    write(tree_equal(t1, t2))

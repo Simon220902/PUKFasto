@@ -148,3 +148,4 @@ let expandingTypesCheckProg (prog : TypedProg) : unit =
     expandingTypesCheckExp src_node node_map body graph'
   ) { Nodes = Set.ofList src_nodes; Edges = Set.empty } src_nodes bodys
   |> detectExpandingTypeRecursion
+

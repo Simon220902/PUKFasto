@@ -614,7 +614,7 @@ let rec compileExp  (const_tabs : ConstantTables)
     let case_end_label = newLab "case_end"
 
     let load_cons_id_code = [LW (cons_id_reg, match_val_addr_reg, 0)]
-    
+
     let cons_label_map = 
       List.map (fun cons -> (cons, newLab (sprintf "%s_eval_exp" cons))) cons_lst
       |> Map.ofList
@@ -771,8 +771,10 @@ let rec compileExp  (const_tabs : ConstantTables)
           @ [ LABEL write_closing_bracket ]
           @ [ LA (Ra0, "m.rcurly")
             ; JAL ("p.message", [Ra0]) ]
-        | TypeId (tp_id, tp_args) ->
-          [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
+        | TypeId (tp_id, tp_args) -> // We write out the pointer for tests purposes.
+          [ LA (Ra0, "m.typeid_write_test_msg")
+            ; JAL ("p.message", [Ra0]) ]
+          @ [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
 
 
     let genWriteCode rt tp =
@@ -1500,7 +1502,9 @@ let compile (prog : MonomorphizedProg) : Instruction list =
         LABEL "m.true";
         ASCIIZ "true";
         LABEL "m.false";
-        ASCIIZ "false"]
+        ASCIIZ "false";
+        LABEL "m.typeid_write_test_msg";
+        ASCIIZ "Sum types are written as pointers for test purposes: "]
     @  pc_id_word_table
     @
        [COMMENT "Message strings for specific errors";
