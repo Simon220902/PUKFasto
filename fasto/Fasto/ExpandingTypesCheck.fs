@@ -121,7 +121,7 @@ let rec expandingTypesCheckExp (src_node : Node) (node_map : NodeMap) (e : Typed
                                                  |> Option.defaultValue graph
   | Write  (es_tps, _)                        -> ETCEs (List.map fst es_tps) graph
   | If (cond, e1, e2, _)                      -> ETCE cond graph |> ETCE e1 |> ETCE e2
-  | Case (match_exp,  cases, _)               -> ETCE match_exp graph
+  | Case (match_exp, _, cases, _)               -> ETCE match_exp graph
                                                  |> ETCEs (List.map (fun (_, _, x) -> x) cases)
   | Filter (farg, e', _, _) 
   | Map (farg, e', _, _, _)                   -> ETCE e' graph |> ETCFunArg farg

@@ -4,6 +4,7 @@ fun int main() =
     let some_tuple = Some<<(int, (int, char))>> (0, (1, 'a')) in
     case some_tuple of
       Some (_, (i, c)) =>
-      let _ = write("CHAR IS: ", c) in
+      let _ = write("CHAR IS: ", c, "\n") in
+      let _ = write("INT IS: ", i, "\n") in
       i
     | None => 0

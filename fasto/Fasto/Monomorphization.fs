@@ -103,12 +103,13 @@ let rec monomorphizeExp (ftab : AbsFunTable)
   | Or     (e1, e2, p) -> Or     (Mono e1, Mono e2, p)
   | Equal  (e1, e2, t, p) -> Equal  (Mono e1, Mono e2, atp_to_tp t, p)
   | If (cond, e1, e2, p) -> If (Mono cond, Mono e1, Mono e2, p)
-  | Case (match_exp,  cases, p) ->
+  | Case (match_exp, t, cases, p) ->
+    let t' = absTypeToType tvtab t  
     let mono_match_exp = Mono match_exp
     let (cons_lst, v_opt_lst, case_exp_lst) = List.unzip3 cases
     let mono_case_exp_lst = List.map Mono case_exp_lst
     let mono_cases = List.zip3 cons_lst v_opt_lst mono_case_exp_lst
-    Case (mono_match_exp, mono_cases, p)
+    Case (mono_match_exp, t', mono_cases, p)
 
   | Apply (fname, var_tps_opt, es_tps, p) ->
     match fname with

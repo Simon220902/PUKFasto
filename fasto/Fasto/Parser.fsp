@@ -241,7 +241,7 @@ Exp :
     | IF Exp THEN Exp ELSE Exp
                      { If ($2, $4, $6, $1) }
     | CASE Exp OF Cases
-                     { Case ($2, $4, $1) }
+                     { Case ($2, Unit, $4, $1) }
     | ID LPAR Expz RPAR
                      { Apply (fst $1, None, (List.map (fun arg -> (arg, Unit)) $3), snd $1) }
     | ID LDBLBRACKET AbsTypes RDBLBRACKET LPAR Expz RPAR

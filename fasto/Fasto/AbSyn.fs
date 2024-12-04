@@ -359,7 +359,7 @@ type Exp<'T> =
   | Equal of Exp<'T> * Exp<'T> * 'T * Position
   | Less  of Exp<'T> * Exp<'T> * Position
   | If    of Exp<'T> * Exp<'T> * Exp<'T> * Position
-  | Case  of Exp<'T> * (ConsName * (Pat option) * Exp<'T>) list * Position
+  | Case  of Exp<'T> * 'T * (ConsName * (Pat option) * Exp<'T>) list * Position // 'T is the type of the match expression.
   | Apply of FunName * (AbsType list) option * (Exp<'T> * 'T) list * Position
   | Let of Pat * Exp<'T> * 'T * Exp<'T> * Position // First 'T is the type of the expression being bound.
   | Index of Exp<'T> * Exp<'T> * 'T * Position // First Exp<'T> is the expression for the array and the second is the expression for the index.
@@ -504,7 +504,7 @@ let rec ppExp (pp_tp : 'T -> string) d = function
                                     indent (d+2) + "then " + ppExp pp_tp (d+1) e2 + "\n" +
                                     indent (d+2) + "else " + ppExp pp_tp (d+1) e3 + "\n" +
                                     indent d)
-  | Case (e, cases, _)          -> ("case (" + ppExp pp_tp d e  + ") of\n" + (indent d) + "  " +
+  | Case (e, _, cases, _)          -> ("case (" + ppExp pp_tp d e  + ") of\n" + (indent d) + "  " +
                                     String.concat ("\n"+(indent d)+"| ") (List.map (fun (cons, pat_opt, case_exp) ->
                                                                                       cons + " "
                                                                                       + (match pat_opt with
@@ -576,7 +576,7 @@ let expPos = function
   | Equal (_, _, _, p) -> p
   | Less (_, _, p) -> p
   | If (_, _, _, p) -> p
-  | Case (_, _, p) -> p
+  | Case (_, _, _, p) -> p
   | Apply (_, _, _, p) -> p
   | Let (_, _, _, _, p) -> p
   | Index (_, _, _, p) -> p

@@ -288,7 +288,7 @@ and checkExp  (const_tabs : ConstantTables)
        function argument and an expected type for the return value. Check
        each actual argument.  Ensure that each actual argument type has the
        expected type. *)
-    | Case (match_exp, cases, pos) -> //Exp<'T> * ((ConsName * ((AbsType list) option) * (VarName option) * Exp<'T>) list) * Position
+    | Case (match_exp, _, cases, pos) -> //Exp<'T> * ((ConsName * ((AbsType list) option) * (VarName option) * Exp<'T>) list) * Position
         // Checking that the cases are correct themselves:
         let (cons_lst, pat_opt_lst, case_exp_lst) = List.unzip3 cases
         // - Check that all cases map to the same TypeId.
@@ -356,7 +356,7 @@ and checkExp  (const_tabs : ConstantTables)
                         else reportTypeWrong (sprintf "case for constructor %s" cons) prior_tp cur_tp pos
                      ) tp_cases[0] tp_cases cons_lst
         let cases_typed = List.zip3 cons_lst pat_opt_lst typed_exp_cases
-        (tp_case, Case (match_exp_typed, cases_typed, pos))
+        (tp_case, Case (match_exp_typed, match_tp, cases_typed, pos))
     | Apply (f, var_tps_opt, args_tps, pos) ->
         let (tp_vars, result_type, expected_arg_types, _) =
           match SymTab.lookup f ftab with

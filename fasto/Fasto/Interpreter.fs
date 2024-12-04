@@ -336,7 +336,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
         | BoolVal true  -> evalExp(e2, vtab, const_tabs, tvtab)
         | BoolVal false -> evalExp(e3, vtab, const_tabs, tvtab)
         | other         -> reportWrongType "if condition" (Base Bool) cond (expPos e1)
-  | Case (match_exp, cases, pos) ->
+  | Case (match_exp, _, cases, pos) ->
     // Checking that the cases are correct themselves.
     // Check that all cases map to the same TypeId.
     let (cons_lst, pat_opt_lst, cons_exps) = List.unzip3 cases

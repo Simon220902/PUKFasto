@@ -80,11 +80,11 @@ let newReg reg_name = RS (newName ("_" + reg_name))
 
 let rec newRegTree (name : string) (tp : Type) : RegTree =
   match tp with
-    | Base Int | Base Bool | Base Char | Array _ | TypeId _ -> // Sum is also here since let-statement's "type" will be the SumType.
-      Place (newReg name)
-    | Tuple tps ->
-      TupleReg (List.map (newRegTree name) tps)
-    | TypeVar e -> impossible e
+  | Base Int | Base Bool | Base Char | Array _ | TypeId _ -> // Sum is also here since let-statement's "type" will be the SumType.
+    Place (newReg name)
+  | Tuple tps ->
+    TupleReg (List.map (newRegTree name) tps)
+  | TypeVar e -> impossible e
 
 let rec copyRegTree (new_name : string) (reg_tree : RegTree) : RegTree =
   match reg_tree with
@@ -115,6 +115,14 @@ let paramToRegTree parm =
       | (TuplePat pats, Tuple tps) -> TupleReg (List.map2 patToRegTree pats tps)
       | (_, tp) -> newRegTree "param_wildcard" tp
   patToRegTree pat tp
+
+let rec bindRegTreeToPat pos vtable pat reg_tree : VarTable =
+  match (pat, reg_tree) with
+    | (Wildcard, _) -> vtable
+    | (Variable pname, rt) -> (SymTab.bind pname rt vtable)
+    | (TuplePat pats, TupleReg regs) ->
+      List.fold2 (bindRegTreeToPat pos) vtable pats regs
+    | _ -> raise (MyError ("Pattern does not match expected type of parameter." , pos))
 
 (* Must generate a lexically valid assembler label *)
 let newLab lab_name = newName ("l." + lab_name)
@@ -588,11 +596,62 @@ let rec compileExp  (const_tabs : ConstantTables)
         [ J endLabel; LABEL elseLabel ] @
         code3 @ [LABEL endLabel]
 
-  | Case _ -> failwith "Case of expressions not yet implemented"
-  // We know the cases will come in order.
-  // Make a list of if-statements on each consid.
+  | Case (match_exp, match_tp, cases, pos) ->
+    let (tp_pars, cons_abstp_opt_lst, tp_args) =
+      match match_tp with
+      | TypeId (tp_id, tp_args) ->
+        match SymTab.lookup tp_id ttab with
+        | Some (tp_pars, Sum cons_abstp_opt_lst) -> (tp_pars, cons_abstp_opt_lst, tp_args)
+        | _ -> failwith (sprintf "No sum type with type id %s is in the type table." tp_id)
+      | _ -> failwith "Expression in case-of was not a TypeId."
+    let tvtab = SymTab.fromList (List.zip tp_pars tp_args)
+    let (cons_lst, pat_opt_lst, case_exp_lst) = List.unzip3 cases
+    let match_val_addr_reg = newReg "match_val"
+    let match_code = compileExp const_tabs match_exp vtable (Place match_val_addr_reg)
+    
+    let cons_id_reg = newReg "cons_id"
+    let cons_id_case_reg = newReg "cons_id_case"
+    let case_end_label = newLab "case_end"
 
-  
+    let load_cons_id_code = [LW (cons_id_reg, match_val_addr_reg, 0)]
+    let cons_label_map = 
+      List.map (fun cons -> (cons, newLab (sprintf "%s_eval_exp" cons))) cons_lst
+      |> Map.ofList
+    let check_cons_id_code =
+      List.mapi (fun i cons ->
+        [ LI (cons_id_case_reg, i)
+        ; BEQ (cons_id_case_reg, cons_id_reg, Map.find cons cons_label_map)]
+      ) cons_lst
+      |> List.concat
+
+    let eval_case_exps_code =
+      List.map2 (fun (_, abstp_opt) (cons, pat_opt, case_exp) ->
+        let (vtable', load_sat_data_code) =
+          match (abstp_opt, pat_opt) with
+          | (Some abstp, Some pat) ->
+            let sat_data_reg_tree =
+              substituteTypeVars tvtab abstp
+              |> newRegTree (sprintf "%s_sat_data" cons)
+            let sat_data_regs = regTreeTraversal sat_data_reg_tree
+            let load_sat_data_code =
+              List.mapi (fun i sat_data_reg ->
+                LW (sat_data_reg, match_val_addr_reg, (1+i)*4)
+              ) sat_data_regs
+            let vtable' = bindRegTreeToPat pos vtable pat sat_data_reg_tree
+            (vtable', load_sat_data_code)
+          | _ -> (vtable, [])
+        [ LABEL (Map.find cons cons_label_map) ]
+        @ load_sat_data_code
+        @ compileExp const_tabs case_exp vtable' reg_tree
+        @ [J case_end_label]
+      ) cons_abstp_opt_lst cases
+      |> List.concat
+    
+    match_code
+    @ check_cons_id_code
+    @ eval_case_exps_code
+    @ [LABEL case_end_label]
+
   | Apply (f, None, args_tps, pos) ->
       (* Convention: args in regs (minReg..maxCaller), result in Rrv *)
       let (args, tps) = List.unzip args_tps
@@ -1201,15 +1260,8 @@ and applyFunArg (const_tabs : ConstantTables)
       applyRegs(s, args, tmp_reg_tree, pos)
       @ List.map MV (List.zip (regTreeTraversal reg_tree) (regTreeTraversal tmp_reg_tree)) // Copy from tmp regs to place.
     | Lambda (ret_tp, parms, body, lampos) ->
-      let rec bindParamPat vtable pat arg =
-        match (pat, arg) with
-          | (Wildcard, _) -> vtable
-          | (Variable pname, arg) -> (SymTab.bind pname arg vtable)
-          | (TuplePat pats, TupleReg args) ->
-            List.fold2 bindParamPat vtable pats args
-          | _ -> raise (MyError ("Pattern does not match expected type of parameter." , lampos))
       let pats = List.map (fun (Param (pat, ty)) -> pat) parms
-      let vtable' = List.fold2 bindParamPat vtable pats args
+      let vtable' = List.fold2 (bindRegTreeToPat pos) vtable pats args
       let tmp_reg_tree = newRegTree "fun_arg_res" ret_tp // This is needed when we have arrays as input
       // compileExp const_tabs body vtable' reg_tree
       compileExp const_tabs body vtable' tmp_reg_tree
@@ -1236,14 +1288,14 @@ and compilePat  (const_tabs : ConstantTables)
   let reg_tree = newRegTree "let_tmp" tp
   let code = compileExp const_tabs e vtable reg_tree
 
-  let rec bindRegTree vtable pat reg_tree =
-    match (pat, reg_tree) with
-      | (Wildcard, _) -> vtable
-      | (Variable name, _) -> SymTab.bind name reg_tree vtable
-      | (TuplePat pats, TupleReg reg_trees) -> List.fold2 bindRegTree vtable pats reg_trees
-      | _ -> failwith "Pattern and type of expression did not match."
+  // let rec bindRegTree vtable pat reg_tree =
+  //   match (pat, reg_tree) with
+  //     | (Wildcard, _) -> vtable
+  //     | (Variable name, _) -> SymTab.bind name reg_tree vtable
+  //     | (TuplePat pats, TupleReg reg_trees) -> List.fold2 bindRegTree vtable pats reg_trees
+  //     | _ -> failwith "Pattern and type of expression did not match."
   
-  (code, (bindRegTree vtable pat reg_tree))
+  (code, (bindRegTreeToPat (0,0) vtable pat reg_tree))
         
 (* code for saving and restoring callee-saves registers *)
 let rec stackSave (currentReg  : int)
