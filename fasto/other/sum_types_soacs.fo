@@ -1,7 +1,7 @@
 type option<<'a>> = Some of 'a | None
 type either<<'a, 'b>> = Left of 'a | Right of 'b
 type string = [char]
-// option<<either<<>>>>
+
 type eitherIS = either<<int,string>>
 
 fun () write_either(eitherIS e) =

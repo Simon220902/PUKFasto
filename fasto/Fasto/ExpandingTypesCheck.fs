@@ -19,32 +19,32 @@ type Path = List<Edge>
 
 type NodeMap = Map<string, Node>
 
-let rec findCyclesFromNode (graph : Graph) 
-                           (visited : Set<Node>) 
-                           (cur_path : Path) 
-                           (cycles : Set<Path>) 
-                           (node : Node) 
-                           : Set<Path> = 
-  // Check if the current node is a source for an edge in the current path
-  let src_nodes = List.map (fun edge -> edge.Source) cur_path
-  if List.contains node src_nodes then
+let rec DFSvisit  (graph : Graph) 
+                  (visited : Set<Node>) 
+                  (cur_path : Path) 
+                  (cycles : Set<Path>) 
+                  (node : Node) 
+                  : Set<Path>*Set<Node> =
+  if Set.contains node visited then
     let start_index = List.findIndex (fun edge -> edge.Destination = node) cur_path
-    Set.add (cur_path.[start_index..]) cycles
-  elif Set.contains node visited then cycles
-  else
-    // Mark the current node as visited
+    let new_cycle = cur_path.[start_index..]
+    (Set.add new_cycle cycles, visited)
+  else // for each node' adjacent to node call DFSvisit
     let visited' = Set.add node visited
-    // Find the edges where current node is the source.
     let edges = Set.filter (fun edge -> edge.Source = node) graph.Edges
-    // For all of the edges from the current node add the edge to the current path and check for cycles
-    Set.fold (fun cycles' edge -> 
+    Set.fold (fun (cycles, visited') edge ->
       let cur_path' = edge::cur_path
       let node' = edge.Destination
-      findCyclesFromNode graph visited' cur_path' cycles' node'
-    ) cycles edges
+      DFSvisit graph visited' cur_path' cycles node'
+    ) (cycles, visited') edges   
 
-let collectAllCycles (graph: Graph) : Set<Path> =
-  Set.fold (findCyclesFromNode graph Set.empty []) Set.empty graph.Nodes
+let rec collectAllCyclesDFS (graph : Graph) : Set<Path> =
+  let (cycles, _) =
+    Set.fold (fun (cycles, visited) node ->
+      if Set.contains node visited then (cycles, visited)
+      else DFSvisit graph visited [] cycles node
+    ) (Set.empty, Set.empty) graph.Nodes
+  cycles
 
 let rec substituteTypeVars tvtab abstp =
   match abstp with
@@ -71,20 +71,35 @@ let rec propagateTpArgs path =
     propagateTpArgs ({ edge2 with TypeArgs = tp_args2' }::tail)
   | [edge] -> edge.TypeArgs
 
-let rec typeExpand fail_on_type_var = function
-  | Base _ -> false
-  | TypeVar _ -> fail_on_type_var
-  | Array tp -> typeExpand true tp
-  | Tuple tps -> 
-    List.fold (fun acc tp -> acc || typeExpand true tp) false tps
-  | TypeId (tp_id, tp_args) ->
-    List.fold (fun acc tp -> acc || typeExpand true tp) false tp_args
+let rec simple = function
+  | Base _ -> true
+  | Array tp -> simple tp
+  | TypeId (_, tps)
+  | Tuple tps -> List.fold (fun acc tp -> acc || simple tp) false tps
+  | TypeVar _ -> false
+
+let isTypeVar = function
+  | TypeVar _ -> true
+  | _ -> false
 
 let typesExpand tps =
-  List.fold (fun acc tp -> acc || typeExpand false tp) false tps
+  List.exists (fun tp -> not (isTypeVar tp) && not (simple tp)) tps
+
+
+// let rec typeExpand fail_on_type_var = function
+//   | Base _ -> false
+//   | TypeVar _ -> fail_on_type_var
+//   | Array tp -> typeExpand true tp
+//   | Tuple tps -> 
+//     List.fold (fun acc tp -> acc || typeExpand true tp) false tps
+//   | TypeId (tp_id, tp_args) ->
+//     List.fold (fun acc tp -> acc || typeExpand true tp) false tp_args
+
+// let typesExpand tps =
+//   List.fold (fun acc tp -> acc || typeExpand false tp) false tps
 
 let detectExpandingTypeRecursion (graph: Graph) : unit =
-  collectAllCycles graph |> 
+  collectAllCyclesDFS graph |> 
   Set.iter (fun cycle ->
     if typesExpand (propagateTpArgs (List.rev cycle)) then
       let fname = (List.head cycle).Source |> fst
