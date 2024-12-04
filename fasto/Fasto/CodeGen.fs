@@ -614,6 +614,7 @@ let rec compileExp  (const_tabs : ConstantTables)
     let case_end_label = newLab "case_end"
 
     let load_cons_id_code = [LW (cons_id_reg, match_val_addr_reg, 0)]
+    
     let cons_label_map = 
       List.map (fun cons -> (cons, newLab (sprintf "%s_eval_exp" cons))) cons_lst
       |> Map.ofList
@@ -648,6 +649,7 @@ let rec compileExp  (const_tabs : ConstantTables)
       |> List.concat
     
     match_code
+    @ load_cons_id_code
     @ check_cons_id_code
     @ eval_case_exps_code
     @ [LABEL case_end_label]
