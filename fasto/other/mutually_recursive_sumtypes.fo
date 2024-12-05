@@ -1,0 +1,5 @@
+type exp = Map of (funarg, int) | BinOp of (exp, exp) | Constant of int
+type funarg = Lambda of ([char], exp) | FunName of [char]
+
+fun exp main () =
+    Map (Lambda ({'a', 'b'}, BinOp (Constant 1, Constant 2)), 10)

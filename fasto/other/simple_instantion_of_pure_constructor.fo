@@ -1,0 +1,12 @@
+type a = A | B | C | D
+type b = E | F of int | G
+
+fun a main() =
+    let _ = write("A:", A, "\n") in
+    let _ = write("B:", B, "\n") in
+    let _ = write("C:", C, "\n") in
+    let _ = write("D:", D, "\n") in
+    let _ = write("E:", E, "\n") in
+    let _ = write("F:", F 10, "\n") in
+    let _ = write("G:", G, "\n") in
+    D

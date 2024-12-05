@@ -20,7 +20,31 @@ exception MyError of string * Position
 type RegTree = TupleReg of (RegTree list) | Place of reg
 
 type VarTable = SymTab.SymTab<RegTree>
-type ConstantTables = { ttab: TypeTable<AbsType>; ctab: ConsTable}
+type PureConsOffsetTable = SymTab.SymTab<int> // This saves the index into the pure constructor table for each pure constructor.
+type ConstantTables = { ttab: TypeTable<AbsType>; ctab: ConsTable ; pcofftab : PureConsOffsetTable}
+
+// type TypeDec<'T>  = TypeName*((TypeParam list)*TypeInTypeDec<'T>)
+let pureConsOffsetTable (tdecs : TypeDec<AbsType> list) : PureConsOffsetTable * (Instruction list) =
+  let (num_pc, pc_offset_lst, pc_id_lst) =
+    List.fold ( fun (num_pc, pc_offset_lst, pc_id_lst) (_, (_, tp_in_tp_dec)) ->
+      match tp_in_tp_dec with
+      | Alias _ -> failwith "There should be no Aliases after TypeCheck."
+      | Sum cons_tp_opt_lst ->
+        let (_, num_pc, pc_offset_lst, pc_id_lst) = 
+          List.fold ( fun (cons_id, num_pc, pc_offset_lst, pc_id_lst) (cons, tp_opt) ->
+            match tp_opt with
+            | Some _ -> (cons_id+1, num_pc, pc_offset_lst, pc_id_lst)
+            | None -> (cons_id+1, num_pc+1, (cons, num_pc)::pc_offset_lst, cons_id::pc_id_lst)
+          ) (0, num_pc, pc_offset_lst, pc_id_lst) cons_tp_opt_lst
+        (num_pc, pc_offset_lst, pc_id_lst)
+    ) (0, [], []) tdecs
+  if num_pc > 0 then
+    if num_pc*4 > 2047 then raise (MyError(("Number of Constructors with no arguments is larger than that what we can save in a WORD data instruction."), (0,0)))
+    else (SymTab.fromList pc_offset_lst, [LABEL "d.PureConsTable" ; WORD (List.rev pc_id_lst)])
+  else (SymTab.empty(), [])
+
+let loadPureConsAddress offset (place : reg)  : Instruction list =
+  [LA (place, "d.PureConsTable") ; ADDI (place, place, 4*offset)]
 
 
 // COPIED FROM TypeChecker:
@@ -35,9 +59,9 @@ let rec substituteTypeVars tvtab abstp =
     | None -> failwith "Type variable not bound to type. Should have been caught by above if-statement."
   | TypeId (tp_id, tp_args) ->
     TypeId (tp_id, List.map (substituteTypeVars tvtab) tp_args)
-  | Sum cons_abstp_opt_lst ->
-    let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
-    Sum (List.zip cons_lst (List.map (Option.map (substituteTypeVars tvtab)) abstp_opt_lst))
+  // | Sum cons_abstp_opt_lst ->
+  //   let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+  //   Sum (List.zip cons_lst (List.map (Option.map (substituteTypeVars tvtab)) abstp_opt_lst))
 
 
 let predefinedFunctions = ["ord" ; "chr"]
@@ -56,11 +80,11 @@ let newReg reg_name = RS (newName ("_" + reg_name))
 
 let rec newRegTree (name : string) (tp : Type) : RegTree =
   match tp with
-    | Base Int | Base Bool | Base Char | Array _ | TypeId _ | Sum _ -> // Sum is also here since let-statement's "type" will be the SumType.
-      Place (newReg name)
-    | Tuple tps ->
-      TupleReg (List.map (newRegTree name) tps)
-    | TypeVar e -> impossible e
+  | Base Int | Base Bool | Base Char | Array _ | TypeId _ -> // Sum is also here since let-statement's "type" will be the SumType.
+    Place (newReg name)
+  | Tuple tps ->
+    TupleReg (List.map (newRegTree name) tps)
+  | TypeVar e -> impossible e
 
 let rec copyRegTree (new_name : string) (reg_tree : RegTree) : RegTree =
   match reg_tree with
@@ -91,6 +115,14 @@ let paramToRegTree parm =
       | (TuplePat pats, Tuple tps) -> TupleReg (List.map2 patToRegTree pats tps)
       | (_, tp) -> newRegTree "param_wildcard" tp
   patToRegTree pat tp
+
+let rec bindRegTreeToPat pos vtable pat reg_tree : VarTable =
+  match (pat, reg_tree) with
+    | (Wildcard, _) -> vtable
+    | (Variable pname, rt) -> (SymTab.bind pname rt vtable)
+    | (TuplePat pats, TupleReg regs) ->
+      List.fold2 (bindRegTreeToPat pos) vtable pats regs
+    | _ -> raise (MyError ("Pattern does not match expected type of parameter." , pos))
 
 (* Must generate a lexically valid assembler label *)
 let newLab lab_name = newName ("l." + lab_name)
@@ -353,7 +385,7 @@ let rec compileExp  (const_tabs : ConstantTables)
                     (vtable    : VarTable)
                     (reg_tree  : RegTree)
                   : Instruction list =
-  let (ttab, ctab) = (const_tabs.ttab, const_tabs.ctab)
+  let (ttab, ctab, pcofftab) = (const_tabs.ttab, const_tabs.ctab, const_tabs.pcofftab)
   match e with
   | Constant (IntVal n, pos) ->
       [ LI ((unpackRegTreeSingle reg_tree), n) ] (* assembler will generate appropriate
@@ -424,10 +456,6 @@ let rec compileExp  (const_tabs : ConstantTables)
     
     let place = unpackRegTreeSingle reg_tree
 
-    let cons_id = List.findIndex (fun (cons', _) -> cons = cons') cons_abstp_opt_lst
-    let cons_id_reg = newReg "cons_id"
-    let cons_id_save_code = [LI (cons_id_reg, cons_id) ; SW (cons_id_reg, place, 0)]
-    
     let (_, sat_data_abstp_opt) = List.find (fun (cons', _) -> cons = cons') cons_abstp_opt_lst
     let sat_data_tp_opt = 
       match sat_data_abstp_opt with
@@ -435,7 +463,22 @@ let rec compileExp  (const_tabs : ConstantTables)
         let tvtab = SymTab.fromList (List.zip tp_pars (Option.defaultValue [] tp_args_opt))
         Some (substituteTypeVars tvtab sat_data_abstp)
       | None -> None 
-    
+
+    let cons_id_code =
+      let (_, abstp_opt) = List.find (fun (cons', _) -> cons = cons') cons_abstp_opt_lst
+      match abstp_opt with
+      | None ->
+        match SymTab.lookup cons pcofftab with
+        | Some offset -> loadPureConsAddress offset place
+        | None -> failwith "Constructor with no arguments was not in PureConsOffsetTab"
+      | Some _ ->
+        let cons_id = List.findIndex (fun (cons', _) -> cons = cons') cons_abstp_opt_lst
+        let cons_id_reg = newReg "cons_id"
+        let cons_id_save_code = [LI (cons_id_reg, cons_id) ; SW (cons_id_reg, place, 0)]
+        allocSumType place sat_data_tp_opt
+        @ cons_id_save_code
+
+
     let (eval_exp_opt_code, save_sat_data_code) =
       match (sat_data_tp_opt, exp_opt) with
       | (Some sat_data_tp, Some exp) ->
@@ -448,8 +491,7 @@ let rec compileExp  (const_tabs : ConstantTables)
       | _ -> failwith "Constructors expression option did not match sumlits expression option. This should not happen."
 
     eval_exp_opt_code
-    @ allocSumType place sat_data_tp_opt
-    @ cons_id_save_code
+    @ cons_id_code
     @ save_sat_data_code
     // type option<<'a>> = Some of 'a | None
     // (["a"], Sum [("Some", Some (TypeVar "a")); ("None", None)])
@@ -467,8 +509,8 @@ let rec compileExp  (const_tabs : ConstantTables)
     // Allocate a word for the cons-id and space for the result of exp_opt. (We need to get the type from the ConsTable -> TypeTable)
     // Arrays of sum-type values will just be an array of pointers.
     // Equal. 1) Check whether Cons-ids are the same. 2) Find out which cons-id it is and jump to the subroutine that compares its' types.
-    // type a = A | B of int | C of (int, int)
-    // One way to do it is to store [CONS_ID | LENGTH_OF_SUBSEQUENT_DATA | DATA...]
+    // type a = A | B of int | C of (int, int)
+    // One way to do it is to store [CONS_ID | LENGTH_OF_SUBSEQUENT_DATA | DATA...]
     // type a = A of int | B of int | C of int | 
     // Write is similar to equal, but we need a table of cons-ids -> Cons string constants.
 
@@ -554,11 +596,64 @@ let rec compileExp  (const_tabs : ConstantTables)
         [ J endLabel; LABEL elseLabel ] @
         code3 @ [LABEL endLabel]
 
-  | Case _ -> failwith "Case of expressions not yet implemented"
-  // We know the cases will come in order.
-  // Make a list of if-statements on each consid.
+  | Case (match_exp, match_tp, cases, pos) ->
+    let (tp_pars, cons_abstp_opt_lst, tp_args) =
+      match match_tp with
+      | TypeId (tp_id, tp_args) ->
+        match SymTab.lookup tp_id ttab with
+        | Some (tp_pars, Sum cons_abstp_opt_lst) -> (tp_pars, cons_abstp_opt_lst, tp_args)
+        | _ -> failwith (sprintf "No sum type with type id %s is in the type table." tp_id)
+      | _ -> failwith "Expression in case-of was not a TypeId."
+    let tvtab = SymTab.fromList (List.zip tp_pars tp_args)
+    let (cons_lst, pat_opt_lst, case_exp_lst) = List.unzip3 cases
+    let match_val_addr_reg = newReg "match_val"
+    let match_code = compileExp const_tabs match_exp vtable (Place match_val_addr_reg)
+    
+    let cons_id_reg = newReg "cons_id"
+    let cons_id_case_reg = newReg "cons_id_case"
+    let case_end_label = newLab "case_end"
 
-  
+    let load_cons_id_code = [LW (cons_id_reg, match_val_addr_reg, 0)]
+
+    let cons_label_map = 
+      List.map (fun cons -> (cons, newLab (sprintf "%s_eval_exp" cons))) cons_lst
+      |> Map.ofList
+    let check_cons_id_code =
+      List.mapi (fun i cons ->
+        [ LI (cons_id_case_reg, i)
+        ; BEQ (cons_id_case_reg, cons_id_reg, Map.find cons cons_label_map)]
+      ) cons_lst
+      |> List.concat
+
+    let eval_case_exps_code =
+      List.map2 (fun (_, abstp_opt) (cons, pat_opt, case_exp) ->
+        let (vtable', load_sat_data_code) =
+          match (abstp_opt, pat_opt) with
+          | (Some abstp, Some pat) ->
+            let sat_data_reg_tree =
+              substituteTypeVars tvtab abstp
+              |> newRegTree (sprintf "%s_sat_data" cons)
+            let sat_data_regs = regTreeTraversal sat_data_reg_tree
+            let load_sat_data_code =
+              List.mapi (fun i sat_data_reg ->
+                LW (sat_data_reg, match_val_addr_reg, (1+i)*4)
+              ) sat_data_regs
+            let vtable' = bindRegTreeToPat pos vtable pat sat_data_reg_tree
+            (vtable', load_sat_data_code)
+          | _ -> (vtable, [])
+        [ LABEL (Map.find cons cons_label_map) ]
+        @ load_sat_data_code
+        @ compileExp const_tabs case_exp vtable' reg_tree
+        @ [J case_end_label]
+      ) cons_abstp_opt_lst cases
+      |> List.concat
+    
+    match_code
+    @ load_cons_id_code
+    @ check_cons_id_code
+    @ eval_case_exps_code
+    @ [LABEL case_end_label]
+
   | Apply (f, None, args_tps, pos) ->
       (* Convention: args in regs (minReg..maxCaller), result in Rrv *)
       let (args, tps) = List.unzip args_tps
@@ -676,8 +771,11 @@ let rec compileExp  (const_tabs : ConstantTables)
           @ [ LABEL write_closing_bracket ]
           @ [ LA (Ra0, "m.rcurly")
             ; JAL ("p.message", [Ra0]) ]
-        | TypeId _ -> failwith "TypeDec not implemented in CodeGen."
-        | Sum _ -> failwith "Sumtypes not implemented in CodeGen."
+        | TypeId (tp_id, tp_args) -> // We write out the pointer for tests purposes.
+          [ LA (Ra0, "m.typeid_write_test_msg")
+            ; JAL ("p.message", [Ra0]) ]
+          @ [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
+
 
     let genWriteCode rt tp =
        match tp with
@@ -776,8 +874,6 @@ let rec compileExp  (const_tabs : ConstantTables)
           @ loop_footer_code
         | TypeVar e -> impossible e
         | TypeId _ -> failwith "TypeDec not implmented in CodeGen."
-        | Sum _ -> failwith "Sumtypes not implemented in CodeGen."
-
 
       let place = unpackRegTreeSingle reg_tree
       code1
@@ -1168,15 +1264,8 @@ and applyFunArg (const_tabs : ConstantTables)
       applyRegs(s, args, tmp_reg_tree, pos)
       @ List.map MV (List.zip (regTreeTraversal reg_tree) (regTreeTraversal tmp_reg_tree)) // Copy from tmp regs to place.
     | Lambda (ret_tp, parms, body, lampos) ->
-      let rec bindParamPat vtable pat arg =
-        match (pat, arg) with
-          | (Wildcard, _) -> vtable
-          | (Variable pname, arg) -> (SymTab.bind pname arg vtable)
-          | (TuplePat pats, TupleReg args) ->
-            List.fold2 bindParamPat vtable pats args
-          | _ -> raise (MyError ("Pattern does not match expected type of parameter." , lampos))
       let pats = List.map (fun (Param (pat, ty)) -> pat) parms
-      let vtable' = List.fold2 bindParamPat vtable pats args
+      let vtable' = List.fold2 (bindRegTreeToPat pos) vtable pats args
       let tmp_reg_tree = newRegTree "fun_arg_res" ret_tp // This is needed when we have arrays as input
       // compileExp const_tabs body vtable' reg_tree
       compileExp const_tabs body vtable' tmp_reg_tree
@@ -1203,14 +1292,14 @@ and compilePat  (const_tabs : ConstantTables)
   let reg_tree = newRegTree "let_tmp" tp
   let code = compileExp const_tabs e vtable reg_tree
 
-  let rec bindRegTree vtable pat reg_tree =
-    match (pat, reg_tree) with
-      | (Wildcard, _) -> vtable
-      | (Variable name, _) -> SymTab.bind name reg_tree vtable
-      | (TuplePat pats, TupleReg reg_trees) -> List.fold2 bindRegTree vtable pats reg_trees
-      | _ -> failwith "Pattern and type of expression did not match."
+  // let rec bindRegTree vtable pat reg_tree =
+  //   match (pat, reg_tree) with
+  //     | (Wildcard, _) -> vtable
+  //     | (Variable name, _) -> SymTab.bind name reg_tree vtable
+  //     | (TuplePat pats, TupleReg reg_trees) -> List.fold2 bindRegTree vtable pats reg_trees
+  //     | _ -> failwith "Pattern and type of expression did not match."
   
-  (code, (bindRegTree vtable pat reg_tree))
+  (code, (bindRegTreeToPat (0,0) vtable pat reg_tree))
         
 (* code for saving and restoring callee-saves registers *)
 let rec stackSave (currentReg  : int)
@@ -1295,11 +1384,13 @@ and compileFun (const_tabs : ConstantTables) (fundec : MonomorphizedFunDec) : In
   @ [LW (Rra, Rsp, -4);   (* restore return addr *)
      JR (Rra, [])]        (* return *)
 
+
 (* compile program *)
 let compile (prog : MonomorphizedProg) : Instruction list =
   stringTable := []
   let (tdecs, fdecs) = prog
-  let const_tabs = {ttab = buildTtab tdecs; ctab = buildCtab tdecs}
+  let (pcofftab, pc_id_word_table) = pureConsOffsetTable tdecs
+  let const_tabs = {ttab = buildTtab tdecs; ctab = buildCtab tdecs; pcofftab = pcofftab }
   let funsCode = List.concat (List.map (compileFun const_tabs) fdecs)
   let stringdata = List.map buildString (!stringTable)
   let main_prog =
@@ -1411,7 +1502,10 @@ let compile (prog : MonomorphizedProg) : Instruction list =
         LABEL "m.true";
         ASCIIZ "true";
         LABEL "m.false";
-        ASCIIZ "false"]
+        ASCIIZ "false";
+        LABEL "m.typeid_write_test_msg";
+        ASCIIZ "Sum types are written as pointers for test purposes: "]
+    @  pc_id_word_table
     @
        [COMMENT "Message strings for specific errors";
         LABEL "m.BadSize";
