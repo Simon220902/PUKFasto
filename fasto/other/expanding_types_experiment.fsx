@@ -7,7 +7,6 @@ type Type = V of TypeVar // Type variable
 type FunCall = FunName * (Type list)
 type FunDec = FunName * Arity * (FunCall list)
 type Prog = FunDec list
-type ExpandingTypeState = Expanding | NotExpanding | Unknown
 
 
 type Node = FunName
