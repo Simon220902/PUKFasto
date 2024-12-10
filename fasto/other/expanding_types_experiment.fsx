@@ -10,7 +10,7 @@ type Prog = FunDec list
 type ExpandingTypeState = Expanding | NotExpanding | Unknown
 
 
-type Node = FunName * Arity
+type Node = FunName
 type Edge = {
   Source: Node
   Destination: Node
@@ -23,24 +23,8 @@ type Graph = {
 
 type Path = List<Edge>
 
-type TypeVarGraph = Map<TypeVar, Set<TypeVar>>
 
-let rec transitiveClosure (tpvar_graph : TypeVarGraph) : TypeVarGraph =
-    let tpvar_graph' =
-        Map.fold (fun m from_tp_var to_tp_vars ->
-            let new_to_tp_vars =
-                Set.fold (fun s to_tp_var ->
-                    match Map.tryFind to_tp_var m with
-                    | Some tp_vars -> (Set.union s tp_vars)
-                    | None -> s
-                ) Set.empty to_tp_vars
-            let collected_set = (Set.union new_to_tp_vars to_tp_vars)
-            Map.add from_tp_var collected_set m
-        ) tpvar_graph tpvar_graph
-    if tpvar_graph <> tpvar_graph' then transitiveClosure tpvar_graph'
-    else tpvar_graph'
-
-
+// These functions collect all cycles:
 let rec DFSvisit  (graph : Graph) 
                   (visited : Set<Node>) 
                   (cur_path : Path) 
@@ -67,7 +51,6 @@ let rec collectAllCyclesDFS (graph : Graph) : Set<Path> =
     ) (Set.empty, Set.empty) graph.Nodes
   cycles
 
-
 let rec substituteTypeVars (tp_args : Type list) call_tp =
     match call_tp with
     | V i -> tp_args.[i]
@@ -78,96 +61,58 @@ let rec propagateTpArgs (path : Path) : (FunName * (Type list)) =
     | [] -> failwith "cycle can't be empty"
     | e1::e2::t ->
         propagateTpArgs ({e2 with TypeArgs = List.map (substituteTypeVars e1.TypeArgs) e2.TypeArgs}::t)
-    | [e] -> (fst e.Destination, e.TypeArgs)
+    | [e] -> (e.Destination, e.TypeArgs)
 
 let getCycles (prog : Prog) : (FunName*((Type list)list)) list = // f<k> : {f<tp_args1>, f<tp_args2>, ..., f<tp_argsk>}
     let progGraph =
-        let nodes = List.map (fun (fname, arity, _) -> (fname, arity)) prog |> Set.ofList
+        let nodes = List.map (fun (fname, _, _) -> fname) prog |> Set.ofList
         let edges =
-            List.collect (fun (fname, arity, fcalls) ->
+            List.collect (fun (fname, _, fcalls) ->
                 List.map (fun (call_fname, tp_args) ->
-                    let (_, call_arity, _) = List.find (fun (fn', _, _) -> fn'=call_fname) prog
-                    {Source = (fname, arity); Destination = (call_fname, call_arity); TypeArgs = tp_args}
+                    {Source = fname; Destination = call_fname; TypeArgs = tp_args}
                 ) fcalls
             ) prog |> Set.ofList
         {Nodes = nodes; Edges = edges}
     
     collectAllCyclesDFS progGraph
-    |>
-    Set.map (fun cycle ->
-            List.rev cycle
-            |> propagateTpArgs
-        )
+    |> Set.map (fun cycle -> List.rev cycle |> propagateTpArgs)
     |> Set.fold (fun m (fname, cycle) ->
-            match Map.tryFind fname m with
-            | Some l ->  Map.add fname (cycle::l) m
-            | None -> Map.add fname [cycle] m
+            let previos_cycles = Map.tryFind fname m |> Option.defaultValue []
+            Map.add fname (cycle::previos_cycles) m
         ) Map.empty
     |> Map.toList
 
+// Expanding types check
+let rec transitiveClosure tpvar_graph_map =
+    let tpvar_graph_map' =
+        Map.fold (fun m from_tp_var to_tp_vars ->
+            let new_to_tp_vars =
+                Set.fold (fun s to_tp_var ->
+                    match Map.tryFind to_tp_var m with
+                    | Some tp_vars -> (Set.union s tp_vars)
+                    | None -> s
+                ) Set.empty to_tp_vars
+            let collected_set = (Set.union new_to_tp_vars to_tp_vars)
+            Map.add from_tp_var collected_set m
+        ) tpvar_graph_map tpvar_graph_map
+    if tpvar_graph_map <> tpvar_graph_map' then transitiveClosure tpvar_graph_map'
+    else tpvar_graph_map'
 
-
-
-let expandingTypesCheck prog : Prog =
-    let rec simple = function
-        | C (_, tp_args) -> List.fold (fun b tp -> (simple tp) && b) true tp_args
-        | V _ -> false
-    let rec isTypeVar = function
-        | V _ -> true
-        | _ -> false
-    let rec complex tp_var = function
-        | C (_, tp_args) -> List.fold (fun b tp -> (complex tp_var tp) || b) false tp_args
-        | V tp_var' when tp_var' = tp_var -> true
-        | V _ -> false
-    let isTypeNotExpanding tp = (isTypeVar tp) || (simple tp)
-    let isTypeExpanding tp_var tp = complex tp_var tp
-    let cycles : (FunName*((Type list)list)) list = getCycles prog // f<k> : {f<tp_args1>, f<tp_args2>, ..., f<tp_argsk>}
-
-    let goThroughCycles all_cycles : unit =
-        let rec goThroughFCycles (fname, f_original_cycles) fcycles : unit =
-            let goThroughOneCycle tp_args : ExpandingTypeState =
-                if List.fold (&&) true (List.map isTypeNotExpanding tp_args) then NotExpanding
-                elif List.fold (||) false (List.mapi isTypeExpanding tp_args) then Expanding
-                else Unknown
-            match fcycles with
-            | [] -> ()
-            | fcycle::fcycles' ->
-                printfn "CHECKING FCYCLE: %A" fcycle
-                match goThroughOneCycle fcycle with
-                | Expanding -> failwith (sprintf "Function %s is expanding." fname)
-                | NotExpanding -> goThroughFCycles (fname, f_original_cycles) fcycles'
-                | Unknown ->
-                    let new_fcycles = List.map (List.map (substituteTypeVars fcycle)) f_original_cycles |> Set.ofList |> Set.toList |> List.filter (fun fcycle -> List.contains fcycle fcycles')
-                    goThroughFCycles (fname, f_original_cycles) (fcycles'@new_fcycles)
-        List.iter (fun (fname, fcycles) -> goThroughFCycles (fname, fcycles) fcycles) all_cycles
-    goThroughCycles cycles |> ignore
-    prog
-
-let expandingTypesCheck2 prog : Prog =
-    let rec simple = function
-        | C (_, tp_args) -> List.fold (fun b tp -> (simple tp) && b) true tp_args
-        | V _ -> false
-    let rec isTypeVar = function
-        | V _ -> true
-        | _ -> false
-    let rec complex tp_var = function
-        | C (_, tp_args) -> List.fold (fun b tp -> (complex tp_var tp) || b) false tp_args
-        | V tp_var' when tp_var' = tp_var -> true
-        | V to_tp_var -> false // (tp_var, to_tp_var)
-    let rec unknownSufficientCondition tp_var = function
-        | C (_, tp_args) -> List.collect (unknownSufficientCondition tp_var) tp_args
-        | V tp_var' when tp_var' = tp_var -> failwith "This should have been caught in complex"
-        | V to_tp_var -> [to_tp_var] // (tp_var, to_tp_var)
-    let isTypeNotExpanding tp = (isTypeVar tp) || (simple tp)
-    let isTypeExpanding tp_var tp = complex tp_var tp
-    let cycles : (FunName*((Type list)list)) list = getCycles prog // f<k> : {f<tp_args1>, f<tp_args2>, ..., f<tp_argsk>}
-
-    let rec extractTpVars tp =
-        match tp with
+let expandingTypesCheck prog : unit =
+    let rec extractTpVars = function
         | V i -> [i]
         | C (_, tp_args) -> List.collect extractTpVars tp_args
 
-    let findTypeVarGraph f_original_cycles : TypeVarGraph = 
+    let isInitiallyNotExpanding tp =
+        let rec simple = function
+            | C (_, tp_args) -> List.fold (fun b tp -> (simple tp) && b) true tp_args
+            | V _ -> false
+        let isTypeVar = function
+            | V _ -> true
+            | _ -> false
+        (isTypeVar tp) || (simple tp)
+
+    let findTypeVarGraph f_original_cycles : Set<TypeVar*TypeVar> = 
         List.fold (fun m cycle ->
             List.mapi (fun to_tp_var tp ->
                 let from_tp_vars = extractTpVars tp
@@ -181,44 +126,35 @@ let expandingTypesCheck2 prog : Prog =
                 ) m
         ) Map.empty f_original_cycles
         |> transitiveClosure
+        |> Map.fold (fun s f ts ->
+                Set.fold (fun s t -> Set.add (f, t) s) s ts
+            ) Set.empty
 
-    let goThroughCycles all_cycles : bool =
-        let goThroughFCycles (fname, f_original_cycles) : bool =
-            let rec goThroughFCycles (fname, f_original_cycles) fcycles neccessary_conds : Map<TypeVar, Set<TypeVar>> =
-                let goThroughOneCycle tp_args : ExpandingTypeState =
-                    if List.fold (&&) true (List.map isTypeNotExpanding tp_args) then NotExpanding
-                    elif List.fold (||) false (List.mapi isTypeExpanding tp_args) then Expanding
-                    else Unknown
-                match fcycles with
-                | [] -> neccessary_conds
-                | fcycle::fcycles' ->
-                    printfn "CHECKING FCYCLE: %A" fcycle
-                    match goThroughOneCycle fcycle with
-                    | Expanding -> failwith (sprintf "Function %s is expanding." fname)
-                    | NotExpanding -> goThroughFCycles (fname, f_original_cycles) fcycles' neccessary_conds
-                    | Unknown ->
-                        let neccessary_conds' = List.mapi (fun i tp -> (i, Set.ofList (unknownSufficientCondition i tp))) fcycle |> Map.ofList
-                        goThroughFCycles (fname, f_original_cycles) fcycles' neccessary_conds'
-                        // let new_fcycles = List.map (List.map (substituteTypeVars fcycle)) f_original_cycles |> Set.ofList |> Set.toList |> List.filter (fun fcycle -> List.contains fcycle fcycles')
-                        // goThroughFCycles (fname, f_original_cycles) (fcycles'@new_fcycles)
-            let n_conds = goThroughFCycles (fname, f_original_cycles) f_original_cycles Map.empty
-            let tpvar_graph = findTypeVarGraph f_original_cycles
-            printfn "TPVARGRAPH TRANSITIVE CLOSURE: \n %A" tpvar_graph
-            Map.fold (fun b from tos ->
-                (match Map.tryFind from tpvar_graph with
-                | Some tos_tpvar_graph -> Set.intersect tos tos_tpvar_graph = Set.empty
-                | None -> true)
-                && b
-            ) true n_conds
+    let detectExpandingTypesInF (fname, f_original_cycles) : unit =
+        let rec collectSufficientConditions fname fcycles conditions : Set<TypeVar*TypeVar> =
+            let isCycleNonExpanding tp_args : bool = 
+                List.fold (&&) true (List.map isInitiallyNotExpanding tp_args)
+            match fcycles with
+            | [] -> conditions
+            | fcycle::fcycles' ->
+                if isCycleNonExpanding fcycle then 
+                    collectSufficientConditions fname fcycles' conditions
+                else
+                    let new_conditions =
+                        List.map extractTpVars fcycle
+                        |> List.mapi (fun f ts -> (f, ts))
+                        |> List.collect (fun (f, ts) -> List.map (fun t -> (f, t)) ts)
+                        |> Set.ofList
+                    let conditions' = Set.union conditions new_conditions
+                    collectSufficientConditions fname fcycles' conditions'
+        let conditions = collectSufficientConditions fname f_original_cycles Set.empty
+        let tpvar_graph = findTypeVarGraph f_original_cycles
+        if (Set.intersect conditions tpvar_graph) <> Set.empty then failwithf "Function %s has expanding types." fname
+        else ()
+        
 
-        List.map goThroughFCycles all_cycles
-        |> List.fold (&&) true
-    if goThroughCycles cycles then prog
-    else failwith "ERROR"  
-
-
-
-
+    let all_cycles : (FunName * (Type list list)) list = getCycles prog 
+    List.iter detectExpandingTypesInF all_cycles
 
 let monomorphization start_funcall prog : Set<FunCall> =
     let monomorphizeFunCall (calls, monofs) ((fname, tp_args) : FunCall) =
@@ -248,28 +184,46 @@ let ppFunCall (fname, tp_args) =
     sprintf "%s<<%s>>" fname (String.concat ", " (List.map (ppType) tp_args))
 
 let monoProg prog =
-    let monofuncalls = expandingTypesCheck2 prog |> monomorphization ("main", [])
-    printfn "Mono Fun calls:\n%s" (String.concat "\n" (List.map ppFunCall (Set.toList monofuncalls)))
+    expandingTypesCheck prog
+    let monofuncalls = monomorphization ("main", []) prog
+    // printfn "Mono Fun calls:\n%s" (String.concat "\n" (List.map ppFunCall (Set.toList monofuncalls)))
+    monofuncalls
 
 
 // Filinski example:
-// let prog = [("main", 0, [("f", [C ("int", []); C ("int", [])])])
-//            ;("f", 2, [("f", [C ("int", []); C ("arr", [V 0])])])]
-// monoProg prog
+// main<<0>> = {f<<int, int>>}
+// f<<2>>    = {f<<int, [V0]>>}
+let filinski_prog = [("main", 0, [("f", [C ("int", []); C ("int", [])])])
+                    ;("f", 2, [("f", [C ("int", []); C ("arr", [V 0])])])]
 
-// Altered filinski example:
-let prog = [("main", 0, [("f", [C ("int", []); C ("int", [])])])
-           ;("f", 2, [("f", [V 1; C ("arr", [V 0])])])]
-monoProg prog
-
+// // Altered filinski example: (Which should fail)
+// main<<0>> = {f<<int, int>>}
+// f<<2>>    = {f<<V1, [V0]>>}
+let altered_filinski_prog = [("main", 0, [("f", [C ("int", []); C ("int", [])])])
+                            ;("f", 2, [("f", [V 1; C ("arr", [V 0])])])]
 
 // Let pathological program
-// type option<<'a>> = Some of 'a | None
-// fun int expandingType<<'a>> ('a a) =
-//     let _ = expandingType <<('a, 'a)>> ((a, a)) in 1
-// fun int main() =
-//     expandingType<<int>> (10)
-// let pathologicalProg = [("expTp", 1, [("expTp", [C ("tuple", [V 0; V 0])])])
-//                        ;("main", 0, [("expTp", [C ("int", [])])])]
-// monoProg pathologicalProg
-// fun int f<<'a,'b>>() = f<<int,['a]>>()
+// main<<0>>  = {expTp<<int>>}
+// expTp<<1>> = {expTp<<(V0, V0)>>}
+let pathological_prog = [("expTp", 1, [("expTp", [C ("tuple", [V 0; V 0])])])
+                        ;("main", 0, [("expTp", [C ("int", [])])])]
+
+let runTestPrograms =
+    try
+        printfn "Running Monomorphization on example 1:"
+        monoProg filinski_prog |> ignore
+        printfn "Pass: Example 1 was not flagged as having expanding types."
+    with
+        | Failure(msg) -> printfn "Fail: Example 1 does not have expanding types. Function flagged it as having it."
+    try
+        printfn "Running Monomorphization on example 2:"
+        monoProg altered_filinski_prog |> ignore
+        printfn "Fail: Expanding types in test Example 2 wasn't caught."
+    with
+        | Failure(msg) -> printfn "Pass: Expanding types in Example 2 was caught."
+    try
+        printfn "Running Monomorphization on example 3:"
+        monoProg pathological_prog |> ignore
+        printfn "Fail: Expanding types in test Example 3 wasn't caught."
+    with
+        | Failure(msg) -> printfn "Pass: Expanding types in Example 3 was caught."
