@@ -1,0 +1,2 @@
+fun int main() = f<<int,int>>()
+fun int f<<'a,'b>>() = f<<int,['a]>>()

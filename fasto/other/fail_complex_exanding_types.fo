@@ -1,7 +1,7 @@
 type option<<'a>> = Some of 'a | None
 
-fun int expandingType1<<'a>> ('a a) =
-    let _ = expandingType2 <<'a>> (a) in 1
+fun int expandingType1<<'b>> ('b b) =
+    let _ = expandingType2 <<'b>> (b) in 1
 
 fun int expandingType2<<'a>> ('a a) =
     let _ = expandingType1<<('a, 'a)>> ((a, a)) in 1
