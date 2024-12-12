@@ -51,7 +51,7 @@ let keyword (s, pos) =
        | "type"         -> Parser.TYPE pos
        | "of"           -> Parser.OF pos
        | "case"         -> Parser.CASE pos
-       | "endcase"      -> Parser.ENDCASE pos
+       | "esac"         -> Parser.ESAC pos
 
 (* specials: *)
        | "iota"         -> Parser.IOTA pos

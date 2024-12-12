@@ -7,13 +7,13 @@ fun bool tree_equal(tree t1, tree t2) =
           Branch (t2_, t2__) =>
             tree_equal(t1_, t2_) && tree_equal(t1__, t2__)
         | Leaf a => false
-        endcase
+        esac
     | Leaf a =>
         case t2 of
           Branch (t2_, t2__) => false
         | Leaf b => a == b
-        endcase
-    endcase
+        esac
+    esac
 
 fun bool main() =
     let t1 = Leaf 10 in

@@ -5,12 +5,14 @@ type string = [char]
 type eitherIS = either<<int,string>>
 
 fun () write_either(eitherIS e) =
+    let empty = () in
     case e of
       Left a =>
       let _ = write(a) in ()
     | Right b =>
-        let _ = write(b) in ()
-    endcase
+      let _ = write(b) in empty
+    esac
+
 fun [()] write_either_arr([eitherIS] es) =
     let _ = write("{") in
     let arr = map(fn () (eitherIS e) =>
@@ -29,7 +31,7 @@ fun bool main() =
                     case i_opt of
                       Some i => Left<<int, string>> i
                     | None => Right<<int, string>> "THIS NUMBER WAS NOT EVEN"
-                    endcase
+                    esac
                   , arr) in
     let _ = write_either_arr(arr_) in
     let reduce_sum = reduce(fn eitherIS (eitherIS acc, eitherIS elem) =>
@@ -38,9 +40,9 @@ fun bool main() =
                                     case elem of
                                       Left i2 => Left<<int, string>> (i1+i2)
                                     | Right _ => acc
-                                    endcase
+                                    esac
                                 | Right _ => acc
-                                endcase
+                                esac
                            , Left<<int, string>> 0, arr_) in
     let _ = write("\nSUM OF EVENNUMBERS ARE = ") in
     let _ = write_either(reduce_sum) in
@@ -50,9 +52,9 @@ fun bool main() =
                                 case elem of 
                                   Left i2 => Left<<int, string>> (i1+i2)
                                 | Right _ => acc
-                                endcase
+                                esac
                             | Right _ => acc
-                            endcase
+                            esac
         , Left<<int, string>> 0, arr_) in
     let _ = write("\nACCUMULATIVE SUM = ") in
     let _ = write_either_arr(scan_sum) in
@@ -60,7 +62,7 @@ fun bool main() =
                                     case elem of
                                       Left _ => true
                                     | Right _ => false
-                                    endcase
+                                    esac
                                 , arr_) in
     let _ = write("\nFILTERED ARRAY = ") in
     let _ = write_either_arr(filtered_array) in

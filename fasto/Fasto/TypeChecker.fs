@@ -22,7 +22,7 @@ open AbSyn
 (* An exception for reporting type errors. *)
 exception MyError of string * Position
 //                     number of typevaribles, ..., ..., ...
-type FunTable = SymTab.SymTab<(string list * AbsType * AbsType list * Position)>
+type FunTable = SymTab.SymTab<(FunName list * AbsType * AbsType list * Position)>
 type VarTable = SymTab.SymTab<AbsType>
 type TypeVarTable = SymTab.SymTab<AbsType>
 type ConstantTables = { ttab: TypeTable<AbsType>; ctab: ConsTable; ftab: FunTable}

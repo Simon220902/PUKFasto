@@ -13,6 +13,6 @@ fun int main() =
                 i
               | None =>
                 let _ = write("WAS NONE.", "\n") in 0
-              endcase
+              esac
     in
     let _ = write("RESULT OF CASE: ", res, "\n") in res
