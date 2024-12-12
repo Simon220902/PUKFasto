@@ -103,7 +103,7 @@ type TypeInTypeDec<'T>  = Alias of 'T | Sum of (ConsName * ('T option)) list
 type TypeDec<'T>  = TypeName*((TypeParam list)*TypeInTypeDec<'T>)
 
 type TypeTable<'T> = SymTab.SymTab<(TypeParam list)*TypeInTypeDec<'T>> // (TypeParameter list * AbsType)
-type ConsTable = SymTab.SymTab<string> // Though this we specifically want to be a Sum type.
+type ConsTable = SymTab.SymTab<TypeName> // Though this we specifically want to be a Sum type.
 
 let untypeToAbsType (untp : Untype) pos : AbsType =
   match untp with

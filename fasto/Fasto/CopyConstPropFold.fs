@@ -12,7 +12,7 @@ open AbSyn
    name or a constant value. *)
 type Propagatee =
     ConstProp of Value
-  | VarProp   of string * ((int*Type) list) // VarProp has a list of possible tuple entries (an entry consists of an index and the type of the tuple being indexed into)
+  | VarProp   of VarName * ((int*Type) list) // VarProp has a list of possible tuple entries (an entry consists of an index and the type of the tuple being indexed into)
   | TupleProp of Propagatee list * Type // A tuple of any of the above propagatable types
 
 type VarTable = SymTab.SymTab<Propagatee>

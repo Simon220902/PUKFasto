@@ -22,7 +22,7 @@ type AbsFunTable = SymTab.SymTab<TypedFunDec>
 type VarTable = SymTab.SymTab<AbsType>
 type TypeVarTable = SymTab.SymTab<Type>
 
-type FunToNewFun = Dictionary<(string*(Type list)), (string*TypeVarTable)>
+type FunToNewFun = Dictionary<(FunName*(Type list)), (FunName*TypeVarTable)>
 
 let getFunDec fname ftab =
   match SymTab.lookup fname ftab with 
@@ -33,7 +33,7 @@ let getFunDec fname ftab =
 
 let replaceUnderscore (s : string) : string =
   String.collect (fun c -> if c = '_' then "__" else sprintf "%c" c) s
-let typedFname (name : string) (tps : Type list) : string = //Make sure generated name does not collide with any name already in ftable.
+let typedFname (name : FunName) (tps : Type list) : FunName = //Make sure generated name does not collide with any name already in ftable.
   let rec typedFnameHelper (tp: Type) : string =
     match tp with
     | Base Int  -> "I"
