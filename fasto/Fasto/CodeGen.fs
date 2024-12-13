@@ -23,6 +23,9 @@ type VarTable = SymTab.SymTab<RegTree>
 type PureConsOffsetTable = SymTab.SymTab<int> // This saves the index into the pure constructor table for each pure constructor.
 type ConstantTables = { ttab: TypeTable<AbsType>; ctab: ConsTable ; pcofftab : PureConsOffsetTable}
 
+type OtherCodeSections = { jump_tables : Instruction list }
+let mutable other_code_sections = { jump_tables = [] }
+
 // type TypeDec<'T>  = TypeName*((TypeParam list)*TypeInTypeDec<'T>)
 let pureConsOffsetTable (tdecs : TypeDec<AbsType> list) : PureConsOffsetTable * (Instruction list) =
   let (num_pc, pc_offset_lst, pc_id_lst) =
@@ -493,26 +496,6 @@ let rec compileExp  (const_tabs : ConstantTables)
     eval_exp_opt_code
     @ cons_id_code
     @ save_sat_data_code
-    // type option<<'a>> = Some of 'a | None
-    // (["a"], Sum [("Some", Some (TypeVar "a")); ("None", None)])
-    // Some ... => cons_id = 0
-    // None     => cons_id = 1
-    // Eval cons_id = index in cons_tp_opt_lst?
-    // Eval sattelite data.
-    // Some 10 MEM REP: -> [0, 10]
-    // SumVal memory representation: [ cons_id | sattelite_data ]
-
-
-
-
-
-    // Allocate a word for the cons-id and space for the result of exp_opt. (We need to get the type from the ConsTable -> TypeTable)
-    // Arrays of sum-type values will just be an array of pointers.
-    // Equal. 1) Check whether Cons-ids are the same. 2) Find out which cons-id it is and jump to the subroutine that compares its' types.
-    // type a = A | B of int | C of (int, int)
-    // One way to do it is to store [CONS_ID | LENGTH_OF_SUBSEQUENT_DATA | DATA...]
-    // type a = A of int | B of int | C of int | 
-    // Write is similar to equal, but we need a table of cons-ids -> Cons string constants.
 
   | Var (vname, pos) ->
     let rec mvRegTrees code from_reg_tree to_reg_tree =
@@ -614,17 +597,31 @@ let rec compileExp  (const_tabs : ConstantTables)
     let case_end_label = newLab "case_end"
 
     let load_cons_id_code = [LW (cons_id_reg, match_val_addr_reg, 0)]
+    
+    let cons_exp_labels = List.map (fun cons -> newLab (sprintf "%s_eval_exp" cons)) cons_lst
+    let cons_label_map = List.zip cons_lst cons_exp_labels |> Map.ofList
+  
+    let jmp_tab_label = sprintf "d.jmp_tab_line_%i" (fst pos) // This label is going to be unique therefore we don't use newLab
+    other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL jmp_tab_label ; WORDLABELS cons_exp_labels]}
+    let case_exp_addr_reg = newReg "case_exp_addr"
+    let jmp_cons_exp_code = [ LA (case_exp_addr_reg, jmp_tab_label)           // Need to load address of jmp table.
+                            ; SLLI (cons_id_reg, cons_id_reg, 2) // Add cons_id*4 to address of jmp_table to get address of the address of the case_exp_section.
+                            ; ADD (case_exp_addr_reg, case_exp_addr_reg, cons_id_reg)
+                            ; LW (case_exp_addr_reg, case_exp_addr_reg, 0)            // Load address of the case_exp_section.
+                            ; JR (case_exp_addr_reg, [match_val_addr_reg], cons_exp_labels)//@(regTreeTraversal reg_tree))                              // Jump to case_exp_section.
+                            ]
 
-    let cons_label_map = 
-      List.map (fun cons -> (cons, newLab (sprintf "%s_eval_exp" cons))) cons_lst
-      |> Map.ofList
-    let check_cons_id_code =
-      List.mapi (fun i cons ->
-        [ LI (cons_id_case_reg, i)
-        ; BEQ (cons_id_case_reg, cons_id_reg, Map.find cons cons_label_map)]
-      ) cons_lst
-      |> List.concat
-
+    // RegAlloc: Liveness analyse er baseret på at hop er til navngivne labels.
+    // muligvis konservativ: succ for JR alle de adresser der står i tabellen er live.
+    // Undlad. JR skulle tage som tredje parameter en addr liste. (Dette er de mulige successors.)
+    
+    // let check_cons_id_code =
+    //   List.mapi (fun i cons ->
+    //     [ LI (cons_id_case_reg, i)
+    //     ; BEQ (cons_id_case_reg, cons_id_reg, Map.find cons cons_label_map)]
+    //   ) cons_lst
+    //   |> List.concat
+  
     let eval_case_exps_code =
       List.map2 (fun (_, abstp_opt) (cons, pat_opt, case_exp) ->
         let (vtable', load_sat_data_code) =
@@ -650,7 +647,10 @@ let rec compileExp  (const_tabs : ConstantTables)
     
     match_code
     @ load_cons_id_code
-    @ check_cons_id_code
+    // @ check_cons_id_code
+    @ [COMMENT "START JUMP TO CONS CODE"]
+    @ jmp_cons_exp_code
+    @ [COMMENT "END JUMP TO CONS CODE"]
     @ eval_case_exps_code
     @ [LABEL case_end_label]
 
@@ -1291,13 +1291,6 @@ and compilePat  (const_tabs : ConstantTables)
               : (Instruction list * VarTable) =
   let reg_tree = newRegTree "let_tmp" tp
   let code = compileExp const_tabs e vtable reg_tree
-
-  // let rec bindRegTree vtable pat reg_tree =
-  //   match (pat, reg_tree) with
-  //     | (Wildcard, _) -> vtable
-  //     | (Variable name, _) -> SymTab.bind name reg_tree vtable
-  //     | (TuplePat pats, TupleReg reg_trees) -> List.fold2 bindRegTree vtable pats reg_trees
-  //     | _ -> failwith "Pattern and type of expression did not match."
   
   (code, (bindRegTreeToPat (0,0) vtable pat reg_tree))
         
@@ -1382,7 +1375,7 @@ and compileFun (const_tabs : ConstantTables) (fundec : MonomorphizedFunDec) : In
   @ [ADDI (Rsp,Rsp,-offset+4*spilled)]  (* move Rsp up *)
   @ restorecode           (* restore callee-saves registers *)
   @ [LW (Rra, Rsp, -4);   (* restore return addr *)
-     JR (Rra, [])]        (* return *)
+     JR (Rra, [], [])]        (* return *)
 
 
 (* compile program *)
@@ -1408,33 +1401,33 @@ let compile (prog : MonomorphizedProg) : Instruction list =
     @ [COMMENT "Library functions in Fasto namespace"]
     @ [LABEL "f.ord"; (* char returned unmodified, interpreted as int *)
        MV (Rrv, RN minReg);
-       JR (Rra, [Rrv]);
+       JR (Rra, [Rrv], []);
        LABEL "f.chr"; (* int values are truncated to 8 LSBs *)
        ANDI (Rrv, RN minReg, 255);
-       JR (Rra, [Rrv])]
+       JR (Rra, [Rrv], [])]
       (* built-in read and write procedures *)
     @ [COMMENT "Internal procedures (for syscalls, etc.)"]
     @ [LABEL "p.message";
        LI (Rsn, sysPrintString);
        ECALL;
-       JR (Rra, [Rrv])]
+       JR (Rra, [Rrv], [])]
     @ [LABEL "p.putint";
        LI (Rsn, sysPrintInt);
        ECALL;              (* int to print is already in a0 *)
-       JR (Rra,[])]
+       JR (Rra,[], [])]
     @ [LABEL "p.getint";
        LI (Rsn,sysReadInt);
        ECALL;
-       JR (Rra,[Rrv])]
+       JR (Rra,[Rrv], [])]
     @ [LABEL "p.putchar";
        LI (Rsn, sysPrintChar);
        ECALL;              (* char to print is already in a0 *)
-       JR (Rra,[])
+       JR (Rra,[],[])
       ]
     @ [LABEL "p.getchar";
        LI (Rsn, sysReadChar);
        ECALL;
-       JR (Rra,[Rrv])
+       JR (Rra,[Rrv],[])
       ]
     @ [LABEL "p.putstring";
        LW  (Rt2, Ra0, 0);           (* t2 := M[a0], size of string *)
@@ -1448,7 +1441,7 @@ let compile (prog : MonomorphizedProg) : Instruction list =
        ADDI(Rt1, Rt1, 1);           (*   t1 = t1 + 1     *)
        J "l.ps_begin";              (* }                 *)
        LABEL "l.ps_done";
-       JR (Rra,[])
+       JR (Rra,[],[])
       ]
     (* Stop execution (normally or due to an error *)
     @ [LABEL "p.stop"
@@ -1506,6 +1499,8 @@ let compile (prog : MonomorphizedProg) : Instruction list =
         LABEL "m.typeid_write_test_msg";
         ASCIIZ "Sum types are written as pointers for test purposes: "]
     @  pc_id_word_table
+    @ [COMMENT "Jump tabels for case expressions"]
+    @  other_code_sections.jump_tables
     @
        [COMMENT "Message strings for specific errors";
         LABEL "m.BadSize";

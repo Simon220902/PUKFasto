@@ -16,8 +16,6 @@ Go through each call to functions and replace them with PROPER TYPES.
 This also requires retyping of expressions but that should be "relatively" simple match replace.
 *)
 
-// let POLYMORPHISM_DEPTH = 10
-
 type AbsFunTable = SymTab.SymTab<TypedFunDec>
 type VarTable = SymTab.SymTab<AbsType>
 type TypeVarTable = SymTab.SymTab<Type>
@@ -198,21 +196,6 @@ let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
       (FunDec (fname, [], rettype', parms', body', fpos), calls)
 
   let rec monomorphizeFunCalls mono_fundecs (calls: FunToNewFun) : MonomorphizedFunDec list =
-    // Check that there are no more than 
-    // let checkPolymorphismDepth () =
-    //   let (fnames, _) = List.unzip (Seq.toList calls.Keys)
-    //   List.fold (fun name_calls fname ->
-    //     match Map.tryFind fname name_calls with
-    //     | Some calls -> Map.add fname (calls+1) name_calls
-    //     | None -> Map.add fname 1 name_calls
-    //   ) Map.empty fnames
-    //   |> Map.iter (fun fname calls ->
-    //         if calls > POLYMORPHISM_DEPTH then
-    //           raise (MyError((sprintf "Function %s exceeded polymorphism depth" fname), (0,0)))
-    //         else ()
-    //       )
-    // checkPolymorphismDepth ()
-
     let calls_newfunc_names_set = calls.Values |> Seq.map fst |> Set.ofSeq
     let mono_fundecs_names_set = Set.ofList (List.map getFunName mono_fundecs)
     let calls_mono_fundecs_diff = Set.difference calls_newfunc_names_set mono_fundecs_names_set |> Set.toList
@@ -225,8 +208,3 @@ let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
       monomorphizeFunCalls (mono_fundecs@[mono_fundec]) calls'
 
   (abstdecs, monomorphizeFunCalls [mainf] calls)
-
-// We assume that we don't have to check that TypeDeclarations are expanding or not as it will be caught by calls.
-// TODO:
-// Add calls like think but for types (and constructors)
-// Rename systematically. And make the TypeId(, tpparms) to a new type with no tpparms.

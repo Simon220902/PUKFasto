@@ -107,7 +107,7 @@ let usedRegs (i : Instruction) : Set<reg> =
   | J lab -> Set.empty
   | JAL (lab,argRegs) -> Set.ofList argRegs
                 (* argRegs are argument registers *)
-  | JR (r,resRegs) -> Set.ofList (r::resRegs)
+  | JR (r,resRegs, _) -> Set.ofList (r::resRegs)
                 (* r is jump register,
                    resRegs are registers required to be live *)
   | LW (_,rs,v) -> Set.singleton rs
@@ -139,7 +139,7 @@ let live_step ilist llist liveAtEnd =
             | BLT (_,_,lab)
             | BGE (_,_,lab) -> Set.union live (live_at lab)
             | J lab -> live_at lab
-            | JR (_,_) -> Set.empty
+            | JR (_,_, pos_labs) -> List.fold Set.union Set.empty (List.map live_at pos_labs)
             | _ -> live
     Set.union (usedRegs i) (Set.difference liveSuccs (destReg i))
 
@@ -391,8 +391,8 @@ let renameReg allocs inst =
         [JAL (lab, List.map look argRegs);
          COMMENT ("was:" + ppInst inst +
                     ", " + String.concat " " (List.map ppReg argRegs))]
-    | JR (r, resRegs) ->
-        [JR (look r, List.map look resRegs);
+    | JR (r, resRegs, _) ->
+        [JR (look r, List.map look resRegs, []);
          COMMENT ("was:" + ppInst inst +
                     ", " + String.concat " " (List.map ppReg resRegs))]
     | LW (rd,rs,v) -> renTo (LW (look rd, look rs, v))

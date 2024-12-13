@@ -68,7 +68,7 @@ type Instruction =
   | BLT  of reg*reg*addr   (* BLT($rs,$rt,addr): if ($rs < $rt) goto(addr) *)
   | BGE  of reg*reg*addr   (* BGE($rs,$rt,addr): if ($rs >= $rt) goto(addr) *)
   | J    of addr           (* J(addr):        goto(addr)            *)
-  | JR   of reg * reg list (* JR($rd,regs):   goto($rd)             *)
+  | JR   of reg * reg list * addr list (* JR($rd,regs):   goto($rd)             *) // The address list is to keep the addresses of the jump table for successor analysis.
   | JAL  of addr* reg list (* JAL(addr,regs): $Rra = $PC; goto(addr) *)
   | NOP
   | ECALL                  (* Perform syscall given by $Rsn *)
@@ -84,6 +84,7 @@ type Instruction =
   | ALIGN   of int         (* align to power of 2. 0 = byte, 2 = word *)
   | BYTE    of int list    (* byte data; list must be non-empty *)
   | WORD    of int list    (* word data; list must be non-empty *)
+  | WORDLABELS of addr list(* word data; list must be non-empty *)
 
 (* Legacy mnemomics for MIPS compatibility *)
 (*
@@ -139,7 +140,7 @@ and ppInst inst =
     | BGE  (rs,rt,l)  -> "\tbge\t"  + ppReg rs + ", " + ppReg rt + ", " + l
     | J l             -> "\tj\t" + l
     | JAL (l,argRegs) -> "\tjal\t" + l
-    | JR (r,resRegs)  -> "\tjr\t" + ppReg r
+    | JR (r,resRegs, _)  -> "\tjr\t" + ppReg r
     | NOP -> "\tnop"
     | ECALL -> "\tecall"
 
@@ -152,6 +153,7 @@ and ppInst inst =
     | ALIGN s  -> "\t.align\t" + string s
     | BYTE ns  -> "\t.byte\t" + String.concat ", " (List.map string ns)
     | WORD ns  -> "\t.word\t" + String.concat ", " (List.map string ns)
+    | WORDLABELS ns  -> "\t.word\t" + String.concat ", " ns
 
 and ppReg r =
   match r with
