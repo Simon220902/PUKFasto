@@ -74,16 +74,16 @@ let getCycles (prog_graph : Graph) : (Node * AbsType list) list = // f<k> : {f<t
     |> Map.toList
 
 let rec transitiveClosure tpvar_set =
-    let tpvar_set' =
-        Set.fold (fun t_set (from_tp_var, to_tp_var) ->
+    let tpvar_set_final =
+        Set.fold (fun tpvar_set' (from_tp_var, to_tp_var) ->
             Set.fold (fun t_set (from_tp_var', to_tp_var') ->
                 if from_tp_var' = to_tp_var then
                     Set.add (from_tp_var, to_tp_var') t_set
                 else t_set
-            ) t_set t_set
+            ) tpvar_set' tpvar_set'
         ) tpvar_set tpvar_set
-    if tpvar_set <> tpvar_set' then transitiveClosure tpvar_set'
-    else tpvar_set'
+    if tpvar_set <> tpvar_set_final then transitiveClosure tpvar_set_final
+    else tpvar_set_final
 
 let extractTpVarsSet tp =
     let rec extractTpVarsSet' set = function
@@ -147,10 +147,10 @@ let addEdgeToGraph (src_nodes : Node list)
     List.fold (fun graph' edge -> 
         { graph' with Edges = Set.add edge (graph'.Edges) }) graph edges
 
-let rec collectGraphExp (src_nodes : Node list) (node_map : NodeMap) (e : TypedExp) (graph : Graph) : Graph =
-  let ETCE = collectGraphExp src_nodes node_map
-  let ETCEs = (fun e graph -> List.fold (fun graph e -> ETCE e graph) graph e)
-  let ETCFunArg = collectGraphFunArg src_nodes node_map
+let rec collectGraphExp (node_map : NodeMap) (graph : Graph) (src_nodes : Node list) (e : TypedExp) : Graph =
+  let ETCE e graph = collectGraphExp node_map graph src_nodes e
+  let ETCEs es graph = List.fold (fun g e -> ETCE e g) graph es
+  let ETCFunArg fun_arg graph = collectGraphFunArg node_map graph src_nodes fun_arg
   match e with
   | Let (_, e1, _, e2, _)
   | Replicate (e1, e2, _, _) | Or (e1, e2, _)
@@ -176,12 +176,12 @@ let rec collectGraphExp (src_nodes : Node list) (node_map : NodeMap) (e : TypedE
   | Apply (fname, tp_args_opt, es_tps, p)     -> ETCEs (List.map fst es_tps) graph
                                                  |> addEdgeToGraph src_nodes node_map fname tp_args_opt
 
-and collectGraphFunArg (src_nodes : Node list) (node_map : NodeMap) (farg : TypedFunArg) (graph : Graph) : Graph =
+and collectGraphFunArg (node_map : NodeMap) (graph : Graph) (src_nodes : Node list) (farg : TypedFunArg) : Graph =
   match farg with
   | FunName (fname, tp_args_opt) -> addEdgeToGraph src_nodes node_map fname tp_args_opt graph
-  | Lambda (_, _, body, _) -> collectGraphExp src_nodes node_map body graph
+  | Lambda (_, _, body, _) -> collectGraphExp node_map graph src_nodes body
 
-let collectGraphTypeInTypeDec (src_nodes : Node list) (node_map : NodeMap) (tp_in_tp_dec : TypeInTypeDec<AbsType>) (graph : Graph) : Graph =
+let collectGraphTypeInTypeDec (node_map : NodeMap) (graph : Graph) (src_nodes : Node list) (tp_in_tp_dec : TypeInTypeDec<AbsType>) : Graph =
     let rec collectSumTypes graph = function
         | Base _ -> graph
         | Array tp -> collectSumTypes graph tp
@@ -200,20 +200,14 @@ let collectGraphTypeInTypeDec (src_nodes : Node list) (node_map : NodeMap) (tp_i
             | None -> graph
         ) graph cons_tp_opt_list
 
-let expandingTypesCheck decl_lst decl_pat_fun graph_collector tp_or_fun : unit =
-    let (src_nodes_lst : Node list list, bodys) =  
-        decl_lst |> List.map decl_pat_fun |> List.unzip 
-    let node_map : NodeMap = 
-        List.fold (fun m src_nodes -> 
-            match List.tryHead src_nodes with
-            | Some node -> Map.add (fst node) src_nodes m
-            | None -> m
-        ) (Map.empty) src_nodes_lst
-    let all_src_nodes = List.concat src_nodes_lst
+let expandingTypesCheck decl_lst decl_pat_fun edge_collector tp_or_fun : unit =
+    let (src_nodes_lst : Node list list, bodys, decleration_names) =  
+        decl_lst |> List.map decl_pat_fun |> List.unzip3
+    let node_map : NodeMap = List.zip decleration_names src_nodes_lst |> Map.ofList
+    let all_src_nodes = List.concat src_nodes_lst |> Set.ofList
     let graph : Graph =
-        List.fold2 (fun graph' src_nodes body -> 
-            graph_collector src_nodes node_map body graph'
-        ) { Nodes = Set.ofList all_src_nodes; Edges = Set.empty } src_nodes_lst bodys
+        let graph_no_edges = { Nodes = all_src_nodes; Edges = Set.empty }
+        List.fold2 (edge_collector node_map) graph_no_edges src_nodes_lst bodys
     let cycles = getCycles graph
     try List.iter detectExpandingTypesInDecleration cycles
     with | ExpandingTypeError(name) -> failwithf "Expanding types detected for the %s %s." tp_or_fun name
@@ -223,12 +217,12 @@ let expandingTypesCheckProg (prog : TypedProg) : unit =
 
     let fun_decl_pat_fun = 
         (fun (FunDec (fname, tp_params, _, _, body, _)) -> 
-            (List.map (fun tp_param -> (fname, tp_param)) tp_params, body))
+            (List.map (fun tp_param -> (fname, tp_param)) tp_params, body, fname))
     expandingTypesCheck fun_decs fun_decl_pat_fun collectGraphExp "function"
 
     let type_decl_pat_fun = 
         (fun (tp_name, (tp_params, tp_in_tpdec)) -> 
-            (List.map (fun tp_param -> (tp_name, tp_param)) tp_params, tp_in_tpdec))
+            (List.map (fun tp_param -> (tp_name, tp_param)) tp_params, tp_in_tpdec, tp_name))
     expandingTypesCheck type_decs type_decl_pat_fun collectGraphTypeInTypeDec "type"
 
 let expandingTypesCheckFunDecs (prog : TypedProg) : unit =
@@ -236,7 +230,7 @@ let expandingTypesCheckFunDecs (prog : TypedProg) : unit =
 
     let fun_decl_pat_fun = 
         (fun (FunDec (fname, tp_params, _, _, body, _)) -> 
-            (List.map (fun tp_param -> (fname, tp_param)) tp_params, body))
+            (List.map (fun tp_param -> (fname, tp_param)) tp_params, body, fname))
     expandingTypesCheck fun_decs fun_decl_pat_fun collectGraphExp "function"
 
 let expandingTypesCheckTypeDecs (prog : TypedProg) : unit =
@@ -244,5 +238,5 @@ let expandingTypesCheckTypeDecs (prog : TypedProg) : unit =
 
     let type_decl_pat_fun = 
         (fun (tp_name, (tp_params, tp_in_tpdec)) -> 
-            (List.map (fun tp_param -> (tp_name, tp_param)) tp_params, tp_in_tpdec))
+            (List.map (fun tp_param -> (tp_name, tp_param)) tp_params, tp_in_tpdec, tp_name))
     expandingTypesCheck type_decs type_decl_pat_fun collectGraphTypeInTypeDec "type"
