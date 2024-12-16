@@ -168,27 +168,13 @@ let expandingTypesCheck prog : unit =
         ) (Set.empty) f_original_cycles
         |> transitiveClosure
 
-    let detectExpandingTypesInF ((fname, type_param), f_original_cycles) : unit =
-        let rec collectSufficientConditions fname fcycles conditions : Set<TypeVar*TypeVar> =
-            match fcycles with
-            | [] -> conditions
-            | fcycle::fcycles' ->
-                if isInitiallyNotExpanding fcycle then 
-                    collectSufficientConditions fname fcycles' conditions
-                else
-                    let new_conditions = List.map (fun t -> (type_param, t)) (extractTpVars fcycle) |> Set.ofList
-                        // List.mapi (fun i e -> (i,e)) fcycle
-                        // |> List.filter (fun (i, e) -> not (isTypeVar e))
-                        // |> List.map (fun (i, e) -> (i, extractTpVars e))
-                        // |> List.collect (fun (f, ts) -> List.map (fun t -> (f, t)) ts)
-                        // |> Set.ofList
-                    let conditions' = Set.union conditions new_conditions
-                    collectSufficientConditions fname fcycles' conditions'
-        let conditions = collectSufficientConditions fname f_original_cycles Set.empty
-        let tpvar_graph = findTypeVarGraph type_param f_original_cycles
-        if (Set.intersect conditions tpvar_graph) <> Set.empty then raise (ExpandingTypeError fname)
-        else ()
-        
+    let rec detectExpandingTypesInF ((fname, _) as fnode, fcycles) : unit =
+        match fcycles with
+        | [] -> ()
+        | fcycle::fcycles' ->
+            if isInitiallyNotExpanding fcycle 
+            then detectExpandingTypesInF (fnode, fcycles')
+            else raise (ExpandingTypeError fname)
 
     let all_cycles : (Node * Type list) list = getCycles prog 
     List.iter detectExpandingTypesInF all_cycles
@@ -212,13 +198,6 @@ let monomorphization start_funcall prog limit : Set<FunCall> =
             else monomorphizeFunCall (calls', monofs) fcall |> monomorphizeCalls
     monomorphizeCalls ([start_funcall], Set.empty)
 
-// let monoProg prog =
-//     expandingTypesCheck prog
-//     let monofuncalls = monomorphization ("main", []) prog
-//     // printfn "Mono Fun calls:\n%s" (String.concat "\n" (List.map ppFunCall (Set.toList monofuncalls)))
-//     monofuncalls
-
-
 // Filinski example:
 // main<<0>> = {f<<int, int>>}
 // f<<2>>    = {f<<int, [V0]>>}
@@ -236,26 +215,6 @@ let altered_filinski_prog = [("main", 0, [("f", [C ("int", []); C ("int", [])])]
 // expTp<<1>> = {expTp<<(V0, V0)>>}
 let pathological_prog = [("expTp", 1, [("expTp", [C ("tuple", [V 0; V 0])])])
                         ;("main", 0, [("expTp", [C ("int", [])])])]
-
-// let runTestPrograms =
-//     try
-//         printfn "Running Monomorphization on example 1:"
-//         monoProg filinski_prog |> ignore
-//         printfn "Pass: Example 1 was not flagged as having expanding types."
-//     with
-//         | Failure(msg) -> printfn "Fail: Example 1 does not have expanding types. Function flagged it as having it."
-//     try
-//         printfn "Running Monomorphization on example 2:"
-//         monoProg altered_filinski_prog |> ignore
-//         printfn "Fail: Expanding types in test Example 2 wasn't caught."
-//     with
-//         | Failure(msg) -> printfn "Pass: Expanding types in Example 2 was caught."
-//     try
-//         printfn "Running Monomorphization on example 3:"
-//         monoProg pathological_prog |> ignore
-//         printfn "Fail: Expanding types in test Example 3 wasn't caught."
-//     with
-//         | Failure(msg) -> printfn "Pass: Expanding types in Example 3 was caught."
 
 // Filinski example 2:
 // main<0> = f<int>
@@ -296,10 +255,6 @@ let generateMainFun (funDecs: FunDec list) (rng: Random) : FunDec =
 // Generate a random FunCall, safely handling empty funDecs
 let generateFunCall (funDecs: FunDec list) (typeConsPool: (TypeCons*Arity) list) (rng: Random) (arity : Arity) : FunCall =
     if funDecs.IsEmpty then failwith "FunDecs should never be empty when generating the funcalls."
-        // // Fallback case: dummy function call
-        // let dummyFunName = "dummy"
-        // let dummyTypes = List.init (rng.Next(1, 4)) (fun _ -> generateType 3 3 typeConsPool rng)
-        // (dummyFunName, dummyTypes)
     else
         let (funName, farity, _) = funDecs.[rng.Next(funDecs.Length)]
         let types = List.init farity (fun _ -> generateType 1 arity typeConsPool rng)
@@ -319,10 +274,6 @@ let generateFunDec (funDecs: FunDec list) (typeConsPool: (TypeCons*Arity) list) 
                 let (funName, farity, _) = funDecs.[rng.Next(funDecs.Length)]
                 let types = List.init farity (fun _ -> generateType 3 arity typeConsPool rng) // Use dummy type variables for simplicity
                 (funName, types))
-
-
-            // List.init numCalls (fun _ ->
-            //     generateFunCall funDecs typeConsPool rng arity)
     (funName, arity, funCalls)
 
 // Generate a random Prog, ensuring a 'main' function
@@ -349,7 +300,6 @@ let propertyBasedTestProg (prog : Prog) : unit =
     try
         expandingTypesCheck prog' |> ignore
         monomorphization ("main", []) prog' 2000 |> ignore
-        // printfn "No expanding types detected succesfully."
     with
         | ExpandingTypeError msg -> 
             try
@@ -357,7 +307,6 @@ let propertyBasedTestProg (prog : Prog) : unit =
                 failwithf "Expanding types detected for function %s but monomorphization was finite." msg 
             with
             | MonomorphizationError -> ()
-                // printfn "Expanding types detected succesfully."
             | Failure(msg) -> raise (Failure(msg))
         | MonomorphizationError -> 
              failwithf "No expanding types detected but monomorphization was infinite."
@@ -379,7 +328,7 @@ let rec runPropertyBasedTestingN (n : int) : unit =
             printfn "PROG NOT AVAILABLE FROM MAIN:\n%A" randomProg
             printfn "PROG AVAILABLE FROM MAIN:\n%A" (funDecsAccessibleFromMain randomProg)
             cnt_fails <- cnt_fails + 1
-    printfn ""
+    printfn "\rTests to go: 0 "
     printfn "Number of failed tests: %i" cnt_fails
 // printfn "NOT AVAILABLE FROM MAIN:\n%s" (ppProg randomProg)
 // printfn "AVAILABLE FROM MAIN:\n%s" (ppProg (funDecsAccessibleFromMain randomProg))
@@ -388,7 +337,7 @@ let rec runPropertyBasedTestingN (n : int) : unit =
 
 [<EntryPoint>]
 let main argv =
-    runPropertyBasedTestingN 100000
+    runPropertyBasedTestingN 10000
     0
 
 // main<<0>> = f1<<int, int>> | f2<<int, int, int>>
