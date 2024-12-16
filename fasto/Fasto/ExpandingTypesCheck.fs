@@ -115,21 +115,11 @@ let findTypeVarTransitions (tp_param : TypeVar) (original_cycles : AbsType list)
     ) (Set.empty) original_cycles
     |> transitiveClosure
 
-let detectExpandingTypesInDecleration (((name, tp_param) , original_cycles) : Node * AbsType list) : unit =
-    let rec collectSufficientConditions name (cycles : AbsType list) conditions : Set<TypeVar*TypeVar> =
-        match cycles with
-        | [] -> conditions
-        | cycle::cycles' ->
-            if isInitiallyNotExpanding cycle then 
-                collectSufficientConditions name cycles' conditions
-            else
-                let new_conditions = Set.map (fun t -> (tp_param, t)) (extractTpVarsSet cycle)
-                let conditions' = Set.union conditions new_conditions
-                collectSufficientConditions name cycles' conditions'
-    let conditions = collectSufficientConditions name original_cycles Set.empty
-    let tpvar_transitions = findTypeVarTransitions tp_param original_cycles
-    if (Set.intersect conditions tpvar_transitions) <> Set.empty then raise (ExpandingTypeError name)
-    else ()
+let detectExpandingTypesInDecleration (((name, _), cycles) : Node * AbsType list) : unit =
+    List.iter (fun cycle ->
+        if not (isInitiallyNotExpanding cycle)
+        then raise (ExpandingTypeError name)
+    ) cycles
 
 let addEdgeToGraph (src_nodes : Node list) 
                    (node_map : NodeMap) 
@@ -235,6 +225,22 @@ let expandingTypesCheckProg (prog : TypedProg) : unit =
         (fun (FunDec (fname, tp_params, _, _, body, _)) -> 
             (List.map (fun tp_param -> (fname, tp_param)) tp_params, body))
     expandingTypesCheck fun_decs fun_decl_pat_fun collectGraphExp "function"
+
+    let type_decl_pat_fun = 
+        (fun (tp_name, (tp_params, tp_in_tpdec)) -> 
+            (List.map (fun tp_param -> (tp_name, tp_param)) tp_params, tp_in_tpdec))
+    expandingTypesCheck type_decs type_decl_pat_fun collectGraphTypeInTypeDec "type"
+
+let expandingTypesCheckFunDecs (prog : TypedProg) : unit =
+    let fun_decs = snd prog
+
+    let fun_decl_pat_fun = 
+        (fun (FunDec (fname, tp_params, _, _, body, _)) -> 
+            (List.map (fun tp_param -> (fname, tp_param)) tp_params, body))
+    expandingTypesCheck fun_decs fun_decl_pat_fun collectGraphExp "function"
+
+let expandingTypesCheckTypeDecs (prog : TypedProg) : unit =
+    let type_decs = fst prog
 
     let type_decl_pat_fun = 
         (fun (tp_name, (tp_params, tp_in_tpdec)) -> 

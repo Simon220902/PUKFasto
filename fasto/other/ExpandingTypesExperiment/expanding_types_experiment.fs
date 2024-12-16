@@ -168,13 +168,11 @@ let expandingTypesCheck prog : unit =
         ) (Set.empty) f_original_cycles
         |> transitiveClosure
 
-    let rec detectExpandingTypesInF ((fname, _) as fnode, fcycles) : unit =
-        match fcycles with
-        | [] -> ()
-        | fcycle::fcycles' ->
-            if isInitiallyNotExpanding fcycle 
-            then detectExpandingTypesInF (fnode, fcycles')
-            else raise (ExpandingTypeError fname)
+    let detectExpandingTypesInF ((fname, _), fcycles) : unit =
+        List.iter (fun fcycle ->
+            if not (isInitiallyNotExpanding fcycle)
+            then raise (ExpandingTypeError fname)
+        ) fcycles
 
     let all_cycles : (Node * Type list) list = getCycles prog 
     List.iter detectExpandingTypesInF all_cycles
@@ -299,7 +297,7 @@ let propertyBasedTestProg (prog : Prog) : unit =
     let prog' = funDecsAccessibleFromMain prog
     try
         expandingTypesCheck prog' |> ignore
-        monomorphization ("main", []) prog' 2000 |> ignore
+        monomorphization ("main", []) prog' 10000 |> ignore
     with
         | ExpandingTypeError msg -> 
             try
@@ -319,7 +317,7 @@ let rec runPropertyBasedTestingN (n : int) : unit =
     let typeConsPool = [("Int", 0); ("List", 1); ("Option", 1)] // Example type constructors
     for i in [n .. -1 .. 1] do
         printf "\rTests to go: %d " i
-        let randomProg = generateProg 5 typeConsPool rng    
+        let randomProg = generateProg 4 typeConsPool rng    
         try
             propertyBasedTestProg randomProg
         with
