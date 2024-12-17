@@ -159,7 +159,7 @@ let expandingTypesCheck decl_lst decl_pat_fun edge_collector tp_or_fun : unit =
                 then raise (ExpandingTypeError (fst edge.Source))
             ) path
         ) cycles
-    with | ExpandingTypeError(name) -> failwithf "Expanding types detected for the %s %s." tp_or_fun name
+    with | ExpandingTypeError(name) -> raise (ExpandingTypeError(sprintf "Expanding types detected for the %s %s." tp_or_fun name))
 
 let expandingTypesCheckFunDecs (fdecs : (FunDec<AbsType> list)) : unit =
     let fun_decl_pat_fun =

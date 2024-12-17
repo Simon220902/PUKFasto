@@ -268,8 +268,12 @@ let main (paramList: string[]) : int =
         errorMessage' ("Lexical error", message, line, col)
         System.Environment.Exit 1
         1
+    | TypeDecCheck.MyError (message) ->
+        errorMessage ("Type declaration error: " + message)
+        System.Environment.Exit 1
+        1
     | ExpandingTypesCheck.ExpandingTypeError (message) ->
-        errorMessage ("Expanding types error: "+message)
+        errorMessage ("Expanding types error: " + message)
         System.Environment.Exit 1
         1
     | Interpreter.MyError (message, (line, col)) ->

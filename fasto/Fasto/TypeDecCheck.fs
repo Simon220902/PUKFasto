@@ -117,4 +117,4 @@ let checkTypeDecs (untyped_tdecs : TypeDec<Untype> list) : unit =
     validateTypeDecs tdecs |> ignore
     expandingTypesCheckTypeDecs tdecs |> ignore
     ()
-  with | ExpandingTypesCheck.ExpandingTypeError(name) -> raise (MyError(sprintf "Expanding types detected in the type declaration for %s." name))
+  with | ExpandingTypesCheck.ExpandingTypeError(msg) -> raise (MyError(msg))
