@@ -1,4 +1,4 @@
-module ExperimentProgGenerator
+module ProgramGenerator
 
 open System
 open ExperimentAbSyn

@@ -7,9 +7,10 @@
 
   <ItemGroup>
     <Compile Include="ExperimentAbSyn.fs" />
-    <Compile Include="ExperimentProgGenerator.fs" />
-    <Compile Include="ExamplesExperimentProg.fs" />
-    <Compile Include="ExpandingTypesExperimentMain.fs" />
+    <Compile Include="ProgramGenerator.fs" />
+    <Compile Include="ExampleProgs.fs" />
+    <Compile Include="DetectExpandingTypes.fs" />
+    <Compile Include="PropertyTesting.fs" />
   </ItemGroup>
 
 </Project>

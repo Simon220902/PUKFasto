@@ -1,4 +1,4 @@
-module ExamplesExperimentProg
+module ExamplesProgs
 open ExperimentAbSyn
 
 // Filinski example:
