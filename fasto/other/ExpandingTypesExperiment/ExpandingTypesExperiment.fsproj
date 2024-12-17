@@ -6,7 +6,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="expanding_types_experiment.fs" />
+    <Compile Include="ExperimentAbSyn.fs" />
+    <Compile Include="ExperimentProgGenerator.fs" />
+    <Compile Include="ExamplesExperimentProg.fs" />
+    <Compile Include="ExpandingTypesExperimentMain.fs" />
   </ItemGroup>
 
 </Project>
