@@ -53,3 +53,17 @@ let my_prog =
 //             ("main", 0, [("f3", [C ("Int", []); C ("Int", [])])])]
 // printfn "%s\n" (ppProg prog)
 // propertyBasedTestProg prog
+
+
+// The program with most functions after monomorphization was following with 369 functions: (arity max 4!!!)
+// [("main", 0, [("f1", [C ("Int", []); C ("Int", []); C ("Int", [])])]);
+//  ("f2", 3,
+//   [("f1", [V 0; V 1; V 1]); ("f1", [V 1; V 1; V 2]);
+//    ("f0", [V 2; C ("List", [V 1]); C ("List", [C ("List", [V 0])])])]);
+//  ("f1", 3,
+//   [("f0", [V 0; C ("Option", [C ("List", [C ("Option", [V 0])])]); V 0]);
+//    ("f0", [C ("Option", [V 1]); C ("Option", [C ("List", [V 0])]); V 0])]);
+//  ("f0", 3,
+//   [("f2", [C ("List", [C ("Int", [])]); C ("Int", []); V 1]);
+//    ("f2", [C ("List", [C ("Option", [C ("Int", [])])]); V 2; V 0]);
+//    ("f0", [V 0; V 1; C ("List", [C ("Int", [])])])])]

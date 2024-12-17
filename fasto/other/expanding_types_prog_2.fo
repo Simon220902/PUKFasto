@@ -1,0 +1,9 @@
+type option<<'a>> = Some of 'a | None
+
+fun int f0<<'a>>() = f2<<'a, 'a, option<<'a>>, 'a, option<<[['a]]>>, 'a, 'a, 'a, 'a>>()
+fun int f1<<'a,'b, 'c, 'd>>() = f0<<'a>>()
+
+fun int f2<<'a, 'b, 'c, 'd, 'e, 'f, 'h, 'i, 'j>>() = 
+    f2<<'h, 'h, [[int]], option<<'c>>, 'h, 'h, 'i, 'a, int>>()
+    + f2<<'f, option<<option<<'e>>>>, int, 'c, [[int]], 'f, ['d], 'i, 'h>>()
+fun int main() = f0<<int>>()

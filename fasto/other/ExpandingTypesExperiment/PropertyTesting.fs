@@ -109,7 +109,7 @@ let rec runPropertyBasedTestingN    (n : int)
 
 [<EntryPoint>]
 let main argv =
-    runPropertyBasedTestingN 1000000 60 4 4 4
+    runPropertyBasedTestingN 100000 60 4 4 4
     printfn "---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
-    runPropertyBasedTestingN 100000 100 4 8 4
+    runPropertyBasedTestingN 10000 140 4 8 4
     0
