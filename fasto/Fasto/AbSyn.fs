@@ -243,6 +243,8 @@ and FunArg<'T> =
 type FunDec<'T> =
   FunDec of FunName * TypeVar list * 'T * Param<'T> list * Exp<'T> * Position
 
+type Prog<'TpDec, 'TpFunDec> = (TypeDec<'TpDec> list) * (FunDec<'TpFunDec> list)
+
 type UntypedExp = Exp<Untype>
 type TypedExp = Exp<AbsType>
 type MonomorphizedExp = Exp<Type>
@@ -255,11 +257,9 @@ type UntypedFunArg = FunArg<Untype>
 type TypedFunArg = FunArg<AbsType>
 type MonomorphizedFunArg = FunArg<Type>
 
-type UntypedProg = (TypeDec<Untype> list) * (UntypedFunDec list)
-type TypedProg = TypeTable<AbsType> * ConsTable * (TypedFunDec list) // Should this be the ftable instead.
-// No instead, buildTtab should not contain the check of the type table and so on.
-// Each pass should build its own.
-type MonomorphizedProg = TypeTable<AbsType> * ConsTable * (MonomorphizedFunDec list)
+type UntypedProg = Prog<Untype, Untype>
+type TypedProg = Prog<AbsType, AbsType>
+type MonomorphizedProg =  Prog<AbsType, Type>
 
 
 (* Functions for extracting function properties *)
@@ -269,6 +269,39 @@ let getFunRTP  (FunDec(_, _, rtp, _, _, _)) = rtp
 let getFunArgs (FunDec(_, _, _, arg, _, _)) = arg
 let getFunBody (FunDec(_, _, _, _, bdy, _)) = bdy
 let getFunPos  (FunDec(_, _, _, _, _, pos)) = pos
+
+(* Functions for making TypeTable and ConsTable *)
+let untypeToAbsType (untp : Untype) : AbsType =
+  match untp with
+  | Unit -> failwithf "Untype was expected to be Type of AbsType but was Unit. This should not be possible after parsing."
+  | Type abstp -> abstp
+
+let tdecsUntypedToAbsType (untype_tdecs : TypeDec<Untype> list) : TypeDec<AbsType> list = 
+  List.map (fun (tpid, (tp_pars, tp_in_tp_dec)) ->
+                            match tp_in_tp_dec with
+                            | Alias untp -> (tpid, (tp_pars, Alias (untypeToAbsType untp)))
+                            | Sum (cons_abstp_opt_lst) -> 
+                              let tp_in_tp_dec = cons_abstp_opt_lst
+                                                 |> List.map (fun (cn, atp_opt) -> (cn, Option.map (fun untp -> untypeToAbsType untp) atp_opt))
+                                                 |> Sum
+                              (tpid, (tp_pars, tp_in_tp_dec))
+                        ) untype_tdecs
+
+// The functions buildTtab and buildCtab Assumes that the type declarations have already been checked.
+let buildTtab (tdecs : (TypeDec<GType<'V>> list)) : TypeTable<GType<'V>> =
+  List.fold (fun ttab (tp_name, (tp_pars, tp_in_tpdec)) ->
+    SymTab.bind tp_name (tp_pars, tp_in_tpdec) ttab
+  ) (SymTab.empty()) tdecs
+let buildCtab (tdecs : (TypeDec<GType<'V>> list)) : ConsTable =
+  List.fold (fun ctab (tp_name, (tp_pars, tp_in_tpdec)) ->
+    match tp_in_tpdec with
+    | Alias _ -> ctab
+    | Sum (cons_tp_opt_lst) ->
+      let (cons_lst, _) = List.unzip cons_tp_opt_lst 
+      List.fold (fun ctab cons ->
+        SymTab.bind cons tp_name ctab
+      ) ctab cons_lst
+  ) (SymTab.empty()) tdecs
 
 (****************************************************)
 (********** Pretty-Printing Functionality ***********)
@@ -391,16 +424,13 @@ let ppTypeDec d pp_tp (tpdec : TypeDec<'T>) =
         | Some tp -> cons + " of " + pp_tp tp
         | None -> cons
       ) cons_tps_opt_lst
-      |> String.concat "\n  | ") 
-
+      |> String.concat "\n  | ")
 
 (* Pretty pringint a program *)
-// Make functions for the other ones as well.
-let ppUntypedProg (p : UntypedProg) =
+let ppProg ppTpTpDec ppTpFunDec  p =
   let (tdecs, fdecs) = p
-  (String.concat "\n\n" (List.map (ppTypeDec 0 ppUntype) tdecs)) + "\n\n" +
-  (String.concat "\n\n" (List.map (ppFun ppUntype 0) fdecs)) + "\n"
-
+  (String.concat "\n\n" (List.map (ppTypeDec 0 ppTpTpDec) tdecs)) + "\n\n" +
+  (String.concat "\n\n" (List.map (ppFun ppTpFunDec 0) fdecs)) + "\n"
 
 let expPos = function
   | Constant (_, p) -> p

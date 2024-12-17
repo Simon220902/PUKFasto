@@ -181,7 +181,7 @@ let monomorphizeFunDec (absftab : AbsFunTable)
     let parms' = List.map (absTypeParamToTypeParam tvtab) parms
     (FunDec (fname', [], rettype', parms', body', fpos), calls)
 
-let monomorphizeProg ((ttab, ctab, fdecs) : TypedProg) : MonomorphizedProg =
+let monomorphizeProg ((tdecs, fdecs) : TypedProg) : MonomorphizedProg =
   // HERE WE SHOULD CALL FunDecCheck!
   let absftab = SymTab.fromList (List.map2 (fun (FunDec (fname, _, _, _, _, _)) f -> (fname, f)) fdecs fdecs)
   
@@ -207,4 +207,4 @@ let monomorphizeProg ((ttab, ctab, fdecs) : TypedProg) : MonomorphizedProg =
       let (mono_fundec, calls') = monomorphizeFunDec absftab calls fname var_tps' fname' tvtab
       monomorphizeFunCalls (mono_fundecs@[mono_fundec]) calls'
 
-  (ttab, ctab, monomorphizeFunCalls [mainf] calls)
+  (tdecs, monomorphizeFunCalls [mainf] calls)

@@ -163,7 +163,9 @@ let parseFastoFile (filename : string) : AbSyn.UntypedProg =
   else failwith "Invalid file name or empty file"
 let compile (filename : string) optimiser : Unit =
     let pgm = parseFastoFile filename
+    TypeDecCheck.checkTypeDecs (fst pgm) |> ignore
     let pgm_decorated  = TypeChecker.checkProg pgm
+    ExpandingTypesCheck.expandingTypesCheckFunDecs (snd pgm_decorated)
     let pgm_monomorphized = Monomorphization.monomorphizeProg pgm_decorated
     let pgm_optimised = optimiser pgm_monomorphized
     let asm_code      = CodeGen.compile pgm_optimised
@@ -172,31 +174,37 @@ let compile (filename : string) optimiser : Unit =
 
 let interpret (filename : string) : Unit =
     let pgm = parseFastoFile filename
-    printfn "Program is:\n\n%s" (ppUntypedProg ppUntype ppUntype pgm)
+    printfn "Program is:\n\n%s" (ppProg ppUntype ppUntype pgm)
     printfn "\n+-----------------------------------------+"
     printfn "\n| You might need to enter some input now. |"
     printfn "\n+-----------------------------------------+"
     printfn "\n"
+    TypeDecCheck.checkTypeDecs (fst pgm) |> ignore
     let res = Interpreter.evalProg pgm
     printfn "\n\nResult of 'main': %s\n" (AbSyn.ppVal 0 res)
 
 let interpretSimple (filename : string) : AbSyn.Value =
     let pgm = parseFastoFile filename
+    TypeDecCheck.checkTypeDecs (fst pgm) |> ignore
     Interpreter.evalProg pgm
 
 
 let printOptimised (argFilename : string) optimiser : Unit =
     let pgm = parseFastoFile argFilename
+    TypeDecCheck.checkTypeDecs (fst pgm) |> ignore
     let pgm_decorated = TypeChecker.checkProg pgm
+    ExpandingTypesCheck.expandingTypesCheckFunDecs (snd pgm_decorated)
     let pgm_monomorphized = Monomorphization.monomorphizeProg pgm_decorated
     let pgm_optimised = optimiser pgm_monomorphized
-    printfn "%s\n" (ppUntypedProg ppAbsType ppType pgm_optimised)
+    printfn "%s\n" (ppProg ppAbsType ppType pgm_optimised)
 
 let printMonomorphized (argFilename : string) : Unit =
     let pgm = parseFastoFile argFilename
+    TypeDecCheck.checkTypeDecs (fst pgm) |> ignore
     let pgm_decorated = TypeChecker.checkProg pgm
+    ExpandingTypesCheck.expandingTypesCheckFunDecs (snd pgm_decorated)
     let pgm_monomorphized = Monomorphization.monomorphizeProg pgm_decorated
-    printfn "%s\n" (ppUntypedProg ppAbsType ppType pgm_monomorphized)
+    printfn "%s\n" (ppProg ppAbsType ppType pgm_monomorphized)
 
 let withoutOptimisations (prog : MonomorphizedProg) = prog
 
@@ -261,7 +269,7 @@ let main (paramList: string[]) : int =
         System.Environment.Exit 1
         1
     | ExpandingTypesCheck.ExpandingTypeError (message) ->
-        errorMessage ("Expanding types error", message)
+        errorMessage ("Expanding types error: "+message)
         System.Environment.Exit 1
         1
     | Interpreter.MyError (message, (line, col)) ->

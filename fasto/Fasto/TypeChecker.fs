@@ -188,7 +188,7 @@ and checkExp  (const_tabs : ConstantTables)
         let (tps, exps) = (List.map (checkExp const_tabs vtab) exps) |> List.unzip
         (Tuple tps, TupleLit (exps, Tuple tps, pos))
     | SumLit (cons, untp_args_opt, exp_opt, pos) -> //    of ConsName * (AbsType list) option * Exp<'T> option * Position
-        let abstp_args_opt = Option.map (List.map (fun untp -> untypeToAbsType untp pos)) untp_args_opt
+        let abstp_args_opt = Option.map (List.map (fun untp -> untypeToAbsType untp)) untp_args_opt
         // - That the constructor exists.
         let cons_tp_id =
           match SymTab.lookup cons ctab with
@@ -551,9 +551,9 @@ and checkFunArg  (const_tabs : ConstantTables)
     let lambda = FunDec ("<lambda>", [], rettype, parms, body, funpos)
     let (FunDec (_, _, _, _, body', _)) =
         checkFunWithVtable const_tabs vtab pos lambda
-    let parms_tps = List.map (fun (Param (_, ty)) -> untypeToAbsType ty funpos |> removeTypeAlias ttab) parms
+    let parms_tps = List.map (fun (Param (_, ty)) -> untypeToAbsType ty |> removeTypeAlias ttab) parms
     let parms' = List.map2 (fun (Param (pat, _)) tp' -> Param (pat, removeTypeAlias ttab tp')) parms parms_tps
-    let rettype' = untypeToAbsType rettype funpos |> removeTypeAlias ttab
+    let rettype' = untypeToAbsType rettype |> removeTypeAlias ttab
     ( Lambda (rettype', parms', body', pos)
     , rettype'
     , parms_tps)
@@ -581,12 +581,12 @@ and checkFunWithVtable  (const_tabs : ConstantTables)
         List.fold2 addParam ptable pats tys
       | (TuplePat pats, _) -> reportTypePatternWrong "parameter-pattern" ty pat pos
     let (pats, tys) = List.map (fun (Param (pat, ty)) -> (pat, ty)) parms |> List.unzip 
-    let tys' = List.map (fun t -> untypeToAbsType t pos |> removeTypeAlias ttab) tys
+    let tys' = List.map (fun t -> untypeToAbsType t |> removeTypeAlias ttab) tys
     let parms' = List.map Param (List.zip pats tys')
     let paramtable = List.fold2 addParam (SymTab.empty()) pats tys'
     let vtab' = SymTab.combine paramtable vtab
     let (body_type, body') = checkExp const_tabs vtab' body
-    let rettype' = untypeToAbsType rettype funpos |> removeTypeAlias ttab
+    let rettype' = untypeToAbsType rettype |> removeTypeAlias ttab
     if compareTypes const_tabs.ttab body_type rettype'
     then (FunDec (fname, tp_vars, rettype', parms', body', pos))
     else reportTypeWrong "function body" rettype' body_type funpos
@@ -599,13 +599,11 @@ let updateFunctionTable  (ttab   : TypeTable<AbsType>)
                          (ftab   : FunTable)
                          (fundec : UntypedFunDec)
                        : FunTable =
-
     let (FunDec (fname, tp_vars, ret_type, args, _, pos)) = fundec
-    //if tp_vars <> [] then failwith "FunDec with Type variables not yet implemented."
-    let arg_types = List.map (fun (Param (_, ty)) -> untypeToAbsType ty pos |> removeTypeAlias ttab) args
+    let arg_types = List.map (fun (Param (_, ty)) -> untypeToAbsType ty |> removeTypeAlias ttab) args
     match SymTab.lookup fname ftab with
     | Some _ -> reportOther ("Duplicate function " + fname) pos
-    | None   -> SymTab.bind fname (tp_vars, untypeToAbsType ret_type pos |> removeTypeAlias ttab, arg_types, pos) ftab
+    | None   -> SymTab.bind fname (tp_vars, untypeToAbsType ret_type |> removeTypeAlias ttab, arg_types, pos) ftab
 
 (* Functions are guaranteed by syntax to have a known declared type.  This
    type is checked against the type of the function body, taking into
@@ -636,8 +634,8 @@ let checkFun  (const_tabs : ConstantTables)
         List.fold (fun s abstp -> Set.union s (collectTypeVars abstp)) Set.empty abstps
   
     let fun_types_tp_vars_set = 
-      let rettype' = untypeToAbsType rettype funpos
-      let parms_tps = List.map (fun (Param (_, abstp)) -> untypeToAbsType abstp funpos) parms
+      let rettype' = untypeToAbsType rettype
+      let parms_tps = List.map (fun (Param (_, abstp)) -> untypeToAbsType abstp) parms
       collectTypeVars (Tuple (rettype'::parms_tps))
     
     let unused_tp_vars = Set.difference tp_vars_set fun_types_tp_vars_set
@@ -654,27 +652,21 @@ let checkFun  (const_tabs : ConstantTables)
     checkFunWithVtable const_tabs (SymTab.empty()) funpos fundec
 
 let checkProg (prog : UntypedProg) : TypedProg =
-    let (untyped_tdecs, fdecs) = pgm
-    let (ttab, ctab) =  TypeDecCheck.checkTypeDecs untype_tdecs
+    let (untyped_tdecs, fdecs) = prog
+    let tdecs = tdecsUntypedToAbsType untyped_tdecs
+    let ttab = buildTtab tdecs 
     let ftab = List.fold (updateFunctionTable ttab) initFunctionTable fdecs
-    let const_tabs = {ttab = ttab; ctab = ctab; ftab = ftab}
-    // TypeTable<AbsType> * ConsTable * (TypedFunDec list)
-    let ttab_without_aliases =
-      Map.filter (fun (tp_name, (tp_pars, tp_in_tpdec)) ->  
-        match tp_in_tp_dec with
-        | Alias _ -> false
-        | Sum _ -> true
-      )
-    // let tdecs_without_aliases =
-    //   List.fold (fun tdecs' (tp_name, (tp_pars, tp_in_tpdec)) ->
-    //     match tp_in_tpdec with
-    //     | Alias _ -> tdecs'
-    //     | Sum _ -> (tp_name, (tp_pars, tp_in_tpdec)) :: tdecs'
-    //   ) [] tdecs //TypeName*((TypeParam list)*TypeInTypeDec<'T>)
+    let const_tabs = {ttab = ttab; ctab = buildCtab tdecs; ftab = ftab}
+    let tdecs_without_aliases =
+      List.fold (fun tdecs' (tp_name, (tp_pars, tp_in_tpdec)) ->
+        match tp_in_tpdec with
+        | Alias _ -> tdecs'
+        | Sum _ -> (tp_name, (tp_pars, tp_in_tpdec)) :: tdecs'
+      ) [] tdecs //TypeName*((TypeParam list)*TypeInTypeDec<'T>)
     let decorated_fdecs = List.map (checkFun const_tabs) fdecs
     match SymTab.lookup "main" ftab with
     | None -> reportOther "No main function defined" (0,0)
-    | Some ([], _, [], _) -> (ttab_without_aliases, ctab, decorated_fdecs)  (* all fine! *)
+    | Some ([], _, [], _) -> (tdecs_without_aliases, decorated_fdecs)  (* all fine! *)
     | Some (tp_vars, _, [], mainpos) -> 
       reportError "main function should not take any type variables." mainpos
     | Some (_, ret_type, args, mainpos) -> 
