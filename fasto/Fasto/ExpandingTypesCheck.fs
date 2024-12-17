@@ -161,8 +161,8 @@ let expandingTypesCheck decl_lst decl_pat_fun edge_collector tp_or_fun : unit =
         ) cycles
     with | ExpandingTypeError(name) -> failwithf "Expanding types detected for the %s %s." tp_or_fun name
 
-let expandingTypesCheckProg (prog : TypedProg) : unit =
-    let (type_decs, fun_decs) = prog
+// let expandingTypesCheckProg (prog : TypedProg) : unit =
+//     let (type_decs, fun_decs) = prog
 
     let fun_decl_pat_fun = 
         (fun (FunDec (fname, tp_params, _, _, body, _)) -> 
@@ -175,16 +175,15 @@ let expandingTypesCheckProg (prog : TypedProg) : unit =
     expandingTypesCheck type_decs type_decl_pat_fun collectEdgesTypeInTypeDec "type"
 
 let expandingTypesCheckFunDecs (prog : TypedProg) : unit =
-    let fun_decs = snd prog
-
+    let (_, _, fun_decs) = prog
     let fun_decl_pat_fun = 
         (fun (FunDec (fname, tp_params, _, _, body, _)) -> 
             (List.map (fun tp_param -> (fname, tp_param)) tp_params, body, fname))
     expandingTypesCheck fun_decs fun_decl_pat_fun collectEdgesExp "function"
 
-let expandingTypesCheckTypeDecs (prog : TypedProg) : unit =
-    let type_decs = fst prog
-
+// let expandingTypesCheckTypeDecs (prog : TypedProg) : unit =
+    // let type_decs = fst prog
+let expandingTypesCheckTypeDecs (tdecs : (TypeDec<AbsType> list)) : unit =
     let type_decl_pat_fun = 
         (fun (tp_name, (tp_params, tp_in_tpdec)) -> 
             (List.map (fun tp_param -> (tp_name, tp_param)) tp_params, tp_in_tpdec, tp_name))

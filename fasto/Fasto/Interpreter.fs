@@ -74,8 +74,9 @@ let rec absTypeToType ttab tvtab abstp pos : Type = // Remove ttab as argument i
     let tp_args = List.map (fun abstp -> absTypeToType ttab tvtab abstp pos) abstp_args
     TypeId (id, tp_args)
 let rec unTypeToType ttab tvtab untp pos : Type =
-  let abstp = untypeToAbsType untp pos
-  absTypeToType ttab tvtab abstp pos
+  match untp with
+  | Unit -> failwithf "Untype was expected to be Type of AbsType but was Unit. This should not be possible after parsing. At position %A" pos
+  | Type abstp -> absTypeToType ttab tvtab abstp pos
 
 (* Check whether a value matches a type. *)
 let rec typeMatch (ttab : TypeTable<AbsType>) (tpval : Type * Value) : bool =
@@ -628,10 +629,10 @@ and callFunWithVtable (fundec       : UntypedFunDec
     1. builds the function symbol table,
     2. interprets the body of "main", and
     3. returns its result. *)
-and evalProg (prog : UntypedProg) : Value =
-    let (untype_tdecs, fdecs) = prog
-    let tdecs = tdecsUntypedToAbsType untype_tdecs
-    let const_tabs = {ttab = buildTtab tdecs; ctab = buildCtab tdecs; ftab = buildFtab fdecs}
+and evalProg (pgm : UntypedProg) : Value =
+    let (untyped_tdecs, fdecs) = pgm
+    let (ttab, ctab) =  TypeDecCheck.checkTypeDecs untype_tdecs
+    let const_tabs = {ttab = ttab; ctab = ctab; ftab = buildFtab fdecs}
     let mainf = SymTab.lookup "main" const_tabs.ftab
     match mainf with
     | None   -> raise (MyError("Could not find the main function", (0,0)))

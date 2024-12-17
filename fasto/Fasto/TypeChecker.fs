@@ -653,22 +653,28 @@ let checkFun  (const_tabs : ConstantTables)
     // Check that the function is internally consistent.
     checkFunWithVtable const_tabs (SymTab.empty()) funpos fundec
 
-let checkProg (prog : Prog<Untype, Untype>) : Prog<AbsType, AbsType> =
-    let (untype_tdecs, funDecs) = prog
-    let tdecs = tdecsUntypedToAbsType untype_tdecs
-    let ttab = buildTtab tdecs
-    let ftab = List.fold (updateFunctionTable ttab) initFunctionTable funDecs
-    let const_tabs = {ttab = ttab; ctab = buildCtab tdecs; ftab = ftab}
-    let tdecs_without_aliases =
-      List.fold (fun tdecs' (tp_name, (tp_pars, tp_in_tpdec)) ->
-        match tp_in_tpdec with
-        | Alias _ -> tdecs'
-        | Sum _ -> (tp_name, (tp_pars, tp_in_tpdec)) :: tdecs'
-      ) [] tdecs //TypeName*((TypeParam list)*TypeInTypeDec<'T>)
-    let decorated_funDecs = List.map (checkFun const_tabs) funDecs
+let checkProg (prog : UntypedProg) : TypedProg =
+    let (untyped_tdecs, fdecs) = pgm
+    let (ttab, ctab) =  TypeDecCheck.checkTypeDecs untype_tdecs
+    let ftab = List.fold (updateFunctionTable ttab) initFunctionTable fdecs
+    let const_tabs = {ttab = ttab; ctab = ctab; ftab = ftab}
+    // TypeTable<AbsType> * ConsTable * (TypedFunDec list)
+    let ttab_without_aliases =
+      Map.filter (fun (tp_name, (tp_pars, tp_in_tpdec)) ->  
+        match tp_in_tp_dec with
+        | Alias _ -> false
+        | Sum _ -> true
+      )
+    // let tdecs_without_aliases =
+    //   List.fold (fun tdecs' (tp_name, (tp_pars, tp_in_tpdec)) ->
+    //     match tp_in_tpdec with
+    //     | Alias _ -> tdecs'
+    //     | Sum _ -> (tp_name, (tp_pars, tp_in_tpdec)) :: tdecs'
+    //   ) [] tdecs //TypeName*((TypeParam list)*TypeInTypeDec<'T>)
+    let decorated_fdecs = List.map (checkFun const_tabs) fdecs
     match SymTab.lookup "main" ftab with
     | None -> reportOther "No main function defined" (0,0)
-    | Some ([], _, [], _) -> (tdecs_without_aliases, decorated_funDecs)  (* all fine! *)
+    | Some ([], _, [], _) -> (ttab_without_aliases, ctab, decorated_fdecs)  (* all fine! *)
     | Some (tp_vars, _, [], mainpos) -> 
       reportError "main function should not take any type variables." mainpos
     | Some (_, ret_type, args, mainpos) -> 
