@@ -73,11 +73,6 @@ let printWarningPos s pos =
   let (line, col) = pos
   printfn "WARNING: %s at line %d, column %d" s line col
 
-type BaseType =
-    Int
-  | Char
-  | Bool
-
 type TypeName = string
 type ConsName = string
 type VarName = string
@@ -85,13 +80,17 @@ type FunName = string
 type TypeVar = string
 type TypeParam = string
 
+type BaseType =
+    Int
+  | Char
+  | Bool
+
 type GType<'V> =
   | Base of BaseType
   | Tuple of (GType<'V> list)
   | Array of GType<'V>
   | TypeVar of 'V
   | TypeId of TypeName * GType<'V> list // Type Arguments (For sum-type)
-  // | Sum of (((ConsName * (GType<'V> option)) list)) // The type parameterized GType option is an experiment.
 
 type AbsType = GType<TypeVar>
 type empty = Empty of empty

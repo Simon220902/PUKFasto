@@ -1,13 +1,3 @@
-(*
-Ok so what is the good thing to do?
-I think we should check for valid type declarations before type checking.
-- This includes the regular checking of types and then also checking for expanding types in Type declaration.
-
-And then we should check for expanding types in function declarations after TypeCheck.
-Also I think we should change what we give to other functions.
-
-*)
-
 module TypeDecCheck
 
 open AbSyn
@@ -16,20 +6,14 @@ open ExpandingTypesCheck
 exception MyError of string
 
 let validateTypeDecs (tdecs : TypeDec<AbsType> list) : unit =
-  let extractTypeVars tpdec : Set<'V> =
-    let rec extractTypeVarsHelper abstp : Set<'V> = 
-      match abstp with
+  let rec extractTypeVarsFromType abstp : Set<'V> =
+    match abstp with
       | Base _ -> Set.empty
-      | Array abstp' -> extractTypeVarsHelper abstp'
+      | Array abstp' -> extractTypeVarsFromType abstp'
       | Tuple abstps
-      | TypeId (_, abstps) -> List.fold (Set.union) Set.empty (List.map extractTypeVarsHelper abstps)
+      | TypeId (_, abstps) -> List.fold (Set.union) Set.empty (List.map extractTypeVarsFromType abstps)
       | TypeVar n -> Set.singleton n
-    match tpdec with
-    | (_, (_, Alias abstp)) -> extractTypeVarsHelper abstp        
-    | (_, (_, Sum cons_abstp_opt_lst)) ->
-      let (_, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
-      let abstps = List.filter (Option.isSome) abstp_opt_lst |> List.map (Option.get)
-      List.fold (Set.union) Set.empty (List.map extractTypeVarsHelper abstps)
+  
   let checkValidUseOfTypeParmsAbsType tp_name used_tp_vars_set tp_parm_set =
     if not (Set.isSubset used_tp_vars_set tp_parm_set) then
       raise (MyError ((sprintf "Type declaration for %s uses Type Variables that are not given as parameters: %s" tp_name (String.concat ", " (List.map (fun n -> "'"+n) (Set.toList (used_tp_vars_set - tp_parm_set)))))))
@@ -48,19 +32,20 @@ let validateTypeDecs (tdecs : TypeDec<AbsType> list) : unit =
   let (sum_type_tdecs, aliases_tdecs) =
     List.foldBack (fun tdec (sum_types, aliases) ->
       match tdec with
-      | (_, (_, Sum _)) -> (tdec::sum_types, aliases)
-      | (_, (_, Alias _)) -> (sum_types, tdec::aliases)
+      | (name, (tp_pars, Sum cons_abstp_opt_lst)) -> ((name, (tp_pars, cons_abstp_opt_lst))::sum_types, aliases)
+      | (name, (tp_pars, Alias abstp)) -> (sum_types, (name, (tp_pars, abstp))::aliases)
     ) tdecs ([], [])
   // Check that sum type declarations make sense.
   let sum_type_ttab =
-    List.fold (fun ttab sum_type_tdec ->
-      match sum_type_tdec with
-      | (tp_name, (tp_pars, Sum cons_abstp_opt_lst)) ->
-        let used_tp_vars_set = extractTypeVars sum_type_tdec
-        let tp_parm_set = Set.ofList tp_pars
-        checkValidUseOfTypeParmsAbsType tp_name used_tp_vars_set tp_parm_set
-        SymTab.bind tp_name (tp_pars, Sum cons_abstp_opt_lst) ttab
-      | (_, (_, Alias _)) -> failwith "Should have been filtered out above."
+    List.fold (fun ttab (tp_name, (tp_pars, cons_abstp_opt_lst)) ->
+      let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+      let used_tp_vars_set = List.filter Option.isSome abstp_opt_lst
+                            |> List.map Option.get
+                            |> List.map extractTypeVarsFromType
+                            |> Set.unionMany
+      let tp_parm_set = Set.ofList tp_pars
+      checkValidUseOfTypeParmsAbsType tp_name used_tp_vars_set tp_parm_set
+      SymTab.bind tp_name (tp_pars, Sum cons_abstp_opt_lst) ttab
     ) (SymTab.empty ()) sum_type_tdecs
   // Go through Aliases in order and check that they make sense and only refer to things already defined.
   let rec checkTypeIdsInType (ttab :TypeTable<'T>) tp_name abstp =
@@ -76,35 +61,24 @@ let validateTypeDecs (tdecs : TypeDec<AbsType> list) : unit =
     | Tuple tps -> List.iter (checkTypeIdsInType ttab tp_name) tps
   // Check type aliases (no recursive aliases)...
   let full_ttab =
-    List.fold (fun ttab alias_tdec ->
-      match alias_tdec with
-      | (tp_name, (tp_pars, Alias abstp)) ->
-        let used_tp_vars_set = extractTypeVars alias_tdec
-        let tp_parm_set = Set.ofList tp_pars
-        checkValidUseOfTypeParmsAbsType tp_name used_tp_vars_set tp_parm_set
-        checkTypeIdsInType ttab tp_name abstp
-        SymTab.bind tp_name (tp_pars, Alias abstp) ttab
-      | (_, (_, Sum _)) -> failwith "Should have been filtered out above."
+    List.fold (fun ttab (tp_name, (tp_pars, abstp)) ->
+      let used_tp_vars_set = extractTypeVarsFromType abstp
+      let tp_parm_set = Set.ofList tp_pars
+      checkValidUseOfTypeParmsAbsType tp_name used_tp_vars_set tp_parm_set
+      checkTypeIdsInType ttab tp_name abstp
+      SymTab.bind tp_name (tp_pars, Alias abstp) ttab
     ) sum_type_ttab aliases_tdecs
   // Check that all types use TypeIds correctly.
-  List.iter (fun (tp_name, (_, tp_in_tpdec)) ->
-    match tp_in_tpdec with
-    | Sum cons_abstp_opt_lst ->
-      List.iter (fun (cons, abstp_opt) -> 
-        match abstp_opt with 
-        | Some abstp -> checkTypeIdsInType full_ttab tp_name abstp 
-        | _ -> ()
-      ) cons_abstp_opt_lst
-    | Alias abstp -> failwith "Should have been filtered out above."
+  List.iter (fun (tp_name, (_, cons_abstp_opt_lst)) ->
+    List.iter (fun (_, abstp_opt) -> 
+      Option.iter (checkTypeIdsInType full_ttab tp_name) abstp_opt
+    ) cons_abstp_opt_lst
   ) sum_type_tdecs
   // Check that no Constructor is used twice
   let cons_tpid_ls = 
-    List.map (fun (tpid, (tp_pars, tp_in_tpdec)) ->
-      match tp_in_tpdec with
-      | Sum (cons_tps_opt_lst) ->
-        List.map (fun (cons, _) -> (cons, tpid)) cons_tps_opt_lst
-      | _ -> []
-    ) tdecs
+    List.map (fun (tpid, (_, cons_abstp_opt_lst)) ->
+      List.map (fun (cons, _) -> (cons, tpid)) cons_abstp_opt_lst
+    ) sum_type_tdecs
     |> List.concat
   List.iter (fun (cons, num) ->
     if num > 1 then raise (MyError(sprintf "Constructor %s was used multiple times" cons))
@@ -117,4 +91,4 @@ let checkTypeDecs (untyped_tdecs : TypeDec<Untype> list) : unit =
     validateTypeDecs tdecs |> ignore
     expandingTypesCheckTypeDecs tdecs |> ignore
     ()
-  with | ExpandingTypesCheck.ExpandingTypeError(msg) -> raise (MyError(msg))
+  with | ExpandingTypeError(msg) -> raise (MyError(msg))
