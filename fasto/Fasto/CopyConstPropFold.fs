@@ -66,6 +66,7 @@ let rec copyConstPropFoldExp (vtable : VarTable)
                     let props_opt = List.map propExp es
                                     |> List.fold (Option.map2 (fun props prop -> props@[prop])) (Some [])
                     Option.map (fun props -> TupleProp (props, tp)) props_opt
+                
                 | _ -> None
             
             let getTpsFromTuple tp =
@@ -135,7 +136,8 @@ let rec copyConstPropFoldExp (vtable : VarTable)
         ArrayLit (List.map (copyConstPropFoldExp vtable) es, t, pos)
     | TupleLit (es, t, pos) ->
         TupleLit (List.map (copyConstPropFoldExp vtable) es, t, pos)
-    | SumLit (_, _, _, _) -> failwith "Sum types not yet implemented in CopyConstPropFold."
+    | SumLit (cons, tp_args_opt, e_opt, pos) ->
+        SumLit (cons, tp_args_opt, Option.map (copyConstPropFoldExp vtable) e_opt, pos)
     | Plus (e1, e2, pos) ->
         let e1' = copyConstPropFoldExp vtable e1
         let e2' = copyConstPropFoldExp vtable e2
@@ -185,9 +187,11 @@ let rec copyConstPropFoldExp (vtable : VarTable)
                 copyConstPropFoldExp vtable e2,
                 copyConstPropFoldExp vtable e3,
                 pos)
-    
-    | Case _ -> failwith "Case of expressions not yet implemented"
-    
+    | Case (e, t, cons_patopt_exp_lst, pos) ->
+        Case (copyConstPropFoldExp vtable e, 
+              t,
+              List.map (fun (cons, patopt, e) -> (cons, patopt, copyConstPropFoldExp vtable e)) cons_patopt_exp_lst,
+              pos)
     | Apply (fname, None, es_tps, pos) ->
         let (es, tps) = List.unzip es_tps
         Apply (fname, None, (List.zip (List.map (copyConstPropFoldExp vtable) es) tps), pos)
@@ -272,7 +276,5 @@ let copyConstPropFoldFunDec = function
     | FunDec _ -> failwith "FunDec for typevars not yet implemented."
 
 let optimiseProgram (prog : MonomorphizedProg) = 
-    let fdecs = match prog with
-                | ([], fdecs) -> fdecs
-                | _ -> failwith "Type Declarations not implemented for CopyConstPropFold."
-    ([], List.map copyConstPropFoldFunDec fdecs)
+    let (tdecs, fdecs) = prog
+    (tdecs, List.map copyConstPropFoldFunDec fdecs)

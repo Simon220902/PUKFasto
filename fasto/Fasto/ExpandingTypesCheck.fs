@@ -135,7 +135,7 @@ let collectEdgesTypeInTypeDec (node_map : NodeMap) (graph : Graph) (src_nodes : 
         | TypeVar _ -> graph
 
     match tp_in_tp_dec with
-    | Alias _ -> failwith "No Alias' after TypeCheck."
+    | Alias _ -> graph
     | Sum cons_tp_opt_list ->
         List.fold (fun graph (_, tp_opt) ->     
             match tp_opt with

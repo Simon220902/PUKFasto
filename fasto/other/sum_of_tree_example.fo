@@ -6,6 +6,7 @@ fun int sum_of_tree(itree t) =
     | Branch tpl =>
         let (t1, i, t2) = tpl in
         i + sum_of_tree(t1) + sum_of_tree(t2)
+    esac
         
 fun int write_inorder(itree t) =
     case t of
@@ -16,6 +17,7 @@ fun int write_inorder(itree t) =
         let _ = write(i, ", ") in
         let _ = write_inorder(t1) in
         write_inorder(t2)
+    esac
 
 fun int main() =
     let t = Branch (Branch (Leaf 3, 2, Leaf 4), 1, Branch (Leaf 6, 5, Leaf 7)) in

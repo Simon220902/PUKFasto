@@ -601,7 +601,7 @@ let rec compileExp  (const_tabs : ConstantTables)
     let cons_exp_labels = List.map (fun cons -> newLab (sprintf "%s_eval_exp" cons)) cons_lst
     let cons_label_map = List.zip cons_lst cons_exp_labels |> Map.ofList
   
-    let jmp_tab_label = sprintf "d.jmp_tab_line_%i" (fst pos) // This label is going to be unique therefore we don't use newLab
+    let jmp_tab_label = newName (sprintf "d.jmp_tab_line_%i" (fst pos)) // This label is going to be unique therefore we don't use newLab
     other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL jmp_tab_label ; WORDLABELS cons_exp_labels]}
     let case_exp_addr_reg = newReg "case_exp_addr"
     let jmp_cons_exp_code = [ LA (case_exp_addr_reg, jmp_tab_label)           // Need to load address of jmp table.

@@ -46,7 +46,6 @@ let typedFnameToFnameTpArgs (typed_fname : FunName) : (FunName*(Type list)) =
       let (num_cs, cs') = chompNumUntilUnderscoreHelper [] s
       let num = num_cs |> Seq.toArray |> System.String |> int
       (num, cs')
-    
     match s with
     | 'I'::cs -> extractTypesFromTpArgStr ((Base Int)::l) cs
     | 'C'::cs -> extractTypesFromTpArgStr ((Base Char)::l) cs

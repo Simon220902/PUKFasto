@@ -78,7 +78,8 @@ rule Token = parse
                                   ( int (Encoding.UTF8.GetString(lexbuf.Lexeme))
                                   , getPos lexbuf )
                               }
-  | ['a'-'z' 'A'-'Z' '0'-'9' '_']*
+  //| ['a'-'z' 'A'-'Z' '0'-'9' '_']*
+  | ['a'-'z']['a'-'z' 'A'-'Z' '0'-'9' '_']*
                           { keyword ( Encoding.UTF8.GetString(lexbuf.Lexeme)
                                     , getPos lexbuf ) }
   | ['A'-'Z']['a'-'z' 'A'-'Z' '0'-'9' '_']*
