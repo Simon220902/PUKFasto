@@ -16,8 +16,6 @@ Go through each call to functions and replace them with PROPER TYPES.
 This also requires retyping of expressions but that should be "relatively" simple match replace.
 *)
 
-// let POLYMORPHISM_DEPTH = 10
-
 type AbsFunTable = SymTab.SymTab<TypedFunDec>
 type VarTable = SymTab.SymTab<AbsType>
 type TypeVarTable = SymTab.SymTab<Type>
@@ -31,8 +29,6 @@ let getFunDec fname ftab =
     failwith ("ftab should contain all functions declared. Non-declared functions " + 
       sprintf "(%s) called should have been caught in Type Checker." fname)
 
-let replaceUnderscore (s : string) : string =
-  String.collect (fun c -> if c = '_' then "__" else sprintf "%c" c) s
 let typedFname (name : FunName) (tps : Type list) : FunName = //Make sure generated name does not collide with any name already in ftable.
   let rec typedFnameHelper (tp: Type) : string =
     match tp with
@@ -40,11 +36,52 @@ let typedFname (name : FunName) (tps : Type list) : FunName = //Make sure genera
     | Base Char -> "C"
     | Base Bool -> "B"
     | Array tp  -> "A" + typedFnameHelper tp
-    | Tuple tps -> (sprintf "T%i" tps.Length) + List.fold (fun s tp -> s + typedFnameHelper tp) "" tps
+    | Tuple tps -> (sprintf "T%i_" tps.Length) + List.fold (fun s tp -> s + typedFnameHelper tp) "" tps
     | TypeVar e -> impossible e
     | TypeId (tp_id, tp_args) ->
-      (replaceUnderscore tp_id) + "_" + List.fold (fun s tp -> s + typedFnameHelper tp) "" tp_args + "_"
-  (replaceUnderscore name) + "_" + List.fold (fun s tp -> s + typedFnameHelper tp) "" tps
+      sprintf "%i_%s%i_%s" (tp_id.Length) tp_id (tp_args.Length) (List.fold (fun s tp -> s + typedFnameHelper tp) "" tp_args)
+  sprintf "%i_%s%s" (name.Length) name (List.fold (fun s tp -> s + typedFnameHelper tp) "" tps)
+
+let typedFnameToFnameTpArgs (typed_fname : FunName) : (FunName*(Type list)) =
+  let rec extractTypesFromTpArgStr (l : Type list) (s : char list) : Type list =
+    let chompNumUntilUnderscore s : int * (char list) =
+      let rec chompNumUntilUnderscoreHelper (num_s : char list) (s : char list) : (char list) * (char list) = 
+        match s with
+        | c :: cs when System.Char.IsDigit c -> chompNumUntilUnderscoreHelper (c::num_s) cs
+        | '_'::cs -> (List.rev num_s, cs)
+        | _ -> failwith "Chomping numbers were not formatted correctly."
+      let (num_cs, cs') = chompNumUntilUnderscoreHelper [] s
+      let num = num_cs |> Seq.toArray |> System.String |> int
+      (num, cs')
+    match s with
+    | 'I'::cs -> extractTypesFromTpArgStr ((Base Int)::l) cs
+    | 'C'::cs -> extractTypesFromTpArgStr ((Base Char)::l) cs
+    | 'B'::cs -> extractTypesFromTpArgStr ((Base Bool)::l) cs
+    | 'A'::cs ->
+      let l' = extractTypesFromTpArgStr [] cs |> List.rev
+      match l' with
+      | t::ts -> (List.rev ts)@((Array t)::l)
+      | [] -> failwith "Array type name was not followed by type"
+    | 'T'::cs ->
+      let (num, cs') = chompNumUntilUnderscore cs
+      let (tuple_tps, rest_of_tps) = extractTypesFromTpArgStr [] cs' |> List.rev |> List.splitAt num
+      (List.rev rest_of_tps)@((Tuple tuple_tps)::l)
+    | c::cs when System.Char.IsDigit c -> // TypeId case
+      let (len_type_id, cs') = chompNumUntilUnderscore (c::cs)
+      let (type_id_cs, cs'') = List.splitAt len_type_id cs'
+      let type_id = type_id_cs |> Seq.toArray |> System.String
+      let (num_tp_args, type_cs) = chompNumUntilUnderscore (cs'')
+      let (tp_args, rest_of_tps) = extractTypesFromTpArgStr [] type_cs |> List.rev |> List.splitAt num_tp_args
+      (List.rev rest_of_tps)@((TypeId (type_id, tp_args))::l)
+    | c::cs -> failwithf "Char %c does not match what we expect in a type argument list." c
+    | [] -> l
+
+  let first_underscore_index = typed_fname.IndexOf '_'
+  let fname_num_chars = typed_fname.Substring(0, first_underscore_index) |> int
+  let fname = typed_fname.Substring(first_underscore_index + 1, fname_num_chars)
+  let tp_args_str = typed_fname.Substring(first_underscore_index + fname_num_chars + 1)
+  let tps = extractTypesFromTpArgStr [] (Seq.toList tp_args_str) |>  List.rev
+  (fname, tps)
 
 let rec absTypeToType tvtab abstp : Type = // We know they will be bound since we checked it in the type checker.
   match abstp with
@@ -56,12 +93,6 @@ let rec absTypeToType tvtab abstp : Type = // We know they will be bound since w
     | Some tp -> tp
     | None -> failwith (sprintf "TYPEVAR '%s NOT PRESENT IN tvtab." s)
   | TypeId (tp_id, abstp_args) -> TypeId (tp_id, List.map (absTypeToType tvtab) abstp_args)
-  // | Sum cons_abstp_opt_lst ->
-  //   let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
-  //   let tp_opt_lst = List.map (Option.map (absTypeToType tvtab)) abstp_opt_lst
-  //   Sum (List.zip cons_lst tp_opt_lst)
-    //failwith "Sumtypes should never occur explicitly only in tpdec."
-
 
 let rec absTypeParamToTypeParam tvtab (Param (pat, abstp)) = Param (pat, absTypeToType tvtab abstp)
 
@@ -183,10 +214,10 @@ let monomorphizeFunDec (absftab : AbsFunTable)
     let parms' = List.map (absTypeParamToTypeParam tvtab) parms
     (FunDec (fname', [], rettype', parms', body', fpos), calls)
 
-let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
-  let (abstdecs, fdecs) = prog
+let monomorphizeProg ((tdecs, fdecs) : TypedProg) : MonomorphizedProg =
+  // HERE WE SHOULD CALL FunDecCheck!
   let absftab = SymTab.fromList (List.map2 (fun (FunDec (fname, _, _, _, _, _)) f -> (fname, f)) fdecs fdecs)
-
+  
   let (mainf, calls) = 
     match SymTab.lookup "main" absftab with
     | None   -> raise (MyError("Could not find the main function", (0,0)))
@@ -198,21 +229,6 @@ let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
       (FunDec (fname, [], rettype', parms', body', fpos), calls)
 
   let rec monomorphizeFunCalls mono_fundecs (calls: FunToNewFun) : MonomorphizedFunDec list =
-    // Check that there are no more than 
-    // let checkPolymorphismDepth () =
-    //   let (fnames, _) = List.unzip (Seq.toList calls.Keys)
-    //   List.fold (fun name_calls fname ->
-    //     match Map.tryFind fname name_calls with
-    //     | Some calls -> Map.add fname (calls+1) name_calls
-    //     | None -> Map.add fname 1 name_calls
-    //   ) Map.empty fnames
-    //   |> Map.iter (fun fname calls ->
-    //         if calls > POLYMORPHISM_DEPTH then
-    //           raise (MyError((sprintf "Function %s exceeded polymorphism depth" fname), (0,0)))
-    //         else ()
-    //       )
-    // checkPolymorphismDepth ()
-
     let calls_newfunc_names_set = calls.Values |> Seq.map fst |> Set.ofSeq
     let mono_fundecs_names_set = Set.ofList (List.map getFunName mono_fundecs)
     let calls_mono_fundecs_diff = Set.difference calls_newfunc_names_set mono_fundecs_names_set |> Set.toList
@@ -224,9 +240,4 @@ let monomorphizeProg (prog : TypedProg) : MonomorphizedProg =
       let (mono_fundec, calls') = monomorphizeFunDec absftab calls fname var_tps' fname' tvtab
       monomorphizeFunCalls (mono_fundecs@[mono_fundec]) calls'
 
-  (abstdecs, monomorphizeFunCalls [mainf] calls)
-
-// We assume that we don't have to check that TypeDeclarations are expanding or not as it will be caught by calls.
-// TODO:
-// Add calls like think but for types (and constructors)
-// Rename systematically. And make the TypeId(, tpparms) to a new type with no tpparms.
+  (tdecs, monomorphizeFunCalls [mainf] calls)

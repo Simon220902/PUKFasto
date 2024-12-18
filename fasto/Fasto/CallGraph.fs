@@ -30,14 +30,19 @@ let rec expCalls = function
     | StringLit _ -> []
     | ArrayLit (es, _, _) -> List.concat (List.map expCalls es)
     | TupleLit (es, _, _) -> List.concat (List.map expCalls es)
-    | SumLit (_, _, _, _) -> failwith "Sum types not yet implemented in CallGraph."
+    | SumLit (_, _, e_opt, _) ->
+        match e_opt with
+        | Some e -> expCalls e
+        | None -> []
     | Var _ -> []
     | Plus (e1, e2, _) -> expCalls e1 @ expCalls e2
     | Minus (e1, e2, _) -> expCalls e1 @ expCalls e2
     | Equal (e1, e2, _, _) -> expCalls e1 @ expCalls e2
     | Less (e1, e2, _) -> expCalls e1 @ expCalls e2
     | If (e1, e2, e3, _) -> expCalls e1 @ expCalls e2 @ expCalls e3
-    | Case _ -> failwith "Case of expressions not yet implemented"
+    | Case (e, t, cons_patopt_exp_lst, pos) ->
+     let (_,_,es) = List.unzip3 cons_patopt_exp_lst
+     (expCalls e)@(List.collect expCalls es)
     | Apply (fname, None, (es_tps), _) ->
       let (es, _) = List.unzip es_tps
       fname :: List.concat (List.map expCalls es)
@@ -97,6 +102,5 @@ let rec transitiveClosure (graph : CallGraph) =
 
 let callGraph (prog : MonomorphizedProg) =
     let fdecs = match prog with
-                | ([], fdecs) -> fdecs
-                | _ -> failwith "Type Declarations not implemented for CallGraph."
+                | (_, fdecs) -> fdecs
     transitiveClosure (List.map functionCalls fdecs)

@@ -74,8 +74,9 @@ let rec absTypeToType ttab tvtab abstp pos : Type = // Remove ttab as argument i
     let tp_args = List.map (fun abstp -> absTypeToType ttab tvtab abstp pos) abstp_args
     TypeId (id, tp_args)
 let rec unTypeToType ttab tvtab untp pos : Type =
-  let abstp = untypeToAbsType untp pos
-  absTypeToType ttab tvtab abstp pos
+  match untp with
+  | Unit -> failwithf "Untype was expected to be Type of AbsType but was Unit. This should not be possible after parsing. At position %A" pos
+  | Type abstp -> absTypeToType ttab tvtab abstp pos
 
 (* Check whether a value matches a type. *)
 let rec typeMatch (ttab : TypeTable<AbsType>) (tpval : Type * Value) : bool =
@@ -182,7 +183,7 @@ let rec bindParams (fargs : Param<Untype> list)
               ) names_num
     // Check types of arguments and types of values match
     List.iter (fun (Param (pat, absfatp), v) ->
-                let absfatp = untypeToAbsType absfatp pdec
+                let absfatp = untypeToAbsType absfatp
                 let fatp = absTypeToType ttab tvtab absfatp pcall
                 if not (typeMatch ttab (fatp, v)) then
                   reportWrongType ("argument " + (ppPat 0 pat) + " of function " + fid) fatp v pcall
@@ -545,7 +546,7 @@ and rtpFunArg  (funarg     : UntypedFunArg)
       match SymTab.lookup fid ftab with
       | None   -> raise (MyError("Unknown argument function "+fid, callpos))
       | Some (FunDec (_, tpvars, rettype, _, _, decpos)) -> (tpvars, rettype, decpos)
-    let absrettype = untypeToAbsType rettype decpos
+    let absrettype = untypeToAbsType rettype
     let tvtab' =
       match var_tps_opt with
       | None -> tvtab
@@ -587,8 +588,6 @@ and evalFunArg  ( funarg  : UntypedFunArg
     3. vtab is the variable symbol table
     4. ftab is the function symbol table (containing f itself).
     5. pcall is the position of the function call. *)
-
-
 and callFunWithVtable (fundec       : UntypedFunDec
                       , aargs       : Value list
                       , vtab        : VarTable
@@ -619,7 +618,7 @@ and callFunWithVtable (fundec       : UntypedFunDec
           else List.fold2 (fun tvtab tpvar var_tp -> SymTab.bind tpvar (absTypeToType ttab tvtab var_tp pcall) tvtab) tvtab tpvars var_tps
       let vtab' = SymTab.combine (bindParams fargs ttab tvtab' aargs fid pdcl pcall) vtab
       let res  = evalExp (body, vtab', const_tabs, tvtab')
-      let rtp = absTypeToType ttab tvtab' (untypeToAbsType absrtp pdcl) pcall
+      let rtp = absTypeToType ttab tvtab' (untypeToAbsType absrtp) pcall
       if typeMatch ttab (rtp, res)
       then res
       else reportWrongType ("result of function \"" + fid + "\"") rtp res pcall
@@ -628,9 +627,9 @@ and callFunWithVtable (fundec       : UntypedFunDec
     1. builds the function symbol table,
     2. interprets the body of "main", and
     3. returns its result. *)
-and evalProg (prog : UntypedProg) : Value =
-    let (untype_tdecs, fdecs) = prog
-    let tdecs = tdecsUntypedToAbsType untype_tdecs
+and evalProg (pgm : UntypedProg) : Value =
+    let (untyped_tdecs, fdecs) = pgm
+    let tdecs = tdecsUntypedToAbsType untyped_tdecs
     let const_tabs = {ttab = buildTtab tdecs; ctab = buildCtab tdecs; ftab = buildFtab fdecs}
     let mainf = SymTab.lookup "main" const_tabs.ftab
     match mainf with

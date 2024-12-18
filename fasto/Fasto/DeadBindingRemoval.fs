@@ -65,7 +65,16 @@ let rec removeDeadBindingsInExp (e : MonomorphizedExp) : (bool * DBRtab * Monomo
             (anytrue ios,
              List.fold SymTab.combine (SymTab.empty()) uses,
              TupleLit (es', t, pos) )
-        | SumLit (_, _, _, _) -> failwith "Sum types not yet implemented in DeadBindingRemoval."
+        | SumLit (cons, tp_args_opt, e_opt, pos) ->
+            let (ios, uses, e_opt') =
+                match e_opt with
+                | Some e ->
+                    let (ios, uses, e') = removeDeadBindingsInExp e
+                    (ios, uses, Some e')
+                | None -> (false, SymTab.empty(), None)
+            (ios,
+             uses,
+             SumLit (cons, tp_args_opt, e_opt', pos))
         (* ToDO: Task 3: implement the cases of `Var`, `Index` and `Let` expressions below *)
         | Var (name, pos) ->
             (* Task 3, Hints for the `Var` case:
@@ -106,7 +115,13 @@ let rec removeDeadBindingsInExp (e : MonomorphizedExp) : (bool * DBRtab * Monomo
             (ios1 || ios2 || ios3,
              SymTab.combine (SymTab.combine uses1 uses2) uses3,
              If (e1', e2', e3', pos))
-        | Case _ -> failwith "Case of expressions not yet implemented"
+        | Case (e, t, cons_patopt_exp_lst, pos) -> //failwith "Case of expressions not yet implemented" 
+            let (io, uses_e, e') = removeDeadBindingsInExp e
+            let (cons, patopts, es) = List.unzip3 cons_patopt_exp_lst
+            let (ios, uses_es, es') = unzip3 (List.map (fun e -> removeDeadBindingsInExp e) es)
+            (anytrue (io::ios),
+             List.fold SymTab.combine (uses_e) uses_es,
+             Case (e', t, List.zip3 cons patopts es' , pos) )
         | Apply (fname, None, args_tps, pos) ->
             let (args, tps) = List.unzip args_tps
             let (ios, uses, args') = unzip3 (List.map removeDeadBindingsInExp args)
@@ -266,7 +281,5 @@ let removeDeadBindingsInFunDec (fndec : MonomorphizedFunDec) =
 
 (* Entrypoint: remove dead bindings from the whole program *)
 let removeDeadBindings (prog : MonomorphizedProg) =
-    let fdecs = match prog with
-                | ([], fdecs) -> fdecs
-                | _ -> failwith "Type Declarations not implemented for CodeGen."
-    ([], List.map removeDeadBindingsInFunDec fdecs)
+    let (tdecs, fdecs) = prog
+    (tdecs, List.map removeDeadBindingsInFunDec fdecs)

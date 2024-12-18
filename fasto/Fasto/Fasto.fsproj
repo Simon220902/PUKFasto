@@ -20,9 +20,10 @@
     <Compile Include="AbSyn.fs" />
     <Compile Include="Parser.fs" />
     <Compile Include="Lexer.fs" />
+    <Compile Include="ExpandingTypesCheck.fs" />
+    <Compile Include="TypeDecCheck.fs" />
     <Compile Include="Interpreter.fs" />
     <Compile Include="TypeChecker.fs" />
-    <Compile Include="ExpandingTypesCheck.fs" />
     <Compile Include="Monomorphization.fs" />
     <Compile Include="CallGraph.fs" />
     <Compile Include="Inlining.fs" />
