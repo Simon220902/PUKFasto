@@ -16,3 +16,4 @@ fasto/Fasto/Parser.fsyacc.output
 .fake
 fasto/other/ExpandingTypesExperiment/obj
 fasto/other/ExpandingTypesExperiment/bin
+*.out-testresult

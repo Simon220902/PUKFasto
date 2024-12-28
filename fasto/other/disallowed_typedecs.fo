@@ -1,2 +1,3 @@
 type option<<'a>> = Some of 'a | None
 type il = option<<(int, il)>>
+fun int main () = 0

@@ -610,17 +610,6 @@ let rec compileExp  (const_tabs : ConstantTables)
                             ; LW (case_exp_addr_reg, case_exp_addr_reg, 0)            // Load address of the case_exp_section.
                             ; JR (case_exp_addr_reg, [match_val_addr_reg], cons_exp_labels)//@(regTreeTraversal reg_tree))                              // Jump to case_exp_section.
                             ]
-
-    // RegAlloc: Liveness analyse er baseret på at hop er til navngivne labels.
-    // muligvis konservativ: succ for JR alle de adresser der står i tabellen er live.
-    // Undlad. JR skulle tage som tredje parameter en addr liste. (Dette er de mulige successors.)
-    
-    // let check_cons_id_code =
-    //   List.mapi (fun i cons ->
-    //     [ LI (cons_id_case_reg, i)
-    //     ; BEQ (cons_id_case_reg, cons_id_reg, Map.find cons cons_label_map)]
-    //   ) cons_lst
-    //   |> List.concat
   
     let eval_case_exps_code =
       List.map2 (fun (_, abstp_opt) (cons, pat_opt, case_exp) ->
@@ -647,10 +636,7 @@ let rec compileExp  (const_tabs : ConstantTables)
     
     match_code
     @ load_cons_id_code
-    // @ check_cons_id_code
-    @ [COMMENT "START JUMP TO CONS CODE"]
     @ jmp_cons_exp_code
-    @ [COMMENT "END JUMP TO CONS CODE"]
     @ eval_case_exps_code
     @ [LABEL case_end_label]
 

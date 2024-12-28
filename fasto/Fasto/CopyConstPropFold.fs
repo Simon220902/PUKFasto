@@ -66,7 +66,6 @@ let rec copyConstPropFoldExp (vtable : VarTable)
                     let props_opt = List.map propExp es
                                     |> List.fold (Option.map2 (fun props prop -> props@[prop])) (Some [])
                     Option.map (fun props -> TupleProp (props, tp)) props_opt
-                
                 | _ -> None
             
             let getTpsFromTuple tp =

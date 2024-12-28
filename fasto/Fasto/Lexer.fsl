@@ -63,7 +63,7 @@ let keyword (s, pos) =
        | "replicate"    -> Parser.REPLICATE pos
        | "read"         -> Parser.READ pos
        | "write"        -> Parser.WRITE pos
-       | _              -> Parser.ID (s, pos)
+       | _              -> Parser.LOWERID (s, pos)
 }
 
 rule Token = parse
@@ -78,12 +78,12 @@ rule Token = parse
                                   ( int (Encoding.UTF8.GetString(lexbuf.Lexeme))
                                   , getPos lexbuf )
                               }
-  //| ['a'-'z' 'A'-'Z' '0'-'9' '_']*
-  | ['a'-'z']['a'-'z' 'A'-'Z' '0'-'9' '_']*
+  | '_'                   { Parser.UNDERSCORE (getPos lexbuf) }
+  | ['a'-'z' '0'-'9' '_']['a'-'z' 'A'-'Z' '0'-'9' '_']*
                           { keyword ( Encoding.UTF8.GetString(lexbuf.Lexeme)
                                     , getPos lexbuf ) }
   | ['A'-'Z']['a'-'z' 'A'-'Z' '0'-'9' '_']*
-                          { Parser.CONSTRUCTOR ( Encoding.UTF8.GetString(lexbuf.Lexeme)
+                          { Parser.CONSID ( Encoding.UTF8.GetString(lexbuf.Lexeme)
                                     , getPos lexbuf ) }
   | '\'' ( [' ' '!' '#'-'&' '('-'[' ']'-'~'] | '\\' ['n' 't' '\'' '"' '\\'] ) '\''
                           { let str0 = Encoding.UTF8.GetString(lexbuf.Lexeme)
@@ -101,7 +101,6 @@ rule Token = parse
                             let str1 = str0.Substring (1, (String.length str0) - 1)
                             Parser.TYPEVAR (str1, (getPos lexbuf))
                           }
-  | '_'                   { Parser.UNDERSCORE (getPos lexbuf) }
   | '+'                   { Parser.PLUS   (getPos lexbuf) }
   | '-'                   { Parser.MINUS  (getPos lexbuf) }
   | '*'                   { Parser.TIMES  (getPos lexbuf) }

@@ -6,8 +6,9 @@ fun int f() =
 
 fun [char] is_branch<<'a>>(tree<<'a>> t) =
     case t of
-      Leaf<<'a>> a => write("Not branch")
-    | Branch<<'a>> b => write("Branch")
+      Leaf a => write("Not branch")
+    | Branch b => write("Branch")
+    esac
 
 fun int main () =
     let _ = is_branch<<int>>(Leaf<<int>>(10))

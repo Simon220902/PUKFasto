@@ -54,7 +54,7 @@ let validateTypeDecs (tdecs : TypeDec<AbsType> list) : unit =
       match SymTab.lookup tp_id ttab with
       | Some (tp_pars, _) ->
         if tp_args.Length <> tp_pars.Length then raise (MyError((sprintf "Type %s expects %i type arguments but got %i in Type Declaration for %s." tp_id tp_pars.Length tp_args.Length tp_name)))
-        else ()
+        else List.iter (checkTypeIdsInType ttab tp_name) tp_args
       | None -> raise (MyError((sprintf "Type %s is not defined in Type Declaration for %s." tp_id tp_name)))
     | Base _ | TypeVar _ -> ()
     | Array atp -> checkTypeIdsInType ttab tp_name atp

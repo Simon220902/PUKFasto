@@ -7,3 +7,4 @@ fun int main() =
       let _ = write("CHAR IS: ", c) in
       i
     | None => 0
+    esac
