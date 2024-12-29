@@ -610,14 +610,14 @@ and callFunWithVtable (fundec       : UntypedFunDec
                | _ -> raise (MyError ("Wrong argument count for \"chr\"", pcall))
     | _ ->
       let tvtab' =
-        match c with
+        match var_tps_opt with
         | None ->
           if tpvars.Length = 0 then tvtab
           else raise (MyError (sprintf "Function %s expected type arguments but none were given" fid, pcall))
         | Some var_tps ->
           if var_tps.Length <> tpvars.Length then
             raise (MyError (sprintf "Number of type parameters does not match number of type arguments for function %s" fid, pcall))
-          else List.fold2 (fun tvtab tpvar var_tp -> SymTab.bind tpvar (absTypeToType ttab tvtab var_tp pcall) tvtab) (SymTab.empty ()) tpvars var_tps
+          else SymTab.fromList (List.zip tpvars (List.map (fun var_tp -> (absTypeToType ttab tvtab var_tp pcall)) var_tps))
       let vtab' = SymTab.combine (bindParams fargs ttab tvtab' aargs fid pdcl pcall) vtab
       let res  = evalExp (body, vtab', const_tabs, tvtab')
       let rtp = absTypeToType ttab tvtab' (untypeToAbsType absrtp) pcall
