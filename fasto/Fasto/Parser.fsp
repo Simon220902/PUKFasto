@@ -93,7 +93,7 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 //information-carrying tokens
 %token <int * Position> NUM
 %token <char * Position> CHARLIT
-%token <string * Position> STRINGLIT TYPEVAR LOWERID CONSID
+%token <string * Position> STRINGLIT TYPEVAR LOWERID UPPERID
 //keywords
 %token <Position> BOOL CHAR ELSE FN FUN IF IN INT LET THEN TRUE FALSE TYPE OF CASE ESAC
 //specials
@@ -106,7 +106,7 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 %left CASE ARROW
 %nonassoc ELSE IN
 %nonassoc OF BAR
-%left CONSID
+%left UPPERID
 %left OR
 %left AND
 %nonassoc NOT
@@ -139,7 +139,9 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 
 VarID  : LOWERID  { $1 } ;
 FunID  : LOWERID  { $1 } ;
-TypeID : LOWERID  { $1 } ;
+TypeID : LOWERID  { $1 }
+       | UPPERID  { $1 } ;
+ConsID : UPPERID  { $1 } ;
 
 Prog :    TypeOrFunDecs EOF   { $1 }
 ;
@@ -167,13 +169,13 @@ TypeDec : TypeID EQ AbsType
            { (fst $1, ($3, Sum ($6))) }
 ;
 
-SumTypeCases : CONSID OF AbsType BAR SumTypeCases
+SumTypeCases : ConsID OF AbsType BAR SumTypeCases
                 { (fst $1, Some (Type $3))::$5 }
-             | CONSID            BAR SumTypeCases
+             | ConsID            BAR SumTypeCases
                 { (fst $1, None)::$3 }
-             | CONSID OF AbsType
+             | ConsID OF AbsType
                 { [(fst $1, Some (Type $3))] }
-             | CONSID
+             | ConsID
                 { [(fst $1, None)] }
 ;
 
@@ -212,13 +214,13 @@ Paramz : Params  { $1 }
        |         { [] }
 ;
 
-ConstructorExp : CONSID 
+ConstructorExp : ConsID 
                      { SumLit   (fst $1, None, None, snd $1) } 
-    | CONSID Exp
+    | ConsID Exp
                      { SumLit   (fst $1, None, Some $2, snd $1) } 
-    | CONSID LDBLBRACKET AbsTypes RDBLBRACKET
+    | ConsID LDBLBRACKET AbsTypes RDBLBRACKET
                      { SumLit   (fst $1, Some (List.map Type $3), None, snd $1) }
-    | CONSID LDBLBRACKET AbsTypes RDBLBRACKET Exp
+    | ConsID LDBLBRACKET AbsTypes RDBLBRACKET Exp
                      { SumLit   (fst $1, Some (List.map Type $3), Some $5, snd $1) }
 ;
 
@@ -302,9 +304,9 @@ Cases : Case BAR Cases { $1 :: $3 }
       | Case           { [$1] }
 ;
 
-Case : CONSID Pat ARROW Exp
+Case : ConsID Pat ARROW Exp
         { (fst $1, Some $2, $4) }
-     | CONSID ARROW Exp
+     | ConsID ARROW Exp
         { (fst $1, None, $3) }
 ;
 
