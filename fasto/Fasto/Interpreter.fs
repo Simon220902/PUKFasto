@@ -61,7 +61,7 @@ let getTypeFromCons (const_tabs : ConstantTables) (cons : ConsName) (pos : Posit
     | None -> failwith (sprintf "TypeId %s for constructor %s is not in Type Table" tp_id cons)
   | None -> raise (MyError(sprintf "Constructor %s is not defined" cons, pos))
 
-let rec absTypeToType ttab tvtab abstp pos : Type = // Remove ttab as argument if it is not used.
+let rec absTypeToType ttab tvtab abstp pos : Type =
   match abstp with
   | Base btp -> Base btp
   | Tuple abstps -> Tuple (List.map (fun abstp -> absTypeToType ttab tvtab abstp pos) abstps)
@@ -73,6 +73,7 @@ let rec absTypeToType ttab tvtab abstp pos : Type = // Remove ttab as argument i
   | TypeId (id, abstp_args) ->
     let tp_args = List.map (fun abstp -> absTypeToType ttab tvtab abstp pos) abstp_args
     TypeId (id, tp_args)
+  
 let rec unTypeToType ttab tvtab untp pos : Type =
   match untp with
   | Unit -> failwithf "Untype was expected to be Type of AbsType but was Unit. This should not be possible after parsing. At position %A" pos
@@ -225,16 +226,15 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
   | SumLit (cons, untp_lst_opt, exp_opt, pos) ->
         // What do we need to check:
         // - That the constructor exists.
-        let (tp_id, cons_tp_pars, cons_tp_in_tpdec) = getTypeFromCons const_tabs cons pos
+        let (tp_id, _, cons_tp_in_tpdec) = getTypeFromCons const_tabs cons pos
         let cons_tps_opt_lst =
           match cons_tp_in_tpdec with
           | Sum (cons_tps_opt_lst) -> cons_tps_opt_lst
           | _ -> failwith "ConsTable contained a non-sum type type."
 
-        
         // - Its expression has the correct type. (This is done through typeMatch)
         let tp_args = Option.map (List.map (fun untp -> unTypeToType ttab tvtab untp pos)) untp_lst_opt |> Option.defaultValue []
-        let cons_tp = TypeId (tp_id, tp_args) //absTypeToType ttab tvtab' cons_abstp pos
+        let cons_tp = TypeId (tp_id, tp_args)
         let val_opt = Option.map (fun exp -> evalExp (exp, vtab, const_tabs, tvtab)) exp_opt
         let sum_val = SumVal (cons, val_opt, cons_tp)
         if typeMatch ttab (cons_tp, sum_val) then sum_val
@@ -361,7 +361,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
           match (pat_opt, v_opt) with
           | (Some pat, Some v) -> bindLet pos "case" vtab pat v
           | (None, None) -> vtab
-          | _ -> failwith "Incongruency between expected sattelite data. Should have been caught above."
+          | _ -> failwith "Incongruency between expected payload. Should have been caught above."
         evalExp (cons_exp, vtab', const_tabs, tvtab)
       | TypeId (tp_id', tp_args) -> raise (MyError (sprintf "Constructors in case-exp expect the type to be of %s but scrutinee expression had type %s" tp_id (ppType tp), pos))
       | _ -> failwith "SumVal type was not TypeId."

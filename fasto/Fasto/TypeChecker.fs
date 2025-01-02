@@ -383,7 +383,6 @@ and checkExp  (const_tabs : ConstantTables)
           |> substituteTypeVars ttab tvtab
         let tp_args_opt' = Option.map (List.map (removeTypeAlias ttab)) var_tps_opt
         (substitued_result_type, Apply (f, tp_args_opt', (List.zip args_dec tps_args), pos))
-
     | Let (pat, exp, _, exp_body, pos) ->
       // Check that none of the variables in the pattern have the same name
       let names_num = extractNamesFromPattern pat |> List.countBy id
@@ -392,17 +391,10 @@ and checkExp  (const_tabs : ConstantTables)
           raise (MyError( "Variable name " + name + " is used multiple times in same let binding.", pos ))
         else ()
       ) names_num
-      
       let (t1, exp_dec) = checkExp const_tabs vtab exp
-
       let new_vtab = bindPatToType pos "let" pat t1 vtab
       let (t2, exp_body_dec) = (checkExp const_tabs new_vtab exp_body)
       (t2, Let (pat, exp_dec, t1, exp_body_dec, pos))
-
-            //   (ftab : FunTable)
-            //   (vtab : VarTable)
-            //   (exp  : UntypedExp)
-            // : (Type * TypedExp) =
     | Read (t, pos) ->
         match t with
         | Int | Char ->  (Base t, Read (t, pos))
@@ -568,7 +560,6 @@ and checkFunWithVtable  (const_tabs : ConstantTables)
                       : TypedFunDec =
     let ttab = const_tabs.ttab
     let (FunDec (fname, tp_vars, rettype, parms, body, funpos)) = fdec
-    //if tp_vars <> [] then failwith "FunDec with Type variables not yet implemented."
     (* Expand vtable by adding the parameters to vtab. *)
     let rec addParam ptable pat ty =
       match (pat, ty) with
@@ -619,7 +610,7 @@ let checkFun  (const_tabs : ConstantTables)
     let tp_vars_set = 
       List.fold (fun tp_var_set tp_var ->
         if Set.contains tp_var tp_var_set then
-          let error = 
+          let error =
             sprintf "Function %s contains the type variable '%s multiple times within <<...>>."   
               fname tp_var
           reportError error funpos
