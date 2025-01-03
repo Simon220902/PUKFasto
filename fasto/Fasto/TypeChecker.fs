@@ -206,7 +206,7 @@ and checkExp  (const_tabs : ConstantTables)
           else 
             raise (MyError (sprintf "Type %s expects %i type arguments but was given %i" 
               cons_tp_id (tp_pars.Length) (abstp_args.Length), pos))
-        // Find the cons and the possible sattelite data type:
+        // Find the cons and the possible payload type:
         let exp_expected_abstp_opt =
           match List.tryFind (fun (cons', _) -> cons' = cons) cons_abstp_opt_lst with
           | None -> failwith "Type in ConsTable did not contain itself."
@@ -217,7 +217,7 @@ and checkExp  (const_tabs : ConstantTables)
           |> removeTypeAlias ttab
         match (exp_expected_abstp_opt, exp_opt) with
         | (Some exp_expected_abstp, Some exp) ->
-          let exp_expected_tp = removeTypeAlias ttab exp_expected_abstp |> substituteTypeVars ttab tvtab
+          let exp_expected_tp = substituteTypeVars ttab tvtab exp_expected_abstp |> removeTypeAlias ttab
           let (exp_tp, exp') = checkExp const_tabs vtab exp
           if compareTypes ttab exp_expected_tp exp_tp then (tp, SumLit (cons, abstp_args_opt, Some exp', pos))
           else reportTypeWrong (sprintf "data to constructor %s" cons) exp_expected_tp exp_tp pos
@@ -332,7 +332,7 @@ and checkExp  (const_tabs : ConstantTables)
           | TypeId (tp_id', abstp_args) when tp_id' = tp_id ->
             let tvtab = SymTab.fromList (List.zip tp_pars abstp_args)
             List.map (fun (cons, abstp_opt) ->
-              (cons, Option.map (fun abstp -> removeTypeAlias ttab abstp |> substituteTypeVars ttab tvtab) abstp_opt)
+              (cons, Option.map (fun abstp -> substituteTypeVars ttab tvtab abstp |> removeTypeAlias ttab) abstp_opt)
             ) cons_abstp_opt_lst
           | _ -> 
             reportTypeWrongKind "case-of expression" (sprintf "constructors are of %s" tp_id) 
@@ -372,15 +372,15 @@ and checkExp  (const_tabs : ConstantTables)
         let (tps_args, args_dec) =
           List.mapi2 (fun i ti ai ->
             let (ti', ai') = checkExp const_tabs vtab ai
-            let renamed_ti = removeTypeAlias ttab ti |> substituteTypeVars ttab tvtab
+            let renamed_ti = substituteTypeVars ttab tvtab ti |> removeTypeAlias ttab 
             if not (compareTypes ttab ti' renamed_ti) then
               reportTypeWrong ("function argument #"+string (i+1)) renamed_ti ti' pos
             else (ti', ai')
           ) expected_arg_types args
           |> List.unzip
         let substitued_result_type =
-          removeTypeAlias ttab result_type
-          |> substituteTypeVars ttab tvtab
+          substituteTypeVars ttab tvtab result_type
+          |> removeTypeAlias ttab 
         let tp_args_opt' = Option.map (List.map (removeTypeAlias ttab)) var_tps_opt
         (substitued_result_type, Apply (f, tp_args_opt', (List.zip args_dec tps_args), pos))
     | Let (pat, exp, _, exp_body, pos) ->
@@ -536,8 +536,8 @@ and checkFunArg  (const_tabs : ConstantTables)
         | None     -> reportUnknownId "parameter function" fname pos
     let tp_args_opt' = Option.map (List.map (removeTypeAlias ttab)) var_tps_opt
     let tvtab = makeTypeVarTable ttab fname pos tp_args_opt' tp_vars
-    let arg_types' = List.map (removeTypeAlias ttab) arg_types |> List.map (substituteTypeVars ttab tvtab)
-    let ret_type' = removeTypeAlias ttab ret_type |> substituteTypeVars ttab tvtab
+    let arg_types' = List.map (substituteTypeVars ttab tvtab) arg_types |> List.map (removeTypeAlias ttab)
+    let ret_type' = substituteTypeVars ttab tvtab ret_type |> removeTypeAlias ttab
     (FunName (fname, tp_args_opt'), ret_type', arg_types')
   | Lambda (rettype, parms, body, funpos) ->
     let lambda = FunDec ("<lambda>", [], rettype, parms, body, funpos)
