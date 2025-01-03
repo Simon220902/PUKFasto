@@ -83,7 +83,7 @@ rule Token = parse
                           { keyword ( Encoding.UTF8.GetString(lexbuf.Lexeme)
                                     , getPos lexbuf ) }
   | ['A'-'Z']['a'-'z' 'A'-'Z' '0'-'9' '_']*
-                          { Parser.CONSID ( Encoding.UTF8.GetString(lexbuf.Lexeme)
+                          { Parser.UPPERID ( Encoding.UTF8.GetString(lexbuf.Lexeme)
                                     , getPos lexbuf ) }
   | '\'' ( [' ' '!' '#'-'&' '('-'[' ']'-'~'] | '\\' ['n' 't' '\'' '"' '\\'] ) '\''
                           { let str0 = Encoding.UTF8.GetString(lexbuf.Lexeme)
