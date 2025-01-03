@@ -308,7 +308,7 @@ and checkExp  (const_tabs : ConstantTables)
         let (const_lst_from_tp, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
         if cases.Length < cons_abstp_opt_lst.Length then
           let missing_cases = Set.difference (Set.ofList cons_lst) (Set.ofList const_lst_from_tp) |> Set.toList
-          raise (MyError (sprintf "Missing cases: %s" (String.concat "," missing_cases), pos))
+          raise (MyError (sprintf "Missing cases: %s for the sum type %s" (String.concat "," missing_cases) tp_id, pos))
         elif cases.Length > cons_abstp_opt_lst.Length then
           let undefinded_cases = Set.difference (Set.ofList const_lst_from_tp) (Set.ofList cons_lst) |> Set.toList
           raise (MyError (sprintf "The cases: %s are not defined for the sum type %s" (String.concat "," undefinded_cases) tp_id, pos))
