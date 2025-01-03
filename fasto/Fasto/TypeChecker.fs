@@ -220,7 +220,7 @@ and checkExp  (const_tabs : ConstantTables)
           let exp_expected_tp = substituteTypeVars ttab tvtab exp_expected_abstp |> removeTypeAlias ttab
           let (exp_tp, exp') = checkExp const_tabs vtab exp
           if compareTypes ttab exp_expected_tp exp_tp then (tp, SumLit (cons, abstp_args_opt, Some exp', pos))
-          else reportTypeWrong (sprintf "data to constructor %s" cons) exp_expected_tp exp_tp pos
+          else reportTypeWrong (sprintf "payload to constructor %s" cons) exp_expected_tp exp_tp pos
         | (None, None) -> (tp, SumLit (cons, abstp_args_opt, None, pos))
         | (Some exp_expected_tp, None) -> 
           raise (MyError (sprintf "Constructor %s expected a value of type %s but none was given" 
@@ -284,11 +284,7 @@ and checkExp  (const_tabs : ConstantTables)
         match pred_t with
           | Base Bool -> (target_type, If (pred', e1', e2', pos))
           | _ -> reportTypeWrong "predicate in conditional" (Base Bool) pred_t pos
-    (* Look up f in function table, get a list of expected types for each
-       function argument and an expected type for the return value. Check
-       each actual argument.  Ensure that each actual argument type has the
-       expected type. *)
-    | Case (match_exp, _, cases, pos) -> //GIVE BETTER ERROR MESSAGES IF CASES ARE NOT WELL FITTING!!!!!!!!! (found problem when having nested case of expressions.)
+    | Case (match_exp, _, cases, pos) ->
         // Checking that the cases are correct themselves:
         let (cons_lst, pat_opt_lst, case_exp_lst) = List.unzip3 cases
         // - Check that all cases map to the same TypeId.
@@ -309,15 +305,15 @@ and checkExp  (const_tabs : ConstantTables)
           | Some _ -> failwith (sprintf "TypeId %s for is not a Sum type in Type Table" tp_id)
           | None -> failwith (sprintf "TypeId %s for is not in Type Table" tp_id)
         
-        List.iter2 (fun (case_cons, vopt) (cons, abstp_opt) -> //THESE MIGHT NOT FIT TOGETHER WELL CHECK BEFORE HAND!
+        List.iter2 (fun (case_cons, vopt) (cons, abstp_opt) ->
           if case_cons = cons then
             match (vopt, abstp_opt) with
-            | (Some _, Some _)
+            | (Some _, Some _) // The pattern and type are checked to fit further down when creating the corresponding vtabs.
             | (None, None) -> ()
             | (Some _, None) -> 
-              raise (MyError ("Constructor %s takes no value but has variable", pos))
+              raise (MyError ("Constructor %s takes no value but has pattern", pos))
             | (None, Some _) -> 
-              raise (MyError ("Constructor %s takes a value but has no variable", pos))
+              raise (MyError ("Constructor %s takes a value but has no pattern", pos))
           else 
             raise (MyError (sprintf "Costructors have to come in the order they are defined, expected %s but was %s" 
               cons case_cons, pos))
@@ -357,6 +353,10 @@ and checkExp  (const_tabs : ConstantTables)
                      ) tp_cases[0] tp_cases cons_lst
         let cases_typed = List.zip3 cons_lst pat_opt_lst typed_exp_cases
         (tp_case, Case (match_exp_typed, match_tp, cases_typed, pos))
+    (* Look up f in function table, get a list of expected types for each
+       function argument and an expected type for the return value. Check
+       each actual argument.  Ensure that each actual argument type has the
+       expected type. *)
     | Apply (f, var_tps_opt, args_tps, pos) ->
         let (tp_vars, result_type, expected_arg_types, _) =
           match SymTab.lookup f ftab with
