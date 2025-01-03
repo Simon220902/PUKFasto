@@ -1484,8 +1484,9 @@ let compile (prog : MonomorphizedProg) : Instruction list =
         ASCIIZ "false";
         LABEL "m.typeid_write_test_msg";
         ASCIIZ "Sum types are written as pointers for test purposes: "]
+    @ [COMMENT "Pure constructor table"]
     @  pc_id_word_table
-    @ [COMMENT "Jump tabels for case expressions"]
+    @ [COMMENT "Jump tables for case expressions"]
     @  other_code_sections.jump_tables
     @
        [COMMENT "Message strings for specific errors";

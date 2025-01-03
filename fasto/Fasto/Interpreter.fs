@@ -135,11 +135,26 @@ let reportWrongValuePat (str : string)
     let msg = "Bad " + str + " for pattern: " + (ppPat 0 want) + " got value: " + (ppVal 0 v)
     raise (MyError(msg, pos))
 
+let reportTypePatternWrong place tExp pat pos =
+  raise (MyError (("Mismatch in " + place + ": pattern expected value with shape " +
+               (ppPat 0 pat) + ", but got value of type " + (ppAbsType tExp)), pos))
+
 let reportWrongType str tp v pos = reportBadType str (ppType tp) v pos
 
 let reportNonArray str v pos = reportBadType str "an array" v pos
 
 let reportNonTuple str v pos = reportBadType str "a tuple" v pos
+
+let checkPattern (pos : Position) where_str (pat : Pat) (abstp : AbsType) =
+  let rec checkPatterHelper (pat' : Pat) (abstp' : AbsType) =
+    match (pat', abstp') with
+    | (Variable _, Base _)   | (Wildcard, Base _)
+    | (Variable _, Array _)  | (Wildcard, Array _) 
+    | (Variable _, TypeId _) | (Wildcard, TypeId _) -> ()
+    | (_ , TypeVar _) -> () // We cannot say anything more this case in the interpreter
+    | (TuplePat pats, Tuple tps) -> List.iter2 checkPatterHelper pats tps 
+    | _ -> reportTypePatternWrong where_str abstp pat pos
+  checkPatterHelper pat abstp
 
 let bindPattern (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) : VarTable =
   let rec bindPatternHelper (vtab : VarTable) (pat' : Pat) (v' : Value) : VarTable = // Helper is to give better error-messages (so we get the full pattern and value)
@@ -339,16 +354,41 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
         | other         -> reportWrongType "if condition" (Base Bool) cond (expPos e1)
   | Case (match_exp, _, cases, pos) ->
     // Checking that the cases are correct themselves.
-    // Check that all cases map to the same TypeId.
     let (cons_lst, pat_opt_lst, cons_exps) = List.unzip3 cases
-    let tp_id = 
+    // Check that all cases map to the same TypeId.
+    let (tp_id, cons_abstp_opt_lst)  = 
       List.map (fun cons -> 
         let (tp_id, _, _) = getTypeFromCons const_tabs cons pos in tp_id
       ) cons_lst 
       |> Set.ofList 
       |> function 
-          | s when (Set.count s) = 1 -> Set.minElement s 
+          | s when (Set.count s) = 1 ->
+            let tp_id = Set.minElement s 
+            match SymTab.lookup tp_id ttab with
+            | Some (_, Sum cons_abstp_opt_lst) -> (tp_id, cons_abstp_opt_lst)
+            | _ -> failwith "Type of constructors in case-of was not sum type"
           | _ -> raise (MyError ("Types of constructors in case-of do not match", pos))
+    // Check that the constructors that binds values, actually need values and vice versa.
+    let (const_lst_from_tp, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+    if cases.Length < cons_abstp_opt_lst.Length then
+      let missing_cases = Set.difference (Set.ofList cons_lst) (Set.ofList const_lst_from_tp) |> Set.toList
+      raise (MyError ((sprintf "Missing cases: %s" (String.concat ", " missing_cases)), pos))
+    elif cases.Length > cons_abstp_opt_lst.Length then
+      let undefinded_cases = Set.difference (Set.ofList const_lst_from_tp) (Set.ofList cons_lst) |> Set.toList
+      raise (MyError ((sprintf "The cases: %s are not defined for the sum type %s" (String.concat ", " undefinded_cases) tp_id), pos))
+    else
+      List.iter2 (fun (case_cons, pat_opt) (cons, abstp_opt) ->
+        if case_cons = cons then
+          match (pat_opt, abstp_opt) with
+          | (Some pat, Some abstp) -> checkPattern pos (sprintf "%s case" case_cons) pat abstp
+          | (None, None) -> ()
+          | (Some _, None) -> 
+            raise (MyError ("Constructor %s takes no value but has pattern", pos))
+          | (None, Some _) -> 
+            raise (MyError ("Constructor %s takes a value but has no pattern", pos))
+        else raise (MyError ("Types of constructors in case-of do not match", pos))
+      ) (List.zip cons_lst pat_opt_lst) cons_abstp_opt_lst
+
     // Evaluate the match_exp
     let match_v = evalExp (match_exp, vtab, const_tabs, tvtab)
     // Finds its constructor and bind the possible value (if Some)
@@ -365,7 +405,6 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
         evalExp (cons_exp, vtab', const_tabs, tvtab)
       | TypeId (tp_id', tp_args) -> raise (MyError (sprintf "Constructors in case-exp expect the type to be of %s but scrutinee expression had type %s" tp_id (ppType tp), pos))
       | _ -> failwith "SumVal type was not TypeId."
-      
     | _ -> failwith "Type of expression is not sum type and was not caught above."
   | Apply(fid, abstp_args_opt, args_tps, pos) ->
         let (args, _) = List.unzip args_tps

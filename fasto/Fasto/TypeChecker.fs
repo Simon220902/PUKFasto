@@ -118,14 +118,14 @@ let makeTypeVarTable ttab fname pos var_tps_opt tp_vars : TypeVarTable =
   match var_tps_opt with
   | Some var_tps ->
     if (List.length tp_vars) <> (List.length var_tps) then
-     reportError (sprintf "Function %s expects %i type variables to be set but %i were set." 
+     reportError (sprintf "Function %s expects %i type arguments but %i were given." 
       fname (List.length tp_vars) (List.length var_tps)) pos
     // We know the two lists are of the same length because of the if-statement above
     else SymTab.fromList (List.zip tp_vars (List.map (removeTypeAlias ttab) var_tps))
   | None -> 
     if tp_vars <> [] then
     // This needs to be changed if we implement type inference.
-      reportError (sprintf "Function %s expects %i type variables to be set but none were set." 
+      reportError (sprintf "Function %s expects %i type arguments but none were given."
         fname (List.length tp_vars)) pos 
     else SymTab.empty()
 
@@ -305,19 +305,27 @@ and checkExp  (const_tabs : ConstantTables)
           | Some _ -> failwith (sprintf "TypeId %s for is not a Sum type in Type Table" tp_id)
           | None -> failwith (sprintf "TypeId %s for is not in Type Table" tp_id)
         
-        List.iter2 (fun (case_cons, vopt) (cons, abstp_opt) ->
-          if case_cons = cons then
-            match (vopt, abstp_opt) with
-            | (Some _, Some _) // The pattern and type are checked to fit further down when creating the corresponding vtabs.
-            | (None, None) -> ()
-            | (Some _, None) -> 
-              raise (MyError ("Constructor %s takes no value but has pattern", pos))
-            | (None, Some _) -> 
-              raise (MyError ("Constructor %s takes a value but has no pattern", pos))
-          else 
-            raise (MyError (sprintf "Costructors have to come in the order they are defined, expected %s but was %s" 
-              cons case_cons, pos))
-        ) (List.zip cons_lst pat_opt_lst) cons_abstp_opt_lst
+        let (const_lst_from_tp, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+        if cases.Length < cons_abstp_opt_lst.Length then
+          let missing_cases = Set.difference (Set.ofList cons_lst) (Set.ofList const_lst_from_tp) |> Set.toList
+          raise (MyError (sprintf "Missing cases: %s" (String.concat "," missing_cases), pos))
+        elif cases.Length > cons_abstp_opt_lst.Length then
+          let undefinded_cases = Set.difference (Set.ofList const_lst_from_tp) (Set.ofList cons_lst) |> Set.toList
+          raise (MyError (sprintf "The cases: %s are not defined for the sum type %s" (String.concat "," undefinded_cases) tp_id, pos))
+        else
+          List.iter2 (fun (case_cons, vopt) (cons, abstp_opt) ->
+            if case_cons = cons then
+              match (vopt, abstp_opt) with
+              | (Some _, Some _) // The pattern and type are checked to fit further down when creating the corresponding vtabs.
+              | (None, None) -> ()
+              | (Some _, None) -> 
+                raise (MyError ("Constructor %s takes no value but has pattern", pos))
+              | (None, Some _) -> 
+                raise (MyError ("Constructor %s takes a value but has no pattern", pos))
+            else 
+              raise (MyError (sprintf "Costructors have to come in the order they are defined, expected %s but was %s" 
+                cons case_cons, pos))
+          ) (List.zip cons_lst pat_opt_lst) cons_abstp_opt_lst
 
         // Check the match_exp
         let (match_tp, match_exp_typed) = checkExp const_tabs vtab match_exp
