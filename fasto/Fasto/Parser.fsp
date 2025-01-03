@@ -106,7 +106,7 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 %left CASE ARROW
 %nonassoc ELSE IN
 %nonassoc OF BAR
-%left UPPERID
+%left ConsPrec
 %left OR
 %left AND
 %nonassoc NOT
@@ -139,8 +139,7 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 
 VarID  : LOWERID  { $1 } ;
 FunID  : LOWERID  { $1 } ;
-TypeID : LOWERID  { $1 }
-       | UPPERID  { $1 } ;
+TypeID : LOWERID  { $1 } ;
 ConsID : UPPERID  { $1 } ;
 
 Prog :    TypeOrFunDecs EOF   { $1 }
@@ -214,13 +213,13 @@ Paramz : Params  { $1 }
        |         { [] }
 ;
 
-ConstructorExp : ConsID 
+ConstructorExp : ConsID                             %prec ConsPrec
                      { SumLit   (fst $1, None, None, snd $1) } 
-    | ConsID Exp
+    | ConsID Exp                                    %prec ConsPrec
                      { SumLit   (fst $1, None, Some $2, snd $1) } 
-    | ConsID LDBLBRACKET AbsTypes RDBLBRACKET
+    | ConsID LDBLBRACKET AbsTypes RDBLBRACKET       %prec ConsPrec
                      { SumLit   (fst $1, Some (List.map Type $3), None, snd $1) }
-    | ConsID LDBLBRACKET AbsTypes RDBLBRACKET Exp
+    | ConsID LDBLBRACKET AbsTypes RDBLBRACKET Exp   %prec ConsPrec
                      { SumLit   (fst $1, Some (List.map Type $3), Some $5, snd $1) }
 ;
 
