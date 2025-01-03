@@ -107,27 +107,9 @@ and renameFunArg (renametab : RenameTab) (fun_arg : MonomorphizedFunArg) : Monom
     | FunName (s, None) -> FunName (s, None)
     | FunName _ -> failwith "After monomorphization we expect no type arguments when calling functions."
     | Lambda (t, parms, e, p) ->
-      let renameParameters parms renametab =
-        let rec renamePattern renametab pat =
-          match pat with
-            | Wildcard -> (pat, renametab)
-            | Variable name -> 
-              match SymTab.lookup name renametab with
-                | Some _ ->
-                  let new_name = newName name renametab
-                  let renametab' = SymTab.bind name new_name renametab
-                  (Variable new_name, renametab')
-                | None -> (Variable name, renametab)
-            | TuplePat pats ->
-              let renamePats (new_pats, renametab) pat =
-                let (pat', renametab') = renamePattern renametab pat
-                (new_pats@[pat'], renametab')
-
-              let (pats', renametab') = List.fold renamePats ([], renametab) pats
-              (TuplePat pats', renametab')
-        
+      let renameParameters parms renametab =    
         List.fold (fun (new_params, renametab) (Param (pat, ty)) ->
-                    let (pat', renametab') = renamePattern renametab pat
+                    let (renametab', pat') = renamePat renametab pat
                     (new_params@[Param (pat', ty)], renametab')
                   ) ([], renametab) parms
       

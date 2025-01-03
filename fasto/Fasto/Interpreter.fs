@@ -161,7 +161,7 @@ let bindPattern (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) : Var
 
 (* Bind the formal parameters of a function declaration to actual parameters in
    a new vtab. *)
-let rec bindParams (fargs : Param<Untype> list)
+let bindParams (fargs : Param<Untype> list)
                    (ttab  : TypeTable<AbsType>)
                    (tvtab : TypeVarTable)
                    (aargs : Value list)
