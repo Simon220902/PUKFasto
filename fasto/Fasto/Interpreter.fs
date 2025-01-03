@@ -386,7 +386,9 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
             raise (MyError ("Constructor %s takes no value but has pattern", pos))
           | (None, Some _) -> 
             raise (MyError ("Constructor %s takes a value but has no pattern", pos))
-        else raise (MyError ("Types of constructors in case-of do not match", pos))
+        else 
+          raise (MyError (sprintf "Costructors have to come in the order they are defined, expected %s but was %s" 
+            cons case_cons, pos))
       ) (List.zip cons_lst pat_opt_lst) cons_abstp_opt_lst
 
     // Evaluate the match_exp
