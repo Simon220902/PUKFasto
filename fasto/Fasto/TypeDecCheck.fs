@@ -47,6 +47,16 @@ let validateTypeDecs (tdecs : TypeDec<AbsType> list) : unit =
       checkValidUseOfTypeParmsAbsType tp_name used_tp_vars_set tp_parm_set
       SymTab.bind tp_name (tp_pars, Sum cons_abstp_opt_lst) ttab
     ) (SymTab.empty ()) sum_type_tdecs
+  // Check that no Constructor is used twice
+  let cons_tpid_ls = 
+    List.map (fun (tpid, (_, cons_abstp_opt_lst)) ->
+      List.map (fun (cons, _) -> (cons, tpid)) cons_abstp_opt_lst
+    ) sum_type_tdecs
+    |> List.concat
+  List.iter (fun (cons, num) ->
+    if num > 1 then raise (MyError(sprintf "Constructor %s was used multiple times" cons))
+    else ()
+  ) (List.countBy fst cons_tpid_ls)
   // Go through Aliases in order and check that they make sense and only refer to things already defined.
   let rec checkTypeIdsInType (ttab :TypeTable<'T>) tp_name abstp =
     match abstp with
@@ -74,16 +84,6 @@ let validateTypeDecs (tdecs : TypeDec<AbsType> list) : unit =
       Option.iter (checkTypeIdsInType full_ttab tp_name) abstp_opt
     ) cons_abstp_opt_lst
   ) sum_type_tdecs
-  // Check that no Constructor is used twice
-  let cons_tpid_ls = 
-    List.map (fun (tpid, (_, cons_abstp_opt_lst)) ->
-      List.map (fun (cons, _) -> (cons, tpid)) cons_abstp_opt_lst
-    ) sum_type_tdecs
-    |> List.concat
-  List.iter (fun (cons, num) ->
-    if num > 1 then raise (MyError(sprintf "Constructor %s was used multiple times" cons))
-    else ()
-  ) (List.countBy fst cons_tpid_ls)
 
 let checkTypeDecs (untyped_tdecs : TypeDec<Untype> list) : unit =
   let tdecs = tdecsUntypedToAbsType untyped_tdecs
