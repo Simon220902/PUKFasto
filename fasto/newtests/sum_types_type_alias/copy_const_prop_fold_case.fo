@@ -1,0 +1,7 @@
+type option<<'a>> = Some of 'a | None
+fun int main () =
+    let some_10 = Some<<int>> 10 in
+    case some_10 of
+      Some a => write(a + 10)
+    | None => write(0)
+    esac

@@ -323,18 +323,6 @@ let rec ppParams pp_tp = function //| _-> "| ppParams not yet implemented for ne
   | [bd] -> ppParam pp_tp bd
   | bd::l -> ppParam pp_tp bd + ", " + ppParams pp_tp l
 
-let rec ppVal d = function
-  | IntVal n           -> sprintf "%i" n
-  | BoolVal b          -> sprintf "%b" b
-  | CharVal c          -> "'" + toCString (string c) + "'"
-  | ArrayVal (vals, t) -> "{ " + (String.concat ", " (List.map (ppVal d) vals)) + " }"
-  | TupleVal vals -> "(" + (String.concat ", " (List.map (ppVal d) vals)) + ")"
-  | SumVal (cons, val_opt, tp) -> cons + (match val_opt with Some v -> " " + (ppVal d v) | None -> "")
-
-let newLine exp = match exp with
-                     | Let _ -> ""
-                     | _     -> "\n"
-
 let ppTpArgs pp_tp = function
   | Some tp_args -> 
     "<<" + (String.concat ", " (List.map pp_tp tp_args)) + ">>"
@@ -344,6 +332,21 @@ let ppTpPars tp_pars =
   | [] -> ""
   | _ -> 
     "<<" + (String.concat ", " (List.map (fun s -> "'"+s) tp_pars)) + ">>"
+
+let rec ppVal d = function
+  | IntVal n           -> sprintf "%i" n
+  | BoolVal b          -> sprintf "%b" b
+  | CharVal c          -> "'" + toCString (string c) + "'"
+  | ArrayVal (vals, t) -> "{ " + (String.concat ", " (List.map (ppVal d) vals)) + " }"
+  | TupleVal vals -> "(" + (String.concat ", " (List.map (ppVal d) vals)) + ")"
+  | SumVal (cons, val_opt, tp) -> //cons + (match val_opt with Some v -> " " + (ppVal d v) | None -> "")
+    let tp_lst_opt = match tp with TypeId (_, []) -> None | TypeId (_, tpargs) -> Some tpargs | _ -> failwith "SumVal type was not type id"
+    cons + (ppTpArgs ppType tp_lst_opt)
+         + (match val_opt with Some v -> " " + (ppVal d v) | None -> "")
+
+let newLine exp = match exp with
+                     | Let _ -> ""
+                     | _     -> "\n"
 
 let rec ppExp (pp_tp : 'T -> string) d = function 
   // | _ -> " | PPEXP NOT YET IMPLEMENTED FOR THE NEW TYPES | "
