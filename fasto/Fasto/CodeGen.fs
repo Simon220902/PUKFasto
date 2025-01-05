@@ -62,9 +62,6 @@ let rec substituteTypeVars tvtab abstp =
     | None -> failwith "Type variable not bound to type. Should have been caught by above if-statement."
   | TypeId (tp_id, tp_args) ->
     TypeId (tp_id, List.map (substituteTypeVars tvtab) tp_args)
-  // | Sum cons_abstp_opt_lst ->
-  //   let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
-  //   Sum (List.zip cons_lst (List.map (Option.map (substituteTypeVars tvtab)) abstp_opt_lst))
 
 
 let predefinedFunctions = ["ord" ; "chr"]
@@ -401,10 +398,9 @@ let rec compileExp  (const_tabs : ConstantTables)
         | false -> [ LI ((unpackRegTreeSingle reg_tree), 0)]
   | Constant (CharVal c, pos) ->
       [ LI ((unpackRegTreeSingle reg_tree), int c) ]
-  | Constant (TupleVal (_), _) -> failwith "Tuple constants not yet implemented."
+  | Constant (TupleVal (vals), pos) -> failwith "Tuple constants should never appear in codegen"
   (* Create/return a label here, collect all string literals of the program
      (in stringTable), and create them in the data section before the heap *)
-
   | StringLit (strLit, pos) ->
     (* Convert string literal into label; only use valid characters. *)
     let normalChars =
@@ -419,7 +415,7 @@ let rec compileExp  (const_tabs : ConstantTables)
     (* Create corresponding ArrayLit expression to re-use code. *)
     let arraylit = ArrayLit (List.map (fun v -> Constant (v, pos)) vs, tp, pos)
     compileExp const_tabs arraylit vtable reg_tree
-  | Constant (SumVal (_, _, _), _) -> failwith "Sum types not yet implemented in the code gen."
+  | Constant (SumVal (cons, vopt, tp), pos) -> failwith "Sum value constants should never appear in codegen"
   | ArrayLit (elems, tp, pos) ->
     let elem_sizes = getElemSizes tp
     let size_reg  = newReg "size"

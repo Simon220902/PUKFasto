@@ -7,45 +7,11 @@ exception MonomorphizationError
 type Node = FunName * TypeVar
 
 type Edge = {
-  Source: Node
   Destination: Node
   IsNested: bool
 }
-type Graph = {
-  Nodes: Set<Node>
-  Edges: Set<Edge>
-}
 
-type Path = List<Edge>
-
-// These functions collect all cycles:
-let rec DFSvisit  (graph : Graph) 
-                  (visited : Set<Node>)
-                  (cur_path : Path) 
-                  (cycles : Set<Path>) 
-                  (node : Node) 
-                  : Set<Path> * Set<Node> =
-  if List.exists (fun edge -> edge.Source = node) cur_path then
-    let path_rev = List.rev cur_path
-    let start_index = List.findIndex (fun edge -> edge.Source = node) path_rev
-    let new_cycle = path_rev.[start_index..]
-    (Set.add new_cycle cycles, visited)
-  else // for each node' adjacent to node call DFSvisit
-    let visited' = Set.add node visited
-    let edges = Set.filter (fun edge -> edge.Source = node) graph.Edges
-    Set.fold (fun (cycles, visited') edge ->
-      let cur_path' = edge::cur_path
-      let node' = edge.Destination
-      DFSvisit graph visited' cur_path' cycles node'
-    ) (cycles, visited') edges   
-
-let rec collectAllCyclesDFS (graph : Graph) : Set<Path> =
-  let (cycles, _) =
-    Set.fold (fun (cycles, visited) node ->
-        if Set.contains node visited then (cycles, visited)
-        else DFSvisit graph visited [] cycles node
-    ) (Set.empty, Set.empty) graph.Nodes
-  cycles
+type Graph = Map<Node, Set<Edge>>
 
 let rec extractTpVars = function
         | V i -> [i]
@@ -54,32 +20,42 @@ let rec extractTpVars = function
 let isTypeVar = function
     | V _ -> true
     | _ -> false
-    
-let collectGraph (prog : Prog) : Graph = 
-    let nodes = 
-        List.collect (fun (fname, arity, _) -> 
-            List.init arity (fun i -> (fname, i))
-        ) prog |> Set.ofList
-    let edges =
-        List.collect (fun (fname, arity, fcalls) ->
-            List.collect (fun (call_fname, tp_args) ->
-                List.mapi (fun i tp_arg ->
-                    let tp_params = extractTpVars tp_arg |> Set.ofList |> Set.toList
-                    List.map (fun tp_param ->
-                        {Source = (fname,tp_param) ; Destination = (call_fname, i); IsNested = (not (isTypeVar tp_arg))}
-                    ) tp_params
-                ) tp_args
-                |> List.concat
-            ) fcalls
-        ) prog |> Set.ofList
-    {Nodes = nodes; Edges = edges}
 
-let expandingTypesCheck prog : unit =    
-    let graph = collectGraph prog
-    let all_cycles : Set<Path> = collectAllCyclesDFS graph 
-    Set.iter (fun path ->
-        List.iter (fun edge ->
-            if edge.IsNested
-            then raise (ExpandingTypeError (fst edge.Source))
-        ) path
-    ) all_cycles
+let collectGraph (prog : Prog) : Graph = 
+  List.fold (fun g (fname, arity, fcalls) ->
+      List.fold (fun g ((call_fname, tp_args) : FunCall) ->
+        List.fold2 (fun g i tp_arg ->
+          let tp_params = extractTpVars tp_arg |> Set.ofList
+          Set.fold (fun g tp_param ->
+            let from_node : Node = (fname, tp_param)
+            let edges = Option.defaultValue Set.empty (Map.tryFind (fname, tp_param) g)
+            let edge = {Destination = (call_fname, i) ; IsNested = (not (isTypeVar tp_arg))}
+            Map.add (fname, tp_param) (Set.add edge edges) g
+          ) g tp_params
+        ) g (List.init tp_args.Length id) tp_args
+      ) g fcalls
+  ) Map.empty prog
+
+let rec transitiveClosure (g : Graph) : Graph =
+  let g' =
+    Map.fold (fun g from_node edges ->
+      let new_edges =
+        Set.fold (fun new_edges {Destination = neighbor ; IsNested = neighbor_nested} ->
+          let neighbor_edges = Option.defaultValue Set.empty (Map.tryFind neighbor g)
+          Set.fold (fun new_edges {Destination = neighbor_neighbor ; IsNested = neighbor_neighbor_nested} ->
+            Set.add {Destination = neighbor_neighbor ; IsNested = neighbor_nested || neighbor_neighbor_nested} new_edges
+          ) new_edges neighbor_edges
+        ) Set.empty edges
+      Map.add from_node (Set.union edges new_edges) g
+    ) g g
+  if g' = g then g' // Has the graph converged?
+  else transitiveClosure g'
+  
+let expandingTypesCheck prog : unit =
+    let graph_trans_closure = collectGraph prog |> transitiveClosure
+    Map.iter (fun from_node edges ->
+      Set.iter (fun edge ->
+        if edge.IsNested && edge.Destination = from_node
+        then raise (ExpandingTypeError (fst from_node))
+      ) edges
+    ) graph_trans_closure
