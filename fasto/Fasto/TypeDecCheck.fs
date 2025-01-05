@@ -79,11 +79,12 @@ let validateTypeDecs (tdecs : TypeDec<AbsType> list) : unit =
       SymTab.bind tp_name (tp_pars, Alias abstp) ttab
     ) sum_type_ttab aliases_tdecs
   // Check that all types use TypeIds correctly.
+  // This is only done for the sum types since it is already done for the type aliases in the generation of full_ttab
   List.iter (fun (tp_name, (_, cons_abstp_opt_lst)) ->
     List.iter (fun (_, abstp_opt) -> 
       Option.iter (checkTypeIdsInType full_ttab tp_name) abstp_opt
     ) cons_abstp_opt_lst
-  ) sum_type_tdecs
+  ) sum_type_tdecs 
 
 let checkTypeDecs (untyped_tdecs : TypeDec<Untype> list) : unit =
   let tdecs = tdecsUntypedToAbsType untyped_tdecs
