@@ -94,7 +94,7 @@ let rec substituteTypeVars (ttab : TypeTable<AbsType>) tvtab abstp =
     match SymTab.lookup s tvtab with
     | Some abstp -> abstp
     | None -> 
-      failwith "Type variable not bound to type. Should have been caught by above if-statement."
+      failwith "Type variable not bound to type. Should have been caught by type checker."
   | TypeId (tp_id, tp_args) -> TypeId (tp_id, List.map (substituteTypeVars ttab tvtab) tp_args)
   
 let rec removeTypeAlias (ttab : TypeTable<AbsType>) abstp =
@@ -641,10 +641,10 @@ let checkFun  (const_tabs : ConstantTables)
     let undefined_tp_vars = Set.difference fun_types_tp_vars_set tp_vars_set
 
     if unused_tp_vars <> Set.empty then 
-      printWarningPos (sprintf "In function %s the following type variables are unused: %s" 
+      printWarningPos (sprintf "In function %s the following type variables are not used in the function's type: %s" 
         fname (typeVarsString unused_tp_vars)) funpos
     if undefined_tp_vars <> Set.empty then  
-      reportError (sprintf "In function %s the following type variables are used but never declared: %s" 
+      reportError (sprintf "In function %s the following type variables are used in the function's type but never declared: %s" 
         fname (typeVarsString undefined_tp_vars)) funpos
 
     // Check that the function is internally consistent.

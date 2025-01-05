@@ -398,13 +398,9 @@ let rec compileExp  (const_tabs : ConstantTables)
         | false -> [ LI ((unpackRegTreeSingle reg_tree), 0)]
   | Constant (CharVal c, pos) ->
       [ LI ((unpackRegTreeSingle reg_tree), int c) ]
-  | Constant (TupleVal (vals), pos) -> failwith "Tuple constants not yet implemented."
-    // let reg_tree = unpackRegTreeTuple reg_tree
-    // List.map2 (fun v p -> compileExp const_tabs (Constant (v, pos)) vtable p) vals reg_tree
-    // |> List.concat
+  | Constant (TupleVal (vals), pos) -> failwith "Tuple constants should never appear in codegen"
   (* Create/return a label here, collect all string literals of the program
      (in stringTable), and create them in the data section before the heap *)
-
   | StringLit (strLit, pos) ->
     (* Convert string literal into label; only use valid characters. *)
     let normalChars =
@@ -419,39 +415,7 @@ let rec compileExp  (const_tabs : ConstantTables)
     (* Create corresponding ArrayLit expression to re-use code. *)
     let arraylit = ArrayLit (List.map (fun v -> Constant (v, pos)) vs, tp, pos)
     compileExp const_tabs arraylit vtable reg_tree
-  | Constant (SumVal (cons, vopt, tp), pos) -> failwith "Sum value constants not yet implemented"
-    // THIS SHARES MOST CODE WITH SumLit can be refactored!
-    // let place = unpackRegTreeSingle reg_tree
-    // let cons_tp_opt_lst =
-    //   match tp with
-    //   | TypeId (tpid, tpargs) ->
-    //     match SymTab.lookup tpid ttab with
-    //     | Some (_, Sum cons_tp_opt_lst) -> cons_tp_opt_lst
-    //     | _ -> failwith "Sum value was not sum type" 
-    //   | _ -> failwith "Sum value was not type id"
-    // let cons_id_code =
-    //   match vopt with
-    //   | None ->
-    //     match SymTab.lookup cons pcofftab with
-    //     | Some offset -> loadPureConsAddress offset place
-    //     | None -> failwith "Constructor with no arguments was not in PureConsOffsetTab"
-    //   | Some v ->
-    //     let cons_id = List.findIndex (fun (cons', _) -> cons = cons') cons_tp_opt_lst
-    //     let cons_id_reg = newReg "cons_id"
-    //     let cons_id_save_code = [LI (cons_id_reg, cons_id) ; SW (cons_id_reg, place, 0)]
-    //     allocSumType place (Some (valueType v))
-    //     @ cons_id_save_code
-    // let save_sat_data_code =
-    //   match vopt with
-    //   | Some v ->
-    //     let sat_data_reg_tree = newRegTree "sat_data" (valueType v)
-    //     let eval_val_code = compileExp const_tabs (Constant (v, pos)) vtable sat_data_reg_tree
-    //     let sat_data_regs = regTreeTraversal sat_data_reg_tree
-    //     let save_sat_data_code = List.mapi (fun i r -> SW (r, place, 4*(i+1))) sat_data_regs
-    //     eval_val_code@save_sat_data_code
-    //   | None -> []
-    // cons_id_code
-    // @ save_sat_data_code
+  | Constant (SumVal (cons, vopt, tp), pos) -> failwith "Sum value constants should never appear in codegen"
   | ArrayLit (elems, tp, pos) ->
     let elem_sizes = getElemSizes tp
     let size_reg  = newReg "size"
