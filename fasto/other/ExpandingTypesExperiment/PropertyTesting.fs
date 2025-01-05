@@ -5,6 +5,10 @@ open ExperimentAbSyn
 open ProgramGenerator
 open DetectExpandingTypes
 
+
+open DetectExpandingTypes
+open ExamplesProgs
+
 let rec substituteTypeVars (tp_args : Type list) call_tp =
     match call_tp with
     | V i -> tp_args.[i]

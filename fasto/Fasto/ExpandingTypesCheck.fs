@@ -9,47 +9,28 @@ type Name = string
 type Node = Name * TypeParam
 
 type Edge = {
-  Source: Node
   Destination: Node
   IsNested: bool
 }
 
-type Graph = {
-  Nodes: Set<Node>
-  Edges: Set<Edge>
-}
-
-type Path = List<Edge>
-
 type NodeMap = Map<Name, List<Node>>
 
-let rec DFSvisit  (graph : Graph) 
-                  (visited : Set<Node>)
-                  (cur_path : Path) 
-                  (cycles : Set<Path>) 
-                  (node : Node) 
-                  : Set<Path> * Set<Node> =
-  if List.exists (fun edge -> edge.Source = node) cur_path then
-    let path_rev = List.rev cur_path
-    let start_index = List.findIndex (fun edge -> edge.Source = node) path_rev
-    let new_cycle = path_rev.[start_index..]
-    (Set.add new_cycle cycles, visited)
-  else // for each node' adjacent to node call DFSvisit
-    let visited' = Set.add node visited
-    let edges = Set.filter (fun edge -> edge.Source = node) graph.Edges
-    Set.fold (fun (cycles, visited') edge ->
-      let cur_path' = edge::cur_path
-      let node' = edge.Destination
-      DFSvisit graph visited' cur_path' cycles node'
-    ) (cycles, visited') edges   
+type Graph = Map<Node, Set<Edge>>
 
-let rec collectAllCyclesDFS (graph : Graph) : Set<Path> =
-  let (cycles, _) =
-    Set.fold (fun (cycles, visited) node ->
-        if Set.contains node visited then (cycles, visited)
-        else DFSvisit graph visited [] cycles node
-    ) (Set.empty, Set.empty) graph.Nodes
-  cycles
+let rec transitiveClosure (graph : Graph) : Graph =
+    let graph' =
+        Map.fold (fun g from_node edges ->
+            let new_edges =
+                Set.fold (fun new_edges {Destination = neighbor ; IsNested = neighbor_nested} ->
+                    let neighbor_edges = Option.defaultValue Set.empty (Map.tryFind neighbor g)
+                    Set.fold (fun new_edges {Destination = neighbor_neighbor ; IsNested = neighbor_neighbor_nested} ->
+                        Set.add {Destination = neighbor_neighbor ; IsNested = neighbor_nested || neighbor_neighbor_nested} new_edges
+                    ) new_edges neighbor_edges
+                ) Set.empty edges
+            Map.add from_node (Set.union edges new_edges) g
+        ) graph graph
+    if graph' = graph then graph' // Has the graph converged?
+    else transitiveClosure graph'
 
 let extractTpVarsSet tp =
     let rec extractTpVarsSet' set = function
@@ -74,21 +55,16 @@ let addEdgeToGraph (src_nodes : Node list)
   | "chr" | "ord" -> graph
   | _ -> 
     let nodes = Map.tryFind name node_map |> Option.defaultValue []
-    let edges = 
-        List.map2 (fun node tp -> 
-            let tp_vars = extractTpVarsSet tp |> Set.toList
-            List.collect (fun tp_var -> 
-                match List.tryFind (fun (_, param) -> tp_var = param) src_nodes with
-                | Some src_node ->
-                    [{   Source      = src_node; 
-                        Destination = node;
-                        IsNested = (not (isTypeVar tp)); }]
-                | None -> []
-            ) tp_vars
-        ) nodes (Option.defaultValue [] tp_args_opt)
-        |> List.concat
-    List.fold (fun graph' edge -> 
-        { graph' with Edges = Set.add edge (graph'.Edges) }) graph edges
+    List.fold2 (fun g node tp -> 
+        let tp_vars = extractTpVarsSet tp 
+        Set.fold (fun g tp_var -> 
+            match List.tryFind (fun (_, param) -> tp_var = param) src_nodes with
+            | Some src_node ->
+                let src_edges = Option.defaultValue Set.empty (Map.tryFind src_node g)
+                Map.add src_node (Set.add { Destination = node; IsNested = (not (isTypeVar tp)) } src_edges) g
+            | None -> g
+        ) g tp_vars
+    ) graph nodes (Option.defaultValue [] tp_args_opt)
 
 let rec collectEdgesExp (node_map : NodeMap) (graph : Graph) (src_nodes : Node list) (e : TypedExp) : Graph =
   let ETCE e graph = collectEdgesExp node_map graph src_nodes e
@@ -148,19 +124,18 @@ let expandingTypesCheck decl_lst decl_pat_fun edge_collector tp_or_fun : unit =
         decl_lst |> List.map decl_pat_fun |> List.unzip3
     let node_map : NodeMap = List.zip decleration_names src_nodes_lst |> Map.ofList
     let all_src_nodes = List.concat src_nodes_lst |> Set.ofList
-    let graph : Graph =
-        let graph_no_edges = { Nodes = all_src_nodes; Edges = Set.empty }
-        List.fold2 (edge_collector node_map) graph_no_edges src_nodes_lst bodys
-    let cycles = collectAllCyclesDFS graph
-    try 
-        Set.iter (fun path ->
-            List.iter (fun edge ->
-                if edge.IsNested
-                then raise (ExpandingTypeError (fst edge.Source))
-            ) path
-        ) cycles
+    let graph_trans_closure : Graph =
+        List.fold2 (edge_collector node_map) Map.empty src_nodes_lst bodys
+        |> transitiveClosure
+    try
+        Map.iter (fun from_node edges ->
+            Set.iter (fun edge ->
+                if edge.IsNested && edge.Destination = from_node
+                then raise (ExpandingTypeError (fst from_node))
+            ) edges
+        ) graph_trans_closure
     with | ExpandingTypeError(name) -> raise (ExpandingTypeError(sprintf "Expanding types detected for the %s %s." tp_or_fun name))
-
+    
 let expandingTypesCheckFunDecs (fdecs : (FunDec<AbsType> list)) : unit =
     let fun_decl_pat_fun =
         (fun (FunDec (fname, tp_params, _, _, body, _)) -> 
