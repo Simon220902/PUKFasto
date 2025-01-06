@@ -1,0 +1,2 @@
+fun int f(int a, bool b) = a
+fun int main() = f<<int, bool>>(10, true)

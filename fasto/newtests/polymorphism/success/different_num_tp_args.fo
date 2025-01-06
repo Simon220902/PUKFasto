@@ -1,0 +1,14 @@
+fun ('a, 'b) two_tp_args<<'a, 'b>>('a a, 'b b) =
+    (a, b)
+
+fun 'onlyOneTpArg one_tp_arg<<'onlyOneTpArg>>('onlyOneTpArg x) =
+    if true then x
+    else x
+
+fun 'd four_tp_args<<'a, 'b, 'c, 'd>>(('a, 'b, 'c, 'd) (a,b,c,d)) = d
+
+fun int main() =
+    let _ = two_tp_args<<int, [int]>>(10, {1,2,3}) ;
+        _ = one_tp_arg<<(int, char)>>((1, 'a')) ;
+        _ = four_tp_args<<int, char, bool, [bool]>>((1, 'a', false, {true, false}))
+    in write(1)

@@ -1,0 +1,3 @@
+fun [int] main() =
+  let (a, (a, a)) = (1, (2, "hello", 3)) in
+  a

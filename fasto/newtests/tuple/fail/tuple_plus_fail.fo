@@ -1,0 +1,2 @@
+fun int main () =
+    let (a, b) = (1, 2) + (3, 4) in a + b

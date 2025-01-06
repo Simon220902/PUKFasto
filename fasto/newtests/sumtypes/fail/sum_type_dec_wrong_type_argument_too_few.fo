@@ -1,0 +1,3 @@
+type b = D of a<<int>> | E
+type a<<'a, 'b, 'c>> = A of 'a | B of 'b | C of 'c
+fun int main() = write(1)

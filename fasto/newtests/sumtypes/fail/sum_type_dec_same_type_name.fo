@@ -1,0 +1,5 @@
+type a = A of int | B
+type b = C of char | D
+type a = E | F of bool
+
+fun int main() = write(1)

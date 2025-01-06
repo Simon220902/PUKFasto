@@ -1,0 +1,30 @@
+//[ ("f2", 3,
+//  [("f1", [C ("Option", [V 0]); C ("Int", []); V 1]);
+//   ("f0", [V 0; V 2])]);
+fun int f2<<'a, 'b, 'c>>('a a, 'b b, 'c c) =
+    let _ = f1<<['a], int, 'b>>({a,a,a}, 10, b)
+    in 0
+
+//("f1", 3,
+//  [("f2", [C ("List", [V 1]); V 0; V 2]);
+//   ("f1", [V 2; V 1; V 0]);
+//   ("f2", [V 1; V 2; C ("Int", [])])]);
+fun int f1<<'a, 'b, 'c>>('a a, 'b b, 'c c) =
+    if false then
+        let _ = f2<<['b], 'a, 'c>>({b,b,b}, a, c) ;
+            _ = f1<<'c, 'b, 'a>>(c, b, a) ;
+            _ = f2<<'b, 'c, int>>(b, c, 10)
+        in 1
+    else 0
+
+//("f0", 2, [("f1", [C ("List", [V 0]); C ("Option", [C ("Int", [])]); V 1])])]
+fun int f0<<'a, 'b>>('a a, 'b b) =
+    if false then
+        let _ = f1<<['a], [int], 'b>>({a, a, a}, {10, 10}, b)
+        in 0
+    else 0
+
+//("main", 0, [("f2", [C ("Int", []); C ("Int", []); C ("Int", [])])]);
+fun int main () =
+    let _ = f2<<int, int, int>>(0, 0, 0)
+    in write(1)

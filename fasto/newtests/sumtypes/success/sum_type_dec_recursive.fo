@@ -1,0 +1,7 @@
+type tree<<'a>> = Branch of (tree<<'a>>, 'a, tree<<'a>>) | Leaf
+
+type a<<'a>> = A of b<<'a>> | B of c<<'a>>
+type b<<'b>> = D of a<<'b>> | E of c<<'b>>
+type c<<'c>> = F of a<<'c>> | G of b<<'c>>
+
+fun int main() = write(1)

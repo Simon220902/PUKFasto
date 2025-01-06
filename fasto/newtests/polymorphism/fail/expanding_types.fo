@@ -1,0 +1,9 @@
+fun 'a f0<<'a, 'b>>('a a, 'b b) =
+    let _ = f1<<'b, 'a, 'b>>(b, a, b)
+    in a
+fun 'c f1<<'a, 'b, 'c>>('a a, 'b b, 'c c) =
+    let _ = f0<<'c, ['a]>>(c, {a,a,a})
+    in c
+fun int main() =
+    let _ = f0<<int, char>>(10, 'a')
+    in 1

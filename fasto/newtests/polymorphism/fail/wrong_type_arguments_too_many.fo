@@ -1,0 +1,2 @@
+fun int f<<'a, 'b, 'c>>(int a, bool b, 'c c) = a
+fun int main() = f<<int, bool, (bool, int), char>>(10, true, 'c')

@@ -1,0 +1,1 @@
+Type error: Type mismatch in components of array literal: expected equal types, but got (int, int, int) and (int, int) at line 2, column 20

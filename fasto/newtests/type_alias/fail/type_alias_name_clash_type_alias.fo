@@ -1,0 +1,14 @@
+type a = b
+
+type b = A of int | B of a
+
+type a = int
+
+fun int f (a a) =
+    case a of
+    A a => a
+    | B b => f (b)
+    esac
+
+fun int main () = 
+    write (f (B (B (B (A (0))))))

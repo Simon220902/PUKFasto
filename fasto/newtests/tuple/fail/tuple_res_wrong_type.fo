@@ -1,0 +1,6 @@
+fun (int, int) equals ((int, int, int) a) =
+    let (a, b, c) = a in
+    (a == b && a == c, a+b+c)
+
+fun int main () =
+    let _ = write(equals ((1,2,3))) in 0

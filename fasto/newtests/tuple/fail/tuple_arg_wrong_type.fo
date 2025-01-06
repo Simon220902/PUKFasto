@@ -1,0 +1,6 @@
+fun bool equals ((int, int, int) a) =
+    let (a, b, c) = a in
+    a == b && a == c
+
+fun bool main () =
+    write(equals ((1,2,3,4)))

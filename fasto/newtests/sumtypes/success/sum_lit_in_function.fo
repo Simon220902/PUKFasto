@@ -1,0 +1,9 @@
+type option<<'a>> = Some of 'a | None
+
+fun option<<int>> divide(int a, int b) =
+    if b == 0 then None<<int>>
+    else Some<<int>> (a / b)
+
+fun option<<int>> main() =
+    let _ = write(1) in
+    divide(10, 0)

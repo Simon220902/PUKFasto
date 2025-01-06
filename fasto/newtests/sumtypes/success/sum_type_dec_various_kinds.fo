@@ -1,0 +1,17 @@
+// No payload
+type noPayload = A | B | C | Longer
+
+// Base type payload.
+type baseTypePayload = Abtp of int | Bbtp of char | Cbtp of bool
+
+// Array type payload (both with and without type parameters)
+type arrayTypePayload = Aarr of [int] | Barr of [char] | Carr of [bool] | Tarr of [(int, bool)] | TpIdarr of [baseTypePayload]
+
+// Tuple type payload (both with and without type parameters)
+type tupleTypePayload = Atpl of (int, int) | Btpl of (bool, (bool, bool)) | Ctpl of (noPayload, arrayTypePayload, int)
+
+// Combination of all of the above 
+type combi = Acombi of noPayload | Bcombi of baseTypePayload | Ccombi of [arrayTypePayload] | Dcombi of tpAlias
+type tpAlias = (tupleTypePayload, (int, char))
+
+fun int main() = write(1)

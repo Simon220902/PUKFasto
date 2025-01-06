@@ -1,0 +1,2 @@
+WARNING: In function f the following type variables are not used in the function's type: 'a, 'b at line 1, column 8
+Type error: Function f expects 3 type arguments but 2 were given. at line 2, column 18

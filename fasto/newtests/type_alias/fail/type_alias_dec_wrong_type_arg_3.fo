@@ -1,0 +1,4 @@
+type a<<'a, 'b>> = ('a, 'b)
+type b = a<<int>>
+
+fun () main () = ()

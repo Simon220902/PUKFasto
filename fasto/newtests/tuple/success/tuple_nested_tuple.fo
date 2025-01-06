@@ -1,0 +1,7 @@
+fun bool main () =
+    let a = (1,2,3) in
+    let b = ((1,2,3), a) in
+    let (c, _) = b in
+    write(a == c)
+
+//result true

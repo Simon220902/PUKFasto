@@ -1,0 +1,4 @@
+fun 'c f<<'a, 'b>>('a a, 'b b) = b
+fun int main() =
+    let _ = f<<int, bool>>(10, 0)
+    in 0

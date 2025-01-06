@@ -1,0 +1,1 @@
+Type error: In function f the following type variables are used in the function's type but never declared: 'c at line 1, column 7

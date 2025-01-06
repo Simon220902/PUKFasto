@@ -1,0 +1,40 @@
+#!/bin/bash
+
+script_to_run="$(dirname "$0")/runtests2.sh"
+
+$script_to_run "newtests/other/success"
+$script_to_run "newtests/other/fail"
+$script_to_run "newtests/polymorphism/success"
+$script_to_run "newtests/polymorphism/fail"
+$script_to_run "newtests/sumtypes/success"
+$script_to_run "newtests/sumtypes/fail"
+$script_to_run "newtests/type_alias/success"
+$script_to_run "newtests/type_alias/fail"
+$script_to_run "newtests/tuple/success"
+$script_to_run "newtests/tuple/fail"
+
+$script_to_run "-o" "newtests/other/success"
+$script_to_run "-o" "newtests/other/fail"
+$script_to_run "-o" "newtests/polymorphism/success"
+$script_to_run "-o" "newtests/polymorphism/fail"
+$script_to_run "-o" "newtests/sumtypes/success"
+$script_to_run "-o" "newtests/sumtypes/fail"
+$script_to_run "-o" "newtests/type_alias/success"
+$script_to_run "-o" "newtests/type_alias/fail"
+$script_to_run "-o" "newtests/tuple/success"
+$script_to_run "-o" "newtests/tuple/fail"
+
+$script_to_run "-i" "newtests/other/success"
+$script_to_run "-i" "newtests/other/fail"
+$script_to_run "-i" "newtests/polymorphism/success"
+$script_to_run "-i" "newtests/polymorphism/fail"
+$script_to_run "-i" "newtests/sumtypes/success"
+$script_to_run "-i" "newtests/sumtypes/fail"
+$script_to_run "-i" "newtests/type_alias/success"
+$script_to_run "-i" "newtests/type_alias/fail"
+$script_to_run "-i" "newtests/tuple/success"
+$script_to_run "-i" "newtests/tuple/fail"
+
+$script_to_run 
+$script_to_run "-o"
+$script_to_run "-i" 

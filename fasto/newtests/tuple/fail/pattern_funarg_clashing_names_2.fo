@@ -1,0 +1,5 @@
+fun int f ((int, int) (a, a), (int, int) (c, d)) =
+    a + a + c + d
+
+fun int main() =
+  f ((1, 1), (1, 1))

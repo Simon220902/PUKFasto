@@ -1,0 +1,2 @@
+type a = A of 'a | B of int
+fun int main() = write(1)

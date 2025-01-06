@@ -1,0 +1,2 @@
+fun int f<<'a, 'b>>('a a, 'b b) = 10
+fun int main() = f(10, true)

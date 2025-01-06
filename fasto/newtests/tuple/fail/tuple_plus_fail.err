@@ -1,0 +1,1 @@
+Type error: Type mismatch in 1st argument of binary operator: expected int, but got (int, int) at line 2, column 25

@@ -1,0 +1,1 @@
+Type error: Type mismatch in function argument #1: expected (int, int, int), but got (int, int, int, int) at line 6, column 11

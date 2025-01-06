@@ -1,0 +1,7 @@
+fun bool main () = 
+    let t = ((1, 2, 3), (1,(2, 3)),((1, 2), 2)) in
+    let ((a, _, _), (b,(_, _)),((c, _), _)) = t in
+    let _ = write(a+b+c == 3) in
+    let (a, (_, b), ((c, _), _)) = t in
+    let _ = write(a == (c, 2, 3) && (2, 3) == b) in
+    true

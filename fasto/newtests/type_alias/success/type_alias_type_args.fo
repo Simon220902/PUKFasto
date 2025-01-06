@@ -1,0 +1,7 @@
+type a<<'a, 'b>> = ('a, 'b)
+type b = a<<int, char>>
+
+fun a<<int, char>> f (b c) = write (c)
+
+fun () main () = 
+    let _ = f ((1, 'a')) in ()
