@@ -129,9 +129,6 @@ let makeTypeVarTable ttab fname pos var_tps_opt tp_vars : TypeVarTable =
         fname (List.length tp_vars)) pos 
     else SymTab.empty()
 
-let compareTypes ttab (tp1 : AbsType) (tp2 : AbsType) =
-  tp1 = tp2
-
 let bindPatToType pos where_str vtab pat tp =
   let rec bindPatToTypeHelper pat' tp' vtab =
     match (pat', tp') with
@@ -161,9 +158,9 @@ let rec checkBinOp  (const_tabs : ConstantTables)
     let (t1, e1') = checkExp const_tabs vtab e1
     let (t2, e2') = checkExp const_tabs vtab e2
     let t' = removeTypeAlias ttab t
-    if not (compareTypes ttab t1 t') then
+    if t1 <> t' then
       reportTypeWrong "1st argument of binary operator" t' t1 pos
-    if not (compareTypes ttab t2 t') then
+    if t2 <> t' then
       reportTypeWrong "2nd argument of binary operator" t' t2 pos
     (e1', e2')
 
@@ -187,7 +184,7 @@ and checkExp  (const_tabs : ConstantTables)
         let (type_exp, exp_dec) = checkExp const_tabs vtab exp
         let exps_dec =
           List.map (fun ei -> let (ti, ei') = checkExp const_tabs vtab ei
-                              if not (compareTypes ttab ti type_exp) then
+                              if ti <> type_exp then
                                 reportTypesDifferent "components of array literal"
                                                     type_exp ti pos
                               ei')
@@ -228,7 +225,7 @@ and checkExp  (const_tabs : ConstantTables)
         | (Some exp_expected_abstp, Some exp) ->
           let exp_expected_tp = substituteTypeVars ttab tvtab exp_expected_abstp |> removeTypeAlias ttab
           let (exp_tp, exp') = checkExp const_tabs vtab exp
-          if compareTypes ttab exp_expected_tp exp_tp then (tp, SumLit (cons, abstp_args_opt, Some exp', pos))
+          if exp_expected_tp = exp_tp then (tp, SumLit (cons, abstp_args_opt, Some exp', pos))
           else reportTypeWrong (sprintf "payload to constructor %s" cons) exp_expected_tp exp_tp pos
         | (None, None) -> (tp, SumLit (cons, abstp_args_opt, None, pos))
         | (Some exp_expected_tp, None) -> 
@@ -260,17 +257,17 @@ and checkExp  (const_tabs : ConstantTables)
         (Base Bool, Or (e1_dec, e2_dec, pos))
     | Not (e, pos) ->
         let (t, e') = checkExp const_tabs vtab e
-        if compareTypes ttab t (Base Bool) then (Base Bool, Not (e', pos))
+        if t = (Base Bool) then (Base Bool, Not (e', pos))
         else reportTypeWrong "argument to not" (Base Bool) t pos
     | Negate (e, pos) ->
         let (t, e') = checkExp const_tabs vtab e
-        if compareTypes ttab t (Base Int) then (Base Int, Negate (e', pos))
+        if t = (Base Int) then (Base Int, Negate (e', pos))
         else reportTypeWrong "argument to negate" (Base Int) t pos
     (* The types for e1, e2 must be the same. The result is always a Bool. *)
     | Equal (e1, e2, _, pos) ->
         let  (t1, e1') = checkExp const_tabs vtab e1
         let  (t2, e2') = checkExp const_tabs vtab e2
-        if compareTypes ttab t1 t2 then
+        if t1 = t2 then
           (Base Bool, Equal (e1', e2', t1, pos))
         else
           reportTypesDifferent "arguments of == " t1 t2 pos
@@ -287,7 +284,7 @@ and checkExp  (const_tabs : ConstantTables)
         let (pred_t, pred') = checkExp const_tabs vtab pred
         let (t1, e1') = checkExp const_tabs vtab e1
         let (t2, e2') = checkExp const_tabs vtab e2
-        let target_type = if compareTypes ttab t1 t2 then t1
+        let target_type = if t1 = t2 then t1
                           else reportTypesDifferent "branches of conditional"
                                                     t1 t2 pos
         match pred_t with
@@ -367,7 +364,7 @@ and checkExp  (const_tabs : ConstantTables)
           |> List.unzip
         let tp_case =
           List.fold2 (fun prior_tp cur_tp cons ->
-                        if compareTypes ttab prior_tp cur_tp then cur_tp
+                        if prior_tp = cur_tp then cur_tp
                         else reportTypeWrong (sprintf "case for constructor %s" cons) prior_tp cur_tp pos
                      ) tp_cases[0] tp_cases cons_lst
         let cases_typed = List.zip3 cons_lst pat_opt_lst typed_exp_cases
@@ -392,7 +389,7 @@ and checkExp  (const_tabs : ConstantTables)
           List.mapi2 (fun i ti ai ->
             let (ti', ai') = checkExp const_tabs vtab ai
             let renamed_ti = substituteTypeVars ttab tvtab ti |> removeTypeAlias ttab 
-            if not (compareTypes ttab ti' renamed_ti) then
+            if not (ti' = renamed_ti) then
               reportTypeWrong ("function argument #"+string (i+1)) renamed_ti ti' pos
             else (ti', ai')
           ) expected_arg_types args
@@ -422,7 +419,7 @@ and checkExp  (const_tabs : ConstantTables)
     | Index (a_exp, i_exp, _, pos) ->
         let (a_type, a_exp_dec) = checkExp const_tabs vtab a_exp
         let (i_type, i_exp_dec) = checkExp const_tabs vtab i_exp
-        if not (compareTypes ttab i_type (Base Int)) then
+        if not (i_type = (Base Int)) then
           reportTypeWrong "indexing expression" (Base Int) i_type pos
         let elem_type =
           match a_type with
@@ -443,7 +440,7 @@ and checkExp  (const_tabs : ConstantTables)
         reportNotTupleType "tuple entry" t_type pos
     | Iota (n_exp, pos) ->
         let  (e_type, n_exp_dec) = checkExp const_tabs vtab n_exp
-        if not (compareTypes ttab e_type (Base Int)) then
+        if not (e_type = (Base Int)) then
           reportTypeWrong "argument of iota" (Base Int) e_type pos
         (Array (Base Int), Iota (n_exp_dec, pos))
     | Length (arr_exp, _, pos) ->
@@ -461,7 +458,7 @@ and checkExp  (const_tabs : ConstantTables)
             match checkFunArg const_tabs vtab pos f with
             | (f', res, [a1]) -> (f', res, a1)
             | (_, res, args) -> reportArityWrong "first argument of map" 1 (args,res) pos
-        if not (compareTypes ttab elem_type f_arg_type) then
+        if not (elem_type = f_arg_type) then
           reportTypesDifferent "function-argument and array-element types in map"
                                f_arg_type elem_type pos
         (Array f_res_type, Map (f', arr_exp_dec, elem_type, f_res_type, pos))
@@ -476,17 +473,17 @@ and checkExp  (const_tabs : ConstantTables)
         let (f', f_argres_type) =
             match checkFunArg const_tabs vtab pos f with
             | (f', res, [a1; a2]) ->
-              if not (compareTypes ttab a1 a2) then
+              if not (a1 = a2) then
                 reportTypesDifferent "argument types of operation in reduce" a1 a2 pos
-              if not (compareTypes ttab res a2) then
+              if not (res = a2) then
                 reportTypesDifferent "argument and return type of operation in reduce" a1 res pos
               (f', res)
             | (_, res, args) ->
               reportArityWrong "operation in reduce" 2 (args,res) pos
-        if not (compareTypes ttab elem_type f_argres_type) then
+        if not (elem_type = f_argres_type) then
           reportTypesDifferent "operation and array-element types in reduce" 
             f_argres_type elem_type pos
-        if not (compareTypes ttab e_type f_argres_type) then
+        if not (e_type = f_argres_type) then
           reportTypesDifferent "operation and start-element types in scan" 
             f_argres_type e_type pos
         (f_argres_type, Reduce (f', e_dec, arr_dec, elem_type, pos))
@@ -494,7 +491,7 @@ and checkExp  (const_tabs : ConstantTables)
     | Replicate (ne, ae, _, pos) ->
         let (ne_type, ne_dec) = checkExp const_tabs vtab ne
         let (ae_type, ae_dec) = checkExp const_tabs vtab ae
-        if compareTypes ttab ne_type (Base Int) then
+        if ne_type = (Base Int) then
           (Array ae_type, Replicate (ne_dec, ae_dec, ae_type, pos))
         else reportTypeWrong "first argument \"replicate\"" (Base Int) ne_type pos
 
@@ -509,7 +506,7 @@ and checkExp  (const_tabs : ConstantTables)
             | (f', Base Bool, [a1]) -> (f', Base Bool, a1)
             | (_, res, [a1]) -> reportTypeWrongKind "return type of function in filter" "bool" res pos
             | (_, res, args) -> reportArityWrong "first argument of map" 1 (args,res) pos
-        if compareTypes ttab elem_type f_arg_type then
+        if elem_type = f_arg_type then
           (arr_type, Filter (f', arr_exp_dec, elem_type, pos))
         else reportTypesDifferent "function-argument and array-element types in filter"
                                f_arg_type elem_type pos
@@ -524,15 +521,15 @@ and checkExp  (const_tabs : ConstantTables)
         let (f', f_argres_type) =
           match (checkFunArg const_tabs vtab pos f) with
           | (f', res, [a1; a2]) ->
-            if not (compareTypes ttab a1 a2) then
+            if not (a1 = a2) then
               reportTypesDifferent "argument types of operation in scan" a1 a2 pos
-            else if not (compareTypes ttab res a1) then
+            else if not (res = a1) then
               reportTypesDifferent "argument and return type of operation in scan" a1 res pos
             else (f', res)
           | (_, res, args) -> reportArityWrong "operation in scan" 2 (args,res) pos
-        if not (compareTypes ttab elem_type f_argres_type) then
+        if not (elem_type = f_argres_type) then
           reportTypesDifferent "operation and array-element types in scan" f_argres_type elem_type pos
-        else if not (compareTypes ttab e_type f_argres_type) then
+        else if not (e_type = f_argres_type) then
           reportTypesDifferent "operation and start-element types in scan" f_argres_type e_type pos
         else (arr_type, Scan (f', e_dec, arr_dec, elem_type, pos))
 
@@ -586,7 +583,7 @@ and checkFunWithVtable  (const_tabs : ConstantTables)
     let vtab' = List.fold2 (bindPatToType funpos "parameter") vtab pats tys'
     let (body_type, body') = checkExp const_tabs vtab' body
     let rettype' = untypeToAbsType rettype |> removeTypeAlias ttab
-    if compareTypes const_tabs.ttab body_type rettype'
+    if body_type = rettype'
     then (FunDec (fname, tp_vars, rettype', parms', body', pos))
     else reportTypeWrong "function body" rettype' body_type funpos
 
