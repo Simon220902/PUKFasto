@@ -93,13 +93,13 @@ let rec copyRegTree (new_name : string) (reg_tree : RegTree) : RegTree =
 
 let unpackRegTreeSingle (rt: RegTree) : reg =   
   match rt with
-    | Place reg -> reg
-    | _ -> failwith "RegTree expected to be single register but wasn't"
+  | Place reg -> reg
+  | _ -> failwith "RegTree expected to be single register but wasn't"
 
 let unpackRegTreeTuple (pr: RegTree) : RegTree list =
   match pr with
-    | TupleReg list -> list
-    | _ -> failwith "RegTree expected to be tuple but wasn't"
+  | TupleReg list -> list
+  | _ -> failwith "RegTree expected to be tuple but wasn't"
 
 let regTreeTraversal regTree =
       let rec regTreeTraversalHelper lst = function
@@ -111,18 +111,18 @@ let paramToRegTree parm =
   let (pat, tp) = match parm with Param (pat, tp) -> (pat, tp)
   let rec patToRegTree pat tp =
     match (pat, tp) with
-      | (Variable v, tp) -> newRegTree ("param_" + v) tp
-      | (TuplePat pats, Tuple tps) -> TupleReg (List.map2 patToRegTree pats tps)
-      | (_, tp) -> newRegTree "param_wildcard" tp
+    | (Variable v, tp) -> newRegTree ("param_" + v) tp
+    | (TuplePat pats, Tuple tps) -> TupleReg (List.map2 patToRegTree pats tps)
+    | (_, tp) -> newRegTree "param_wildcard" tp
   patToRegTree pat tp
 
 let rec bindRegTreeToPat pos vtable pat reg_tree : VarTable =
   match (pat, reg_tree) with
-    | (Wildcard, _) -> vtable
-    | (Variable pname, rt) -> (SymTab.bind pname rt vtable)
-    | (TuplePat pats, TupleReg regs) ->
-      List.fold2 (bindRegTreeToPat pos) vtable pats regs
-    | _ -> raise (MyError ("Pattern does not match expected type of parameter." , pos))
+  | (Wildcard, _) -> vtable
+  | (Variable pname, rt) -> (SymTab.bind pname rt vtable)
+  | (TuplePat pats, TupleReg regs) ->
+    List.fold2 (bindRegTreeToPat pos) vtable pats regs
+  | _ -> raise (MyError ("Pattern does not match expected type of parameter." , pos))
 
 (* Must generate a lexically valid assembler label *)
 let newLab lab_name = newName ("l." + lab_name)
@@ -347,16 +347,31 @@ let storeLoadAtAddressesHelper (sources : reg list) (addresses : reg list) (size
                      [ f elem_size (elem, addr, 0) ]
                    ) (List.zip3 sources addresses sizes) 
 
-let storeRegsAtAddresses (sources : reg list) (addresses : reg list) (sizes : ElemSize list) : Instruction list =
-  storeLoadAtAddressesHelper sources addresses sizes Store
+let storeRegsAtAddresses (sources : RegTree) (addresses : reg list) (sizes : ElemSize list) : Instruction list =
+  storeLoadAtAddressesHelper (regTreeTraversal sources) addresses sizes Store
 
-let loadRegsFromAddresses (destinations : reg list) (addresses : reg list) (sizes : ElemSize list) : Instruction list =
-  storeLoadAtAddressesHelper destinations addresses sizes Load
+let loadRegsFromAddresses (destinations : RegTree) (addresses : reg list) (sizes : ElemSize list) : Instruction list =
+  storeLoadAtAddressesHelper (regTreeTraversal destinations) addresses sizes Load
   
 let incrementAddressesByElemSize (addresses : reg list) (sizes : ElemSize list) : Instruction list =
   List.collect (fun (addr, elem_size) ->
                      [ADDI (addr, addr, elemSizeToInt elem_size)]
                    ) (List.zip addresses sizes)
+
+let compileLoopFooterHeaderSOAC (size_reg : reg) : list<Instruction> * list<Instruction> * reg =
+  let i_reg    = newReg "i"
+  let loop_beg = newLab "loop_beg"
+  let loop_end = newLab "loop_end"
+  let loop_header = [ MV (i_reg, Rzero)
+                    ; LABEL (loop_beg)
+                    ; BGE (i_reg, size_reg, loop_end)
+                    ]
+
+  let loop_footer = [ ADDI (i_reg, i_reg, 1)
+                    ; J loop_beg
+                    ; LABEL loop_end
+                    ]
+  (loop_header, loop_footer, i_reg)
 
 let applyRegs  ( fid  : addr
                , args_reg_tree : RegTree list
@@ -394,8 +409,8 @@ let rec compileExp  (const_tabs : ConstantTables)
       (* TODO project task 1: represent `true`/`false` values as `1`/`0` *)
       //failwith "Unimplemented code generation for boolean constants"
       match p with
-        | true -> [ LI ((unpackRegTreeSingle reg_tree), 1)]
-        | false -> [ LI ((unpackRegTreeSingle reg_tree), 0)]
+      | true -> [ LI ((unpackRegTreeSingle reg_tree), 1)]
+      | false -> [ LI ((unpackRegTreeSingle reg_tree), 0)]
   | Constant (CharVal c, pos) ->
       [ LI ((unpackRegTreeSingle reg_tree), int c) ]
   | Constant (TupleVal (vals), pos) -> failwith "Tuple constants should never appear in codegen"
@@ -428,10 +443,8 @@ let rec compileExp  (const_tabs : ConstantTables)
                   dynalloc_code
 
     let compileElem elem_exp =
-      let elem_code = compileExp const_tabs elem_exp vtable tmp_reg_tree
-      let tmp_regs  = regTreeTraversal tmp_reg_tree 
-      elem_code 
-      @ storeRegsAtAddresses tmp_regs addr_regs elem_sizes
+      compileExp const_tabs elem_exp vtable tmp_reg_tree
+      @ storeRegsAtAddresses tmp_reg_tree addr_regs elem_sizes
       @ incrementAddressesByElemSize addr_regs elem_sizes
     
     let elems_code = List.collect compileElem elems
@@ -496,15 +509,15 @@ let rec compileExp  (const_tabs : ConstantTables)
   | Var (vname, pos) ->
     let rec mvRegTrees code from_reg_tree to_reg_tree =
       match (from_reg_tree, to_reg_tree) with
-        | (TupleReg from_reg_tree, TupleReg to_reg_tree) -> 
-          List.fold2 mvRegTrees code from_reg_tree to_reg_tree
-        | (Place fromReg, Place toReg) -> 
-          code@[MV (toReg, fromReg)]
-        | _ -> raise (MyError ("Mismatch of placeReg structures " + vname, pos))
+      | (TupleReg from_reg_tree, TupleReg to_reg_tree) -> 
+        List.fold2 mvRegTrees code from_reg_tree to_reg_tree
+      | (Place fromReg, Place toReg) -> 
+        code@[MV (toReg, fromReg)]
+      | _ -> raise (MyError ("Mismatch of placeReg structures " + vname, pos))
     match SymTab.lookup vname vtable with
-      | None -> raise (MyError ("Name " + vname + " not found", pos))
-      | Some from ->
-        mvRegTrees [] from reg_tree
+    | None -> raise (MyError ("Name " + vname + " not found", pos))
+    | Some from ->
+      mvRegTrees [] from reg_tree
 
   | Plus (e1, e2, pos) ->
       let t1 = newReg "plus_L"
@@ -654,145 +667,145 @@ let rec compileExp  (const_tabs : ConstantTables)
   | Read(btp, pos) ->
       let place = unpackRegTreeSingle reg_tree
       match btp with
-        | Int  -> [ JAL ("p.getint", [])
-                  ; MV (place, Rrv)
-                  ]
-        | Char -> [ JAL ("p.getchar", [])
-                  ; MV (place, Rrv)
-                  ]
-        | _ -> raise (MyError("Read of an unsupported type: " + ppBaseType btp, pos))
+      | Int  -> [ JAL ("p.getint", [])
+                ; MV (place, Rrv)
+                ]
+      | Char -> [ JAL ("p.getchar", [])
+                ; MV (place, Rrv)
+                ]
+      | _ -> raise (MyError("Read of an unsupported type: " + ppBaseType btp, pos))
   
   | Write(es_tps, pos) ->
     let (exps, tps) = List.unzip es_tps
     let exps_code =
       match exps with
-        | [e] -> compileExp const_tabs e vtable reg_tree
-        | _ ->
-          let reg_trees = unpackRegTreeTuple reg_tree
-          List.collect (fun (e, rt) -> compileExp const_tabs e vtable rt) (List.zip exps reg_trees)
+      | [e] -> compileExp const_tabs e vtable reg_tree
+      | _ ->
+        let reg_trees = unpackRegTreeTuple reg_tree
+        List.collect (fun (e, rt) -> compileExp const_tabs e vtable rt) (List.zip exps reg_trees)
 
     let rec genWriteCodeCompositeTypes rt tp =
       match tp with
-        | TypeVar e -> impossible e
-        | Base Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
-        | Base Char ->
-            [ LA (Ra0, "m.quote")
-            ; JAL ("p.message", [Ra0])
-            ; MV(Ra0,(unpackRegTreeSingle rt))
-            ; JAL("p.putchar",[Ra0])
-            ; LA (Ra0, "m.quote")
-            ; JAL ("p.message", [Ra0])]
-        | Base Bool ->
-            let tlab = newLab "wBoolF"
-            [ LA (Ra0, "m.true")
-            ; BNE ((unpackRegTreeSingle rt), Rzero, tlab)
-            ; LA (Ra0, "m.false")
-            ; LABEL tlab
-            ; JAL ("p.message", [Ra0])
-            ]
-        | Array (Base Char) ->
-            [ LA (Ra0, "m.citationmark")
-            ; JAL ("p.message", [Ra0])
-            ; MV (Ra0, (unpackRegTreeSingle rt))
-            ; JAL("p.putstring", [Ra0])
-            ; LA (Ra0, "m.citationmark")
-            ; JAL ("p.message", [Ra0])]
-        | Tuple tps ->
-            [ LA (Ra0, "m.lparen")
-            ; JAL ("p.message", [Ra0]) ]
-          @ List.collect (fun (i, (rt, tp)) ->
-                            (genWriteCodeCompositeTypes rt tp)
-                            @ if i < (List.length tps)-1 then [ LA (Ra0, "m.comma_space") ; JAL ("p.message", [Ra0])]
-                              else []
-            ) (List.indexed (List.zip (unpackRegTreeTuple rt) tps))
-          @ [ LA (Ra0, "m.rparen")
-            ; JAL ("p.message", [Ra0])
-            ]
-        | Array elem_tp ->
-          let src_sizes = getElemSizes elem_tp
-          let size_reg = newReg "size" (* size of input/output array *)
+      | TypeVar e -> impossible e
+      | Base Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
+      | Base Char ->
+          [ LA (Ra0, "m.quote")
+          ; JAL ("p.message", [Ra0])
+          ; MV(Ra0,(unpackRegTreeSingle rt))
+          ; JAL("p.putchar",[Ra0])
+          ; LA (Ra0, "m.quote")
+          ; JAL ("p.message", [Ra0])]
+      | Base Bool ->
+          let tlab = newLab "wBoolF"
+          [ LA (Ra0, "m.true")
+          ; BNE ((unpackRegTreeSingle rt), Rzero, tlab)
+          ; LA (Ra0, "m.false")
+          ; LABEL tlab
+          ; JAL ("p.message", [Ra0])
+          ]
+      | Array (Base Char) ->
+          [ LA (Ra0, "m.citationmark")
+          ; JAL ("p.message", [Ra0])
+          ; MV (Ra0, (unpackRegTreeSingle rt))
+          ; JAL("p.putstring", [Ra0])
+          ; LA (Ra0, "m.citationmark")
+          ; JAL ("p.message", [Ra0])]
+      | Tuple tps ->
+          [ LA (Ra0, "m.lparen")
+          ; JAL ("p.message", [Ra0]) ]
+        @ List.collect (fun (i, (rt, tp)) ->
+                          (genWriteCodeCompositeTypes rt tp)
+                          @ if i < (List.length tps)-1 then [ LA (Ra0, "m.comma_space") ; JAL ("p.message", [Ra0])]
+                            else []
+          ) (List.indexed (List.zip (unpackRegTreeTuple rt) tps))
+        @ [ LA (Ra0, "m.rparen")
+          ; JAL ("p.message", [Ra0])
+          ]
+      | Array elem_tp ->
+        let src_sizes = getElemSizes elem_tp
+        let size_reg = newReg "size" (* size of input/output array *)
 
-          let src_arr_reg  = unpackRegTreeSingle rt //newReg "arr1"  (* address of array 1 *)
-          let src_addr_reg_list = newRegTree "src_arr_addr" elem_tp |> regTreeTraversal
-          let arg_reg_tree = newRegTree "arg" elem_tp
-          let get_size_code = [ LW (size_reg, src_arr_reg, 0) ]
-        
-          let src_start_addr_code = compileStartArrayAddresses src_addr_reg_list size_reg src_sizes src_arr_reg
+        let src_arr_reg  = unpackRegTreeSingle rt //newReg "arr1"  (* address of array 1 *)
+        let src_addr_reg_list = newRegTree "src_arr_addr" elem_tp |> regTreeTraversal
+        let arg_reg_tree = newRegTree "arg" elem_tp
+        let get_size_code = [ LW (size_reg, src_arr_reg, 0) ]
+      
+        let src_start_addr_code = compileStartArrayAddresses src_addr_reg_list size_reg src_sizes src_arr_reg
 
-          let i_reg = newReg "i"
-          let write_closing_bracket = newLab "write_closing_bracket"
-          let init_regs_code = [ MV (i_reg, Rzero)
-                               ; BEQ (size_reg, Rzero, write_closing_bracket)
-                               ; ADDI (size_reg, size_reg, -1) ]
-          let loop_beg = newLab "loop_beg"
-          let loop_end = newLab "loop_end"
-          let loop_header_code = [ LABEL (loop_beg)
-                                  ; BGE (i_reg, size_reg, loop_end) // checks if i_reg is 
-                                  ]
-          let loop_write_code = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list src_sizes
-                              @ incrementAddressesByElemSize src_addr_reg_list src_sizes
-                              @ genWriteCodeCompositeTypes arg_reg_tree elem_tp
-                              @ [ LA (Ra0, "m.comma_space")
-                                ; JAL ("p.message", [Ra0]) ]
+        let i_reg = newReg "i"
+        let write_closing_bracket = newLab "write_closing_bracket"
+        let init_regs_code = [ MV (i_reg, Rzero)
+                              ; BEQ (size_reg, Rzero, write_closing_bracket)
+                              ; ADDI (size_reg, size_reg, -1) ]
+        let loop_beg = newLab "loop_beg"
+        let loop_end = newLab "loop_end"
+        let loop_header_code = [ LABEL (loop_beg)
+                                ; BGE (i_reg, size_reg, loop_end) // checks if i_reg is 
+                                ]
+        let loop_write_code = loadRegsFromAddresses arg_reg_tree src_addr_reg_list src_sizes
+                            @ incrementAddressesByElemSize src_addr_reg_list src_sizes
+                            @ genWriteCodeCompositeTypes arg_reg_tree elem_tp
+                            @ [ LA (Ra0, "m.comma_space")
+                              ; JAL ("p.message", [Ra0]) ]
 
-          let loop_footer_code =
-                  [ ADDI (i_reg, i_reg, 1)
-                  ; J loop_beg
-                  ; LABEL loop_end ]
-                  @ loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list src_sizes
-                  @ genWriteCodeCompositeTypes arg_reg_tree elem_tp
+        let loop_footer_code =
+                [ ADDI (i_reg, i_reg, 1)
+                ; J loop_beg
+                ; LABEL loop_end ]
+                @ loadRegsFromAddresses arg_reg_tree src_addr_reg_list src_sizes
+                @ genWriteCodeCompositeTypes arg_reg_tree elem_tp
 
-          get_size_code
-          @ src_start_addr_code
-          @ [ LA (Ra0, "m.lcurly")
-            ; JAL ("p.message", [Ra0]) ]
-          @ init_regs_code
-          @ loop_header_code
-          @ loop_write_code
-          @ loop_footer_code
-          @ [ LABEL write_closing_bracket ]
-          @ [ LA (Ra0, "m.rcurly")
-            ; JAL ("p.message", [Ra0]) ]
-        | TypeId (tp_id, tp_args) -> // We write out the pointer for tests purposes.
-          [ LA (Ra0, "m.typeid_write_test_msg")
-            ; JAL ("p.message", [Ra0]) ]
-          @ [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
+        get_size_code
+        @ src_start_addr_code
+        @ [ LA (Ra0, "m.lcurly")
+          ; JAL ("p.message", [Ra0]) ]
+        @ init_regs_code
+        @ loop_header_code
+        @ loop_write_code
+        @ loop_footer_code
+        @ [ LABEL write_closing_bracket ]
+        @ [ LA (Ra0, "m.rcurly")
+          ; JAL ("p.message", [Ra0]) ]
+      | TypeId (tp_id, tp_args) -> // We write out the pointer for tests purposes.
+        [ LA (Ra0, "m.typeid_write_test_msg")
+          ; JAL ("p.message", [Ra0]) ]
+        @ [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
 
 
     let genWriteCode rt tp =
-       match tp with
-        | Base Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]);  LA (Ra0, "m.space"); JAL("p.message", [Ra0])]
-        | Base Char -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putchar",[Ra0]); LA (Ra0, "m.space"); JAL("p.message", [Ra0])]
-        | Base Bool ->
-            let tlab = newLab "wBoolF"
-            [ LA (Ra0, "m.true")
-            ; BNE ((unpackRegTreeSingle rt), Rzero, tlab)
-            ; LA (Ra0, "m.false")
-            ; LABEL tlab
-            ; JAL ("p.message", [Ra0])
-            ; LA (Ra0, "m.space")
-            ; JAL ("p.message", [Ra0])
-            ]
-        | Array (Base Char) ->
-            [ MV (Ra0, (unpackRegTreeSingle rt))
-            ; JAL("p.putstring", [Ra0]) ]
-        | _ -> genWriteCodeCompositeTypes rt tp
+      match tp with
+      | Base Int  -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]);  LA (Ra0, "m.space"); JAL("p.message", [Ra0])]
+      | Base Char -> [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putchar",[Ra0]); LA (Ra0, "m.space"); JAL("p.message", [Ra0])]
+      | Base Bool ->
+          let tlab = newLab "wBoolF"
+          [ LA (Ra0, "m.true")
+          ; BNE ((unpackRegTreeSingle rt), Rzero, tlab)
+          ; LA (Ra0, "m.false")
+          ; LABEL tlab
+          ; JAL ("p.message", [Ra0])
+          ; LA (Ra0, "m.space")
+          ; JAL ("p.message", [Ra0])
+          ]
+      | Array (Base Char) ->
+          [ MV (Ra0, (unpackRegTreeSingle rt))
+          ; JAL("p.putstring", [Ra0]) ]
+      | _ -> genWriteCodeCompositeTypes rt tp
     
     let write_code =
       match tps with
-        | [tp] -> genWriteCode reg_tree tp
-        | _ ->
-          List.mapi (fun i (rt, tp) ->
-                          match tp with
-                            | Base Bool | Base Char | Base Int -> genWriteCode rt tp
-                            | _ ->
-                              genWriteCode rt tp
-                              @  (if i < (List.length tps)-1 then
-                                    [ LA (Ra0, "m.space")
-                                    ; JAL ("p.message", [Ra0])]
-                                  else [])
-                       ) (List.zip (unpackRegTreeTuple reg_tree) tps)
-          |> List.concat
+      | [tp] -> genWriteCode reg_tree tp
+      | _ ->
+        List.mapi (fun i (rt, tp) ->
+                        match tp with
+                        | Base Bool | Base Char | Base Int -> genWriteCode rt tp
+                        | _ ->
+                          genWriteCode rt tp
+                          @  (if i < (List.length tps)-1 then
+                                [ LA (Ra0, "m.space")
+                                ; JAL ("p.message", [Ra0])]
+                              else [])
+                      ) (List.zip (unpackRegTreeTuple reg_tree) tps)
+        |> List.concat
     
     exps_code
     @ write_code
@@ -834,8 +847,8 @@ let rec compileExp  (const_tabs : ConstantTables)
           let loop_header_code = [ LABEL (loop_beg)
                                   ; BGE (i_reg, size1_reg, loop_end)
                                   ]
-          let loop_equal_code = loadRegsFromAddresses (regTreeTraversal arg1_reg_tree) src1_addr_reg_list src_sizes
-                              @ loadRegsFromAddresses (regTreeTraversal arg2_reg_tree) src2_addr_reg_list src_sizes
+          let loop_equal_code = loadRegsFromAddresses arg1_reg_tree src1_addr_reg_list src_sizes
+                              @ loadRegsFromAddresses arg2_reg_tree src2_addr_reg_list src_sizes
                               @ incrementAddressesByElemSize src1_addr_reg_list src_sizes
                               @ incrementAddressesByElemSize src2_addr_reg_list src_sizes
                               @ checkEquality arg1_reg_tree arg2_reg_tree elem_tp
@@ -944,27 +957,17 @@ let rec compileExp  (const_tabs : ConstantTables)
       if List.length addr_regs <> 1 then
         failwith (sprintf "reg list from dynalloc in iota has length %i but length 1 was expected." (List.length addr_regs))
       let addr_reg = addr_regs[0]
-      let i_reg = newReg "i"
-      let init_regs = [ MV (i_reg, Rzero) ]
 
       (* Run a loop.  Keep jumping back to loop_beg until it is not the
          case that i_reg < size_reg, and then jump to loop_end. *)
-      let loop_beg = newLab "loop_beg"
-      let loop_end = newLab "loop_end"
-      let loop_header = [ LABEL (loop_beg)
-                        ; BGE (i_reg, size_reg, loop_end)
-                        ]
+      let (loop_header, loop_footer, i_reg) = compileLoopFooterHeaderSOAC size_reg
       (* iota is just 'arr[i] = i'.  arr[i] is addr_reg. *)
-      let loop_iota   = [ SW (i_reg, addr_reg, 0) ]
-      let loop_footer = [ ADDI (addr_reg, addr_reg, 4)
-                        ; ADDI (i_reg, i_reg, 1)
-                        ; J loop_beg
-                        ; LABEL loop_end
-                        ]
+      let loop_iota   = [ SW (i_reg, addr_reg, 0)
+                        ; ADDI (addr_reg, addr_reg, 4) ]
+
       n_code
        @ checksize
        @ dynalloc_code
-       @ init_regs
        @ loop_header
        @ loop_iota
        @ loop_footer
@@ -990,31 +993,19 @@ let rec compileExp  (const_tabs : ConstantTables)
       let src_start_addr_code = compileStartArrayAddresses src_addr_reg_list size_reg src_sizes src_arr_reg
       //let dst_start_addr_code = compileStartArrayAddresses dst_addr_reg_list size_reg dst_sizes place
 
-      let i_reg = newReg "i"
-      let init_regs_code = [ MV (i_reg, Rzero) ]
-      let loop_beg = newLab "loop_beg"
-      let loop_end = newLab "loop_end"
-      let loop_header_code = [ LABEL (loop_beg)
-                        ; BGE (i_reg, size_reg, loop_end)
-                        ]
+      let (loop_header_code, loop_footer_code, _) = compileLoopFooterHeaderSOAC size_reg
       (* map is 'arr[i] = f(old_arr[i])'. *)
 
-      let loop_map_code = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list src_sizes
+      let loop_map_code = loadRegsFromAddresses arg_reg_tree src_addr_reg_list src_sizes
                         @ incrementAddressesByElemSize src_addr_reg_list src_sizes
                         @ applyFunArg const_tabs (farg, [arg_reg_tree], vtable, res_reg_tree, pos)
-                        @ storeRegsAtAddresses (regTreeTraversal res_reg_tree) dst_addr_reg_list dst_sizes
+                        @ storeRegsAtAddresses res_reg_tree dst_addr_reg_list dst_sizes
                         @ incrementAddressesByElemSize dst_addr_reg_list dst_sizes
 
-      let loop_footer_code =
-              [ ADDI (i_reg, i_reg, 1)
-              ; J loop_beg
-              ; LABEL loop_end
-              ]
       arr_code
        @ get_size_code
        @ dynalloc_code
        @ src_start_addr_code
-       @ init_regs_code
        @ loop_header_code
        @ loop_map_code
        @ loop_footer_code
@@ -1024,7 +1015,6 @@ let rec compileExp  (const_tabs : ConstantTables)
       let src_sizes = getElemSizes tp
       let src_arr_reg  = newReg "arr"   (* address of array *)
       let size_reg = newReg "size"  (* size of input array *)
-      let i_reg    = newReg "ind_var"   (* loop counter *)
       let src_addr_reg_list = newRegTree "src_arr_addr" tp |> regTreeTraversal
       let arg_reg_tree = newRegTree "arg" tp
       
@@ -1035,19 +1025,11 @@ let rec compileExp  (const_tabs : ConstantTables)
 
       let src_start_addr_code = compileStartArrayAddresses src_addr_reg_list size_reg src_sizes src_arr_reg
       
-      let loop_beg = newLab "loop_beg"
-      let loop_end = newLab "loop_end"
-      let loop_header_code = [ MV (i_reg, Rzero)
-                             ; LABEL loop_beg 
-                             ; BGE (i_reg, size_reg, loop_end)
-                             ]
-      let loop_reduce_code   = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list src_sizes
+      let (loop_header_code, loop_footer_code, _) = compileLoopFooterHeaderSOAC size_reg
+      let loop_reduce_code   = loadRegsFromAddresses arg_reg_tree src_addr_reg_list src_sizes
                              @ incrementAddressesByElemSize src_addr_reg_list src_sizes
                              @ applyFunArg const_tabs (binop, [reg_tree; arg_reg_tree], vtable, reg_tree, pos)
-      let loop_footer_code = [ ADDI (i_reg, i_reg, 1)
-                             ; J loop_beg
-                             ; LABEL loop_end
-                             ]
+  
       arr_code
       @ get_size_code
       @ acc_code
@@ -1073,30 +1055,20 @@ let rec compileExp  (const_tabs : ConstantTables)
       let a_code = compileExp const_tabs a_exp vtable a_reg_tree
 
       let (dynalloc_code, dst_addr_reg_list) = dynalloc (size_reg, place, a_type)
-      let i_reg = newReg "i"
-      let init_regs_code = [ MV (i_reg, Rzero) ] (* addr_reg is now the position of the first array element. *)
 
       (* Run a loop.  Keep jumping back to loop_beg until it is not the
          case that i_reg < size_reg, and then jump to loop_end. *)
-      let loop_beg = newLab "loop_beg"
-      let loop_end = newLab "loop_end"
-      let loop_header_code = [ LABEL (loop_beg)
-                        ; BGE (i_reg, size_reg, loop_end)
-                        ]
+      let (loop_header_code, loop_footer_code, _) = compileLoopFooterHeaderSOAC size_reg
+      
       (* iota is just 'arr[i] = i'.  arr[i] is addr_reg. *)
       (* replicate is just 'arr[i] = a' arr[i] is addr_reg *)
-      let loop_replicate_code   = storeRegsAtAddresses (regTreeTraversal a_reg_tree) dst_addr_reg_list a_sizes
+      let loop_replicate_code   = storeRegsAtAddresses a_reg_tree dst_addr_reg_list a_sizes
                                   @ incrementAddressesByElemSize dst_addr_reg_list a_sizes
 
-      let loop_footer_code = [ADDI (i_reg, i_reg, 1)
-                        ; J loop_beg
-                        ; LABEL loop_end
-                        ]
       n_code
        @ checksize_code
        @ dynalloc_code
        @ a_code
-       @ init_regs_code
        @ loop_header_code
        @ loop_replicate_code
        @ loop_footer_code
@@ -1116,7 +1088,6 @@ let rec compileExp  (const_tabs : ConstantTables)
       let arr_code = compileExp const_tabs arr_exp vtable (Place src_arr_reg)
       let get_size_code = [ LW (size_reg, src_arr_reg, 0) ]
 
-      let i_reg = newReg "i"
       let j_reg = newReg "j"
 
       let src_start_addr_code = compileStartArrayAddresses src_addr_reg_list size_reg sizes src_arr_reg
@@ -1126,52 +1097,33 @@ let rec compileExp  (const_tabs : ConstantTables)
       let bool_addr_reg = bool_addr_reg_list[0]
       let (dynalloc_filter_code, dst_addr_reg_list) = dynalloc (j_reg, place, elem_type)
       
-      let init_regs_code = [ MV (i_reg, Rzero)
-                           ; MV (j_reg, Rzero)
+      let init_regs_code = [ MV (j_reg, Rzero)
                            ; LI (one_const_reg, 1)
                            ]
-      let loop_filter_mask_beg = newLab "loop_filter_mask__beg"
-      let loop_filter_mask_end = newLab "loop_filter_mask__end"
-      let loop_filter_mask_header_code = [ LABEL (loop_filter_mask_beg)
-                                          ; BGE (i_reg, size_reg, loop_filter_mask_end)
-                                          ]
 
-      let loop_filter_mask_body_code  = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list sizes
+      let (loop_filter_mask_header_code, loop_filter_mask_footer_code, _) = compileLoopFooterHeaderSOAC size_reg
+
+      let loop_filter_mask_body_code  = loadRegsFromAddresses arg_reg_tree src_addr_reg_list sizes
                                       @ incrementAddressesByElemSize src_addr_reg_list sizes
                                       @ applyFunArg const_tabs (farg, [arg_reg_tree], vtable, (Place cond_reg), pos)
                                       @ [ SB (cond_reg, bool_addr_reg, 0)
                                         ; ADD (j_reg, j_reg, cond_reg)
                                         ; ADDI (bool_addr_reg, bool_addr_reg, (elemSizeToInt ESByte))]
 
-      let loop_filter_mask_footer_code = [ ADDI (i_reg, i_reg, 1)
-                                          ; J loop_filter_mask_beg
-                                          ; LABEL loop_filter_mask_end
-                                          ]
+      let init_bool_addr_reg_code = [ ADDI (bool_addr_reg, bool_arr_reg, (elemSizeToInt ESWord)) ]
+      
+      let (loop_copy_header_code, loop_copy_footer_code, _) = compileLoopFooterHeaderSOAC size_reg
 
-      let loop_copy_beg = newLab "loop_copy_beg"
-      let loop_copy_end = newLab "loop_copy_end"
-
-      let loop_copy_header_code = [ MV (i_reg, Rzero)
-                                  ; ADDI (bool_addr_reg, bool_arr_reg, (elemSizeToInt ESWord))
-                                  ; LABEL (loop_copy_beg)
-                                  ; BGE (i_reg, size_reg, loop_copy_end)
-                                  ]
       let bool_false = newLab "bool_false"
       let loop_copy_body_code =   [ LB  (bool_tmp_reg, bool_addr_reg, 0)
                                   ; BNE (bool_tmp_reg, one_const_reg, bool_false) ]
-                                @ loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list sizes
-                                @ storeRegsAtAddresses (regTreeTraversal arg_reg_tree) dst_addr_reg_list sizes
+                                @ loadRegsFromAddresses arg_reg_tree src_addr_reg_list sizes
+                                @ storeRegsAtAddresses arg_reg_tree dst_addr_reg_list sizes
                                 @ incrementAddressesByElemSize dst_addr_reg_list sizes
                                 @ [ LABEL bool_false]
+                                @ incrementAddressesByElemSize src_addr_reg_list sizes
+                                @ [ADDI (bool_addr_reg, bool_addr_reg, (elemSizeToInt ESByte))]
                                 
-      
-      let loop_copy_footer_code = incrementAddressesByElemSize src_addr_reg_list sizes
-                                @ [ ADDI (i_reg, i_reg, 1)
-                                  ; ADDI (bool_addr_reg, bool_addr_reg, (elemSizeToInt ESByte))
-                                  ; J loop_copy_beg
-                                  ; LABEL loop_copy_end
-                                  ]
-
       arr_code
        @ get_size_code
        @ dynalloc_bool_code
@@ -1182,6 +1134,7 @@ let rec compileExp  (const_tabs : ConstantTables)
        @ loop_filter_mask_footer_code
        @ dynalloc_filter_code
        @ src_start_addr_code
+       @ init_bool_addr_reg_code
        @ loop_copy_header_code
        @ loop_copy_body_code
        @ loop_copy_footer_code
@@ -1193,9 +1146,6 @@ let rec compileExp  (const_tabs : ConstantTables)
       let src_addr_reg_list = newRegTree "src_arr_addr" tp |> regTreeTraversal (* address of output subarrays *)
       let arg_reg_tree = newRegTree "arg" tp
       let res_reg_tree = newRegTree "res" tp
-      let i_reg = newReg "i" (* loop counter *)
-      let loop_beg = newLab "loop_beg"
-      let loop_end = newLab "loop_end"
       let place = unpackRegTreeSingle reg_tree
       
       let (dynalloc_code, dst_addr_reg_list) = dynalloc (size_reg, place, tp)
@@ -1204,29 +1154,20 @@ let rec compileExp  (const_tabs : ConstantTables)
       let arr_code = compileExp const_tabs arr_exp vtable (Place src_arr_reg)
       let get_size_code = [ LW (size_reg, src_arr_reg, 0) ]
       let e_code = compileExp const_tabs e_exp vtable res_reg_tree
-      let init_reg = [ MV (i_reg, Rzero) ]
 
-      let loop_header = [ LABEL (loop_beg)
-                        ; BGE (i_reg, size_reg, loop_end)
-                        ]
+      let (loop_header, loop_footer, _) = compileLoopFooterHeaderSOAC size_reg
 
-      let loop_scan = loadRegsFromAddresses (regTreeTraversal arg_reg_tree) src_addr_reg_list sizes
+      let loop_scan = loadRegsFromAddresses arg_reg_tree src_addr_reg_list sizes
                      @ incrementAddressesByElemSize src_addr_reg_list sizes
                      @ applyFunArg const_tabs (binop, [res_reg_tree; arg_reg_tree], vtable, res_reg_tree, pos)
-                     @ storeRegsAtAddresses (regTreeTraversal res_reg_tree) dst_addr_reg_list sizes
+                     @ storeRegsAtAddresses res_reg_tree dst_addr_reg_list sizes
                      @ incrementAddressesByElemSize dst_addr_reg_list sizes
-
-      let loop_footer = [ ADDI (i_reg, i_reg, 1)
-                        ; J loop_beg
-                        ; LABEL loop_end
-                        ]
                     
       arr_code
       @ get_size_code
       @ e_code
       @ dynalloc_code
       @ src_start_addr_code
-      @ init_reg
       @ loop_header
       @ loop_scan
       @ loop_footer
@@ -1304,14 +1245,8 @@ and getArgs  (parms   : Param<Type> list)
 
   let bindParams vtable parm reg_tree =
     let pat = match parm with Param (pat, _) -> pat
-    let rec bindPatToRegTree vtable pat reg_tree =
-      match (pat, reg_tree) with
-        | (Variable v, rt) -> SymTab.bind v rt vtable
-        | (TuplePat pats, TupleReg rts) -> List.fold2 bindPatToRegTree vtable pats rts
-        | (_, _) -> vtable
-    bindPatToRegTree vtable pat reg_tree
+    bindRegTreeToPat (0,0) vtable pat reg_tree
   (* Make a vtable from bound formal parameters  *)
-  // let vtable' = List.fold2 (fun vtable (Param (v,tp)) reg_tree -> (SymTab.bind v reg_tree vtable)) vtable parms reg_tree_list
   let vtable' = List.fold2 bindParams vtable parms reg_tree_list
   (* Generate the code for getting args from registers and stack. *)
   let (args_code, _, _) = loadMoveCode maxNumArgRetReg (TupleReg reg_tree_list) argsp
