@@ -1,0 +1,8 @@
+type option<<'a>> = Some of 'a | None
+
+fun int main() =
+    let i_opt = Some<<int>> 10 in
+    case i_opt of
+      Some => 0
+    | None => 0
+    esac

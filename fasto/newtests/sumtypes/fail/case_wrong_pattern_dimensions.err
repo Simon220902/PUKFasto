@@ -1,0 +1,1 @@
+Type error: Mismatch in case-pattern: pattern expected value with shape (i, c, a), but got value of type (int, char) at line 5, column 5

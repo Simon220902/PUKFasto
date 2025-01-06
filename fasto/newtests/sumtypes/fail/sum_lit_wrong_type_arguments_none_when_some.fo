@@ -1,0 +1,5 @@
+type option<<'a>> = Some of 'a | None
+
+fun int main() =
+    let _ = Some 10 in
+    10

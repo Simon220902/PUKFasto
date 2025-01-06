@@ -1,0 +1,65 @@
+type option = Some of int | None
+// Map CHECK
+// Reduce CHECK
+// Replicate CHECK
+// Filter CHECK
+// Scan
+fun int sum([int] arr) = reduce(fn int (int acc, int elem) => acc+elem, 0, arr)
+fun bool main() =
+    let round_opts = map(fn option (int i) => 
+                            if (i/2)*2 == i then Some i
+                            else None
+                        ,iota(10));
+        sum_opt    = reduce(fn option (option acc, option o) =>
+                                case acc of
+                                  Some i =>
+                                    case o of
+                                      Some i_ => Some (i+i_)
+                                    | None => Some i
+                                    esac
+                                | None => Some 0
+                                esac
+                            , Some 0, round_opts);
+        rounds0    = map(fn int (option i) =>
+                            case i of
+                              Some i => i
+                            | None => 0
+                            esac
+                        , round_opts);
+        round_some = filter(fn bool (option o) =>
+                            case o of
+                              Some _ => true
+                            | None => false
+                            esac
+                        , round_opts);
+        rounds1    = map(fn int (option i) =>
+                            case i of
+                              Some i => i
+                            | None => 10000000
+                            esac
+                    , round_some);
+        round0_sum  = sum(rounds0);
+        round1_sum  = sum(rounds1);
+        scan_sum_opt = scan(fn option (option acc, option o) =>
+                                case acc of
+                                  Some i =>
+                                    case o of
+                                      Some i_ => Some (i+i_)
+                                    | None => Some i
+                                    esac
+                                | None => Some 0
+                                esac
+                            , Some 0, round_opts);
+        _ = replicate(10, Some 10);
+        scan_sum_last =
+            case scan_sum_opt[length(scan_sum_opt)-1] of
+              Some i => i
+            | None => 0
+            esac;
+        reduce_sum =
+            case sum_opt of
+              Some i => i
+            | None => 0
+            esac
+        in 
+        write((reduce_sum == scan_sum_last) && (scan_sum_last == round1_sum) && (round1_sum == round0_sum))

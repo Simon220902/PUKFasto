@@ -1,0 +1,5 @@
+type either<<'a, 'b>> = Left of 'a | Right of 'b
+
+fun int main() =
+    let _ = Left<<int, char, bool>> 10 in
+    10

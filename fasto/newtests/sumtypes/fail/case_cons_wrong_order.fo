@@ -1,0 +1,13 @@
+type a = A
+       | B of int
+       | C of (int, int)
+       | D of (int, int, int)
+
+fun int main() =
+    let a = C (10,10) in
+    case a of
+      A => 10
+    | B i => i
+    | D (i, _, _) => i
+    | C (i, _) => i
+    esac
