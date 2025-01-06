@@ -312,12 +312,12 @@ and checkExp  (const_tabs : ConstantTables)
           | None -> failwith (sprintf "TypeId %s for is not in Type Table" tp_id)
         
         let (const_lst_from_tp, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
-        if cases.Length < cons_abstp_opt_lst.Length then
-          let missing_cases = Set.difference (Set.ofList cons_lst) (Set.ofList const_lst_from_tp) |> Set.toList
-          raise (MyError (sprintf "Missing cases: %s for the sum type %s" (String.concat "," missing_cases) tp_id, pos))
-        elif cases.Length > cons_abstp_opt_lst.Length then
-          let undefinded_cases = Set.difference (Set.ofList const_lst_from_tp) (Set.ofList cons_lst) |> Set.toList
-          raise (MyError (sprintf "The cases: %s are not defined for the sum type %s" (String.concat "," undefinded_cases) tp_id, pos))
+        if cons_lst.Length < const_lst_from_tp.Length then
+          let missing_cases = Set.difference (Set.ofList const_lst_from_tp) (Set.ofList cons_lst) |> Set.toList
+          raise (MyError ((sprintf "Missing cases: %s for the sum type %s" (String.concat ", " missing_cases) tp_id), pos))
+        elif cons_lst.Length > const_lst_from_tp.Length then
+          let undefinded_cases = Set.difference (Set.ofList cons_lst) (Set.ofList const_lst_from_tp) |> Set.toList
+          raise (MyError ((sprintf "The cases: %s are not defined for the sum type %s" (String.concat ", " undefinded_cases) tp_id), pos))
         else
           List.iter2 (fun (case_cons, vopt) (cons, abstp_opt) ->
             if case_cons = cons then
@@ -325,9 +325,9 @@ and checkExp  (const_tabs : ConstantTables)
               | (Some _, Some _) // The pattern and type are checked to fit further down when creating the corresponding vtabs.
               | (None, None) -> ()
               | (Some _, None) -> 
-                raise (MyError ("Constructor %s takes no value but has pattern", pos))
+                raise (MyError (sprintf "Constructor %s has no payload but has pattern" cons, pos))
               | (None, Some _) -> 
-                raise (MyError ("Constructor %s takes a value but has no pattern", pos))
+                raise (MyError (sprintf "Constructor %s has payload but has no pattern" cons, pos))
             else 
               raise (MyError (sprintf "Costructors have to come in the order they are defined, expected %s but was %s" 
                 cons case_cons, pos))
@@ -657,7 +657,13 @@ let checkProg (prog : UntypedProg) : TypedProg =
       List.fold (fun tdecs' (tp_name, (tp_pars, tp_in_tpdec)) ->
         match tp_in_tpdec with
         | Alias _ -> tdecs'
-        | Sum _ -> (tp_name, (tp_pars, tp_in_tpdec)) :: tdecs'
+        | Sum (cons_abstp_opt_lst) ->
+          let cons_abstp_opt_lst' = // Remove type aliases from types in sum types
+            List.map (fun (cons, abstp_opt) ->
+              let abstp_opt_no_type_aliases = Option.map (removeTypeAlias ttab) abstp_opt
+              (cons, abstp_opt_no_type_aliases)
+            ) cons_abstp_opt_lst
+          (tp_name, (tp_pars, Sum (cons_abstp_opt_lst'))) :: tdecs'
       ) [] tdecs //TypeName*((TypeParam list)*TypeInTypeDec<'T>)
     let decorated_fdecs = List.map (checkFun const_tabs) fdecs
     match SymTab.lookup "main" ftab with

@@ -150,7 +150,8 @@ let checkPattern (pos : Position) where_str (pat : Pat) (abstp : AbsType) =
     match (pat', abstp') with
     | (Variable _, Base _)   | (Wildcard, Base _)
     | (Variable _, Array _)  | (Wildcard, Array _) 
-    | (Variable _, TypeId _) | (Wildcard, TypeId _) -> ()
+    | (Variable _, TypeId _) | (Wildcard, TypeId _)
+    | (Variable _, Tuple _)  | (Wildcard, Tuple _) -> ()
     | (_ , TypeVar _) -> () // We cannot say anything more this case in the interpreter
     | (TuplePat pats, Tuple tps) -> List.iter2 checkPatterHelper pats tps 
     | _ -> reportTypePatternWrong where_str abstp pat pos
@@ -370,11 +371,11 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
           | _ -> raise (MyError ("Types of constructors in case-of do not match", pos))
     // Check that the constructors that binds values, actually need values and vice versa.
     let (const_lst_from_tp, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
-    if cases.Length < cons_abstp_opt_lst.Length then
-      let missing_cases = Set.difference (Set.ofList cons_lst) (Set.ofList const_lst_from_tp) |> Set.toList
+    if cons_lst.Length < const_lst_from_tp.Length then
+      let missing_cases = Set.difference (Set.ofList const_lst_from_tp) (Set.ofList cons_lst) |> Set.toList
       raise (MyError ((sprintf "Missing cases: %s for the sum type %s" (String.concat ", " missing_cases) tp_id), pos))
-    elif cases.Length > cons_abstp_opt_lst.Length then
-      let undefinded_cases = Set.difference (Set.ofList const_lst_from_tp) (Set.ofList cons_lst) |> Set.toList
+    elif cons_lst.Length > const_lst_from_tp.Length then
+      let undefinded_cases = Set.difference (Set.ofList cons_lst) (Set.ofList const_lst_from_tp) |> Set.toList
       raise (MyError ((sprintf "The cases: %s are not defined for the sum type %s" (String.concat ", " undefinded_cases) tp_id), pos))
     else
       List.iter2 (fun (case_cons, pat_opt) (cons, abstp_opt) ->
@@ -383,9 +384,9 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
           | (Some pat, Some abstp) -> checkPattern pos (sprintf "%s case" case_cons) pat abstp
           | (None, None) -> ()
           | (Some _, None) -> 
-            raise (MyError ("Constructor %s takes no value but has pattern", pos))
+            raise (MyError (sprintf "Constructor %s has no payload but has pattern" cons, pos))
           | (None, Some _) -> 
-            raise (MyError ("Constructor %s takes a value but has no pattern", pos))
+            raise (MyError (sprintf "Constructor %s has payload but has no pattern" cons, pos))
         else 
           raise (MyError (sprintf "Costructors have to come in the order they are defined, expected %s but was %s" 
             cons case_cons, pos))
