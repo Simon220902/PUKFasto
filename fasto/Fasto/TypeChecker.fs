@@ -132,7 +132,7 @@ let makeTypeVarTable ttab fname pos var_tps_opt tp_vars : TypeVarTable =
 let compareTypes ttab (tp1 : AbsType) (tp2 : AbsType) =
   tp1 = tp2
 
-let bindPatToType pos where_str pat tp vtab =
+let bindPatToType pos where_str vtab pat tp =
   let rec bindPatToTypeHelper pat' tp' vtab =
     match (pat', tp') with
     | (TuplePat pats, Tuple tps) when pats.Length = tps.Length ->
@@ -141,6 +141,15 @@ let bindPatToType pos where_str pat tp vtab =
     | (Variable name, tp') -> SymTab.bind name tp' vtab
     | _ -> reportTypePatternWrong (sprintf "%s-pattern" where_str) tp pat pos
   bindPatToTypeHelper pat tp vtab
+
+let checkDuplicateVarNamesInPat pos pat =
+  let names = extractNamesFromPattern pat
+  let names_num = List.countBy id names
+  List.iter (fun (name, n) ->
+    if n > 1 then
+      raise (MyError( "Variable name " + name + " is used multiple times in same let binding.", pos ))
+    else ()
+  ) names_num
 
 (* Type-check the two operands to a binary operator - they must both be
    of type 't'. Returns the decorated operands on success. *)
@@ -347,7 +356,9 @@ and checkExp  (const_tabs : ConstantTables)
             let (_, cons_val_tp_opt) = List.find (fun (cons', _) -> cons = cons') cons_abstp_opt_lst
             let vtab' =
               match (pat_opt, cons_val_tp_opt) with
-              | (Some pat, Some cons_val_tp) -> bindPatToType pos "case" pat (removeTypeAlias ttab cons_val_tp) vtab
+              | (Some pat, Some cons_val_tp) ->
+                checkDuplicateVarNamesInPat pos pat
+                bindPatToType pos "case" vtab pat (removeTypeAlias ttab cons_val_tp)
               | (None, None) -> vtab
               | _ -> 
                 failwith "Incongruency between constructor possible varname and constructor possible type should have been caught above."
@@ -393,14 +404,9 @@ and checkExp  (const_tabs : ConstantTables)
         (substitued_result_type, Apply (f, tp_args_opt', (List.zip args_dec tps_args), pos))
     | Let (pat, exp, _, exp_body, pos) ->
       // Check that none of the variables in the pattern have the same name
-      let names_num = extractNamesFromPattern pat |> List.countBy id
-      List.iter (fun (name, n) ->
-        if n > 1 then
-          raise (MyError( "Variable name " + name + " is used multiple times in same let binding.", pos ))
-        else ()
-      ) names_num
+      checkDuplicateVarNamesInPat pos pat
       let (t1, exp_dec) = checkExp const_tabs vtab exp
-      let new_vtab = bindPatToType pos "let" pat t1 vtab
+      let new_vtab = bindPatToType pos "let" vtab pat t1
       let (t2, exp_body_dec) = (checkExp const_tabs new_vtab exp_body)
       (t2, Let (pat, exp_dec, t1, exp_body_dec, pos))
     | Read (t, pos) ->
@@ -568,22 +574,16 @@ and checkFunWithVtable  (const_tabs : ConstantTables)
                       : TypedFunDec =
     let ttab = const_tabs.ttab
     let (FunDec (fname, tp_vars, rettype, parms, body, funpos)) = fdec
-    (* Expand vtable by adding the parameters to vtab. *)
-    let rec addParam ptable pat ty =
-      match (pat, ty) with
-      | (Wildcard, _) -> ptable
-      | (Variable pname, ty) ->
-        match SymTab.lookup pname ptable with
-        | Some _ -> reportOther ("Multiple parameters named " + pname) funpos
-        | None   -> SymTab.bind pname ty ptable
-      | (TuplePat pats, Tuple tys) when (List.length pats) = (List.length tys) ->
-        List.fold2 addParam ptable pats tys
-      | (TuplePat pats, _) -> reportTypePatternWrong "parameter-pattern" ty pat pos
     let (pats, tys) = List.map (fun (Param (pat, ty)) -> (pat, ty)) parms |> List.unzip 
     let tys' = List.map (fun t -> untypeToAbsType t |> removeTypeAlias ttab) tys
     let parms' = List.map Param (List.zip pats tys')
-    let paramtable = List.fold2 addParam (SymTab.empty()) pats tys'
-    let vtab' = SymTab.combine paramtable vtab
+    List.collect extractNamesFromPattern pats 
+    |> List.countBy id
+    |> List.iter (fun (name, n) ->
+        if n > 1 then
+          raise (MyError( "Variable name " + name + " is used multiple times in the arguments of " +  fname, pos)))
+
+    let vtab' = List.fold2 (bindPatToType funpos "parameter") vtab pats tys'
     let (body_type, body') = checkExp const_tabs vtab' body
     let rettype' = untypeToAbsType rettype |> removeTypeAlias ttab
     if compareTypes const_tabs.ttab body_type rettype'
