@@ -1,5 +1,4 @@
 type tree<<'a>> = B of (tree<<'a>>, 'a , tree<<'a>>) | L of 'a
-
 fun char write_inorder(tree<<char>> t) =
     case t of
       B (t1, c, t2) =>
@@ -8,11 +7,9 @@ fun char write_inorder(tree<<char>> t) =
         write_inorder(t2)
     | L c => write(c)
     esac
-
-fun int main() =
-    let t =
-        B<<char>> (
-            B<<char>> (L<<char>> '!', 'F', L<<char>> 'A'),
-            'S', B<<char>> (L<<char>> 'T', 'O', L<<char>> '!')
-        ) in
-    let _ = write_inorder(t) in 0
+fun char main() =
+    let t = B<<char>> (
+                B<<char>> (L<<char>> '!', 'F', L<<char>> 'A'),
+                'S', B<<char>> (L<<char>> 'T', 'O', L<<char>> '!')
+            )
+    in write_inorder(t)
