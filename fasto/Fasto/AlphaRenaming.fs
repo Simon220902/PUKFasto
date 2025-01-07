@@ -104,16 +104,16 @@ let rec rename (renametab : RenameTab)  (e : MonomorphizedExp) : MonomorphizedEx
 
 and renameFunArg (renametab : RenameTab) (fun_arg : MonomorphizedFunArg) : MonomorphizedFunArg =
   match fun_arg with
-    | FunName (s, None) -> FunName (s, None)
-    | FunName _ -> failwith "After monomorphization we expect no type arguments when calling functions."
-    | Lambda (t, parms, e, p) ->
-      let renameParameters parms renametab =    
-        List.fold (fun (new_params, renametab) (Param (pat, ty)) ->
-                    let (renametab', pat') = renamePat renametab pat
-                    (new_params@[Param (pat', ty)], renametab')
-                  ) ([], renametab) parms
-      
-      let (new_p_list, renametab') = renameParameters parms renametab
-      
-      let e' = rename renametab' e
-      Lambda (t, new_p_list, e', p)
+  | FunName (s, None) -> FunName (s, None)
+  | FunName _ -> failwith "After monomorphization we expect no type arguments when calling functions."
+  | Lambda (t, parms, e, p) ->
+    let renameParameters parms renametab =    
+      List.fold (fun (new_params, renametab) (Param (pat, ty)) ->
+                  let (renametab', pat') = renamePat renametab pat
+                  (new_params@[Param (pat', ty)], renametab')
+                ) ([], renametab) parms
+    
+    let (new_p_list, renametab') = renameParameters parms renametab
+    
+    let e' = rename renametab' e
+    Lambda (t, new_p_list, e', p)
