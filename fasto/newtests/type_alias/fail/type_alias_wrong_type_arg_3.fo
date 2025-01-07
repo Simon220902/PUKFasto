@@ -1,0 +1,5 @@
+type a<<'a, 'b>> = ('a, 'b)
+
+fun 'a id<<'a>> ('a a) = a
+
+fun int main () = write(id<<a<<int>>>> (1))
