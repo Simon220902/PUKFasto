@@ -206,15 +206,15 @@ let checkBounds  ( arr_beg : reg
                 ]
     (code, size_reg)
 
-let storeRegsStack (symb_reg_list : reg list) (reg_stack_list : reg list) (real_reg_list : reg list) (address_reg : reg) : ((Instruction list)  * (Instruction list)) =
+let storeRegsStack (symb_reg_list : reg list) (reg_stack_list : reg list) (real_reg_list : reg list) (address_reg : reg) (offset : int) : ((Instruction list)  * (Instruction list)) =
     (List.map MV (List.zip real_reg_list symb_reg_list), 
-    List.mapi (fun i ret -> SW (ret, address_reg, (4*i))) reg_stack_list)
+    List.mapi (fun i ret -> SW (ret, address_reg, (4*i-offset))) reg_stack_list)
 
-let loadRegsStack (symb_reg_list : reg List) (reg_stack_list : reg List) (real_reg_list : reg List) (address_reg : reg) : ((Instruction list)  * (Instruction list)) =
+let loadRegsStack (symb_reg_list : reg List) (reg_stack_list : reg List) (real_reg_list : reg List) (address_reg : reg) (offset : int) : ((Instruction list)  * (Instruction list)) =
     (List.map MV (List.zip symb_reg_list real_reg_list), 
-    List.mapi (fun i ret -> LW (ret, address_reg, (4*i))) reg_stack_list)
+    List.mapi (fun i ret -> LW (ret, address_reg, (4*i-offset))) reg_stack_list)
 
-let moveCodeGen load_or_store_fun (cutoff : int) (reg_tree : RegTree) (address_reg : reg) : (Instruction list) * int * reg list =
+let moveCodeGen load_or_store_fun (cutoff : int) (reg_tree : RegTree) (address_reg : reg) (offset : int) : (Instruction list) * int * reg list =
   let reg_tree_list = regTreeTraversal reg_tree
   let len = List.length reg_tree_list
   let (symb_reg_list, reg_stack_list) = if len > cutoff then List.splitAt cutoff reg_tree_list else (reg_tree_list, [])
@@ -225,7 +225,7 @@ let moveCodeGen load_or_store_fun (cutoff : int) (reg_tree : RegTree) (address_r
   
   let real_reg_list = List.mapi (fun i _ -> RN (i + minReg)) symb_reg_list
 
-  let (move_args_code, load_or_store_args_code) = load_or_store_fun symb_reg_list reg_stack_list real_reg_list address_reg
+  let (move_args_code, load_or_store_args_code) = load_or_store_fun symb_reg_list reg_stack_list real_reg_list address_reg offset
   (move_args_code@load_or_store_args_code, stack_offset, real_reg_list)
 
 let storeMoveCode = (moveCodeGen storeRegsStack)
@@ -379,20 +379,22 @@ let applyRegs  ( fid  : addr
                , pos  : Position )
              : Instruction list =
     (* Generate code for moving arguments into registers and onto stack *)
-    let (args_code, arg_stack_offset, real_regs) = storeMoveCode maxNumArgRetReg (TupleReg args_reg_tree) Rsp
+    let arg_stack_offset    =  max (4 * ((TupleReg args_reg_tree |> regTreeTraversal |> List.length) - maxNumArgRetReg)) 0
+    let return_stack_offset = max (4 * ((reg_tree |> regTreeTraversal |> List.length) - maxNumArgRetReg)) 0
+    let stack_space = max arg_stack_offset return_stack_offset
+    let (args_code, _, real_regs) = storeMoveCode maxNumArgRetReg (TupleReg args_reg_tree) Rsp stack_space
 
     (* Generate code for moving return values into registers and down from stack *)
-    let (return_code, return_stack_offset, _) = loadMoveCode maxNumArgRetReg reg_tree Rsp
+    let (return_code, _, _) = loadMoveCode maxNumArgRetReg reg_tree Rsp stack_space
 
     (* Generate code for moving the stack pointer *)
-    let stack_space = max arg_stack_offset return_stack_offset
     let (stack_move_code, stack_move_back_code) = moveStackCode stack_space fid pos
 
-    stack_move_code
-    @ args_code
+    args_code
+    @ stack_move_code
     @ [ JAL ("f."+fid,real_regs) ]
-    @ return_code
     @ stack_move_back_code
+    @ return_code
 
 (* Compile 'e' under bindings 'vtable', putting the result in register tree 'reg_tree'. *)
 let rec compileExp  (const_tabs : ConstantTables)
@@ -1249,7 +1251,7 @@ and getArgs  (parms   : Param<Type> list)
   (* Make a vtable from bound formal parameters  *)
   let vtable' = List.fold2 bindParams vtable parms reg_tree_list
   (* Generate the code for getting args from registers and stack. *)
-  let (args_code, _, _) = loadMoveCode maxNumArgRetReg (TupleReg reg_tree_list) argsp
+  let (args_code, _, _) = loadMoveCode maxNumArgRetReg (TupleReg reg_tree_list) argsp 0
   (args_code, vtable')
   
 (* compile function declaration *)
@@ -1268,7 +1270,7 @@ and compileFun (const_tabs : ConstantTables) (fundec : MonomorphizedFunDec) : In
     let body = compileExp const_tabs exp vtable_local rtmps (* target expr *)
 
     (* Generator code for moving return value into registers and possibly onto stack.  *)
-    let (return_code, _, real_reg_return_list) = storeMoveCode maxNumArgRetReg rtmps stack_return_location
+    let (return_code, _, real_reg_return_list) = storeMoveCode maxNumArgRetReg rtmps stack_return_location 0
     
     let num_return_vars = List.length (regTreeTraversal rtmps)
     let num_arg_vars = List.map paramToRegTree args |> List.collect regTreeTraversal |> List.length
