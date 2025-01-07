@@ -155,9 +155,9 @@ let rec monomorphizeExp (ftab : AbsFunTable)
         let (fname', _) = calls.[(fname, var_tps')]
         Apply (fname', None, Monos_tps es_tps, p)
       else 
-        let typed_fname =
-          if tpvars = [] then fname
-          else typedFname fname var_tps'
+        let typed_fname = typedFname fname var_tps'
+          // if tpvars = [] then fname
+          // else typedFname fname var_tps'
         let ftvtab = SymTab.fromList (List.zip tpvars var_tps') 
         calls.Add((fname, var_tps'),(typed_fname, ftvtab))
         Apply (typed_fname, None, Monos_tps es_tps, p)
@@ -236,8 +236,8 @@ let monomorphizeProg ((tdecs, fdecs) : TypedProg) : MonomorphizedProg =
     | [] -> mono_fundecs
     | fname'::fns ->
       let calls_as_list = calls |> Seq.map (fun kvp -> (kvp.Key, kvp.Value)) |> Seq.toList
-      let ((fname, var_tps'), (fname', tvtab)) = List.find (fun ((_, _), (f', _)) -> f' = fname') calls_as_list
-      let (mono_fundec, calls') = monomorphizeFunDec absftab calls fname var_tps' fname' tvtab
+      let ((fname, tp_args'), (fname', tvtab)) = List.find (fun ((_, _), (f', _)) -> f' = fname') calls_as_list
+      let (mono_fundec, calls') = monomorphizeFunDec absftab calls fname tp_args' fname' tvtab
       monomorphizeFunCalls (mono_fundecs@[mono_fundec]) calls'
 
   (tdecs, monomorphizeFunCalls [mainf] calls)
