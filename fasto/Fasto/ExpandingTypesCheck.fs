@@ -58,11 +58,9 @@ let addEdgeToGraph (src_nodes : Node list)
     List.fold2 (fun g node tp -> 
         let tp_vars = extractTpVarsSet tp 
         Set.fold (fun g tp_var -> 
-            match List.tryFind (fun (_, param) -> tp_var = param) src_nodes with
-            | Some src_node ->
-                let src_edges = Option.defaultValue Set.empty (Map.tryFind src_node g)
-                Map.add src_node (Set.add { Destination = node; IsNested = (not (isTypeVar tp)) } src_edges) g
-            | None -> g
+            let src_node = List.find (fun (_, param) -> tp_var = param) src_nodes
+            let src_edges = Option.defaultValue Set.empty (Map.tryFind src_node g)
+            Map.add src_node (Set.add { Destination = node; IsNested = (not (isTypeVar tp)) } src_edges) g
         ) g tp_vars
     ) graph nodes (Option.defaultValue [] tp_args_opt)
 
@@ -123,18 +121,16 @@ let expandingTypesCheck decl_lst decl_pat_fun edge_collector tp_or_fun : unit =
     let (src_nodes_lst : Node list list, bodys, decleration_names) =  
         decl_lst |> List.map decl_pat_fun |> List.unzip3
     let node_map : NodeMap = List.zip decleration_names src_nodes_lst |> Map.ofList
-    let all_src_nodes = List.concat src_nodes_lst |> Set.ofList
     let graph_trans_closure : Graph =
         List.fold2 (edge_collector node_map) Map.empty src_nodes_lst bodys
         |> transitiveClosure
-    try
-        Map.iter (fun from_node edges ->
-            Set.iter (fun edge ->
-                if edge.IsNested && edge.Destination = from_node
-                then raise (ExpandingTypeError (fst from_node))
-            ) edges
-        ) graph_trans_closure
-    with | ExpandingTypeError(name) -> raise (ExpandingTypeError(sprintf "Expanding types detected for the %s %s." tp_or_fun name))
+    // Find cycles and look for expanding type
+    Map.iter (fun from_node edges ->
+        Set.iter (fun edge ->
+            if edge.Destination = from_node && edge.IsNested
+            then raise (ExpandingTypeError(sprintf "Expanding types detected for the %s %s." tp_or_fun (fst from_node)))
+        ) edges
+    ) graph_trans_closure
     
 let expandingTypesCheckFunDecs (fdecs : (FunDec<AbsType> list)) : unit =
     let fun_decl_pat_fun =
