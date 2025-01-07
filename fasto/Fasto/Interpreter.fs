@@ -137,7 +137,7 @@ let reportWrongValuePat (str : string)
 
 let reportTypePatternWrong place tExp pat pos =
   raise (MyError (("Mismatch in " + place + ": pattern expected value with shape " +
-               (ppPat 0 pat) + ", but got value of type " + (ppAbsType tExp)), pos))
+               (ppPat 0 pat) + ", but got value of type " + (ppType tExp)), pos))
 
 let reportWrongType str tp v pos = reportBadType str (ppType tp) v pos
 
@@ -145,17 +145,16 @@ let reportNonArray str v pos = reportBadType str "an array" v pos
 
 let reportNonTuple str v pos = reportBadType str "a tuple" v pos
 
-let checkPattern (pos : Position) where_str (pat : Pat) (abstp : AbsType) =
-  let rec checkPatterHelper (pat' : Pat) (abstp' : AbsType) =
-    match (pat', abstp') with
+let checkPattern (pos : Position) where_str (pat : Pat) (tp : Type) =
+  let rec checkPatterHelper (pat' : Pat) (tp' : Type) =
+    match (pat', tp') with
     | (Variable _, Base _)   | (Wildcard, Base _)
     | (Variable _, Array _)  | (Wildcard, Array _) 
     | (Variable _, TypeId _) | (Wildcard, TypeId _)
     | (Variable _, Tuple _)  | (Wildcard, Tuple _) -> ()
-    | (_ , TypeVar _) -> () // We cannot say anything more this case in the interpreter
     | (TuplePat pats, Tuple tps) -> List.iter2 checkPatterHelper pats tps 
-    | _ -> reportTypePatternWrong where_str abstp pat pos
-  checkPatterHelper pat abstp
+    | _ -> reportTypePatternWrong where_str tp pat pos
+  checkPatterHelper pat tp
 
 let bindPattern (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) : VarTable =
   let rec bindPatternHelper (vtab : VarTable) (pat' : Pat) (v' : Value) : VarTable = // Helper is to give better error-messages (so we get the full pattern and value)
@@ -357,7 +356,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
     // Checking that the cases are correct themselves.
     let (cons_lst, pat_opt_lst, cons_exps) = List.unzip3 cases
     // Check that all cases map to the same TypeId.
-    let (tp_id, cons_abstp_opt_lst)  = 
+    let (tp_pars, tp_id, cons_abstp_opt_lst)  = 
       List.map (fun cons -> 
         let (tp_id, _, _) = getTypeFromCons const_tabs cons pos in tp_id
       ) cons_lst 
@@ -366,31 +365,34 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
           | s when (Set.count s) = 1 ->
             let tp_id = Set.minElement s 
             match SymTab.lookup tp_id ttab with
-            | Some (_, Sum cons_abstp_opt_lst) -> (tp_id, cons_abstp_opt_lst)
+            | Some (tp_pars, Sum cons_abstp_opt_lst) -> (tp_pars, tp_id, cons_abstp_opt_lst)
             | _ -> failwith "Type of constructors in case-of was not sum type"
           | _ -> raise (MyError ("Types of constructors in case-of do not match", pos))
     // Check that the constructors that binds values, actually need values and vice versa.
-    let (const_lst_from_tp, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
-    if cons_lst.Length < const_lst_from_tp.Length then
-      let missing_cases = Set.difference (Set.ofList const_lst_from_tp) (Set.ofList cons_lst) |> Set.toList
-      raise (MyError ((sprintf "Missing cases: %s for the sum type %s" (String.concat ", " missing_cases) tp_id), pos))
-    elif cons_lst.Length > const_lst_from_tp.Length then
-      let undefinded_cases = Set.difference (Set.ofList cons_lst) (Set.ofList const_lst_from_tp) |> Set.toList
-      raise (MyError ((sprintf "The cases: %s are not defined for the sum type %s" (String.concat ", " undefinded_cases) tp_id), pos))
-    else
-      List.iter2 (fun (case_cons, pat_opt) (cons, abstp_opt) ->
-        if case_cons = cons then
-          match (pat_opt, abstp_opt) with
-          | (Some pat, Some abstp) -> checkPattern pos (sprintf "%s case" case_cons) pat abstp
-          | (None, None) -> ()
-          | (Some _, None) -> 
-            raise (MyError (sprintf "Constructor %s has no payload but has pattern" cons, pos))
-          | (None, Some _) -> 
-            raise (MyError (sprintf "Constructor %s has payload but has no pattern" cons, pos))
-        else 
-          raise (MyError (sprintf "Costructors have to come in the order they are defined, expected %s but was %s" 
-            cons case_cons, pos))
-      ) (List.zip cons_lst pat_opt_lst) cons_abstp_opt_lst
+    let checkCases match_tp_args = 
+      let (const_lst_from_tp, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+      if cons_lst.Length < const_lst_from_tp.Length then
+        let missing_cases = Set.difference (Set.ofList const_lst_from_tp) (Set.ofList cons_lst) |> Set.toList
+        raise (MyError ((sprintf "Missing cases: %s for the sum type %s" (String.concat ", " missing_cases) tp_id), pos))
+      elif cons_lst.Length > const_lst_from_tp.Length then
+        let undefinded_cases = Set.difference (Set.ofList cons_lst) (Set.ofList const_lst_from_tp) |> Set.toList
+        raise (MyError ((sprintf "The cases: %s are not defined for the sum type %s" (String.concat ", " undefinded_cases) tp_id), pos))
+      else
+        let match_tp_tvtab = SymTab.fromList (List.zip tp_pars match_tp_args)
+        List.iter2 (fun (case_cons, pat_opt) (cons, abstp_opt) ->
+          if case_cons = cons then
+            match (pat_opt, abstp_opt) with
+            | (Some pat, Some abstp) -> checkPattern pos (sprintf "%s case" case_cons) pat (absTypeToType ttab match_tp_tvtab abstp pos)
+            | (None, None) -> ()
+            | (Some _, None) -> 
+              raise (MyError (sprintf "Constructor %s has no payload but has pattern" cons, pos))
+            | (None, Some _) -> 
+              raise (MyError (sprintf "Constructor %s has payload but has no pattern" cons, pos))
+          else 
+            raise (MyError (sprintf "Costructors have to come in the order they are defined, expected %s but was %s" 
+              cons case_cons, pos))
+        ) (List.zip cons_lst pat_opt_lst) cons_abstp_opt_lst
+      
 
     // Evaluate the match_exp
     let match_v = evalExp (match_exp, vtab, const_tabs, tvtab)
@@ -399,7 +401,8 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
     | SumVal (cons', v_opt, tp) ->
       match tp with
       | TypeId (tp_id', tp_args) when tp_id' = tp_id ->
-        let (_, pat_opt, cons_exp) = List.find (fun (cons,_,_) -> cons = cons') cases // BETTER ERROR MESSAGE HERE AS WELL
+        checkCases tp_args
+        let (_, pat_opt, cons_exp) = List.find (fun (cons,_,_) -> cons = cons') cases
         let vtab' =
           match (pat_opt, v_opt) with
           | (Some pat, Some v) -> bindLet pos "case" vtab pat v
