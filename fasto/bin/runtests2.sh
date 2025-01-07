@@ -90,14 +90,14 @@ for FO in $tests_dir/*fo; do
 done
 file_len=$(($file_len+4))
 
-echo
-if [ "$flags" = "" ]; then
-  echo "=== Running Fasto test programs (interpreted) ==="
-elif [ "$flags" = "-c" ]; then
-  echo "=== Running Fasto test programs (compiled) ==="
-elif [ "$flags" = "-o" ]; then
-  echo "=== Running Fasto test programs (compiled, with optimizations) ==="
-fi
+# echo
+# if [ "$flags" = "" ]; then
+#   echo "=== Running Fasto test programs (interpreted) ==="
+# elif [ "$flags" = "-c" ]; then
+#   echo "=== Running Fasto test programs (compiled) ==="
+# elif [ "$flags" = "-o" ]; then
+#   echo "=== Running Fasto test programs (compiled, with optimizations) ==="
+# fi
 ALLTESTSPASS="true"
 for FO in $tests_dir/*fo; do
     FO=$(basename "$FO")
@@ -159,5 +159,6 @@ for FO in $tests_dir/*fo; do
     fi
 done
 if [ "$ALLTESTSPASS" = "true" ]; then
-    echo -e "\033[92mAll tests pass\033[0m"
+    exit 0
 fi
+exit 1
