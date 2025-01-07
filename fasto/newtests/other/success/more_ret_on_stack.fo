@@ -1,12 +1,7 @@
 type t_i10 = (int, int, int, int, int, int, int, int, int, int)
 
-//type t_i15 = (int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int)
-
-//fun 'a       id1<<'a>> ('a b)      = b
 fun 'a id<<'a>>('a a) = a
 
 fun bool main() =
   let a = (1,2,3,4,5,6,7,8,9,10) in
-  //let b = write(id1<<t_i15>>(a)) in true
-  //let _ = write(id<<(t_i10,t_i10, t_i10, t_i10)>>((a,a,a,a))) in true
-  let a = id<<t_i10>>(a) in true
+  let _ = write(id<<(t_i10,t_i10, t_i10, t_i10)>>((a,a,a,a))) in true
