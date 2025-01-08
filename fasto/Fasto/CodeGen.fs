@@ -23,8 +23,8 @@ type VarTable = SymTab.SymTab<RegTree>
 type PureConsOffsetTable = SymTab.SymTab<int> // This saves the index into the pure constructor table for each pure constructor.
 type ConstantTables = { ttab: TypeTable<AbsType>; ctab: ConsTable ; pcofftab : PureConsOffsetTable}
 
-type OtherCodeSections = { jump_tables : Instruction list }
-let mutable other_code_sections = { jump_tables = [] }
+type OtherCodeSections = { jump_tables : Instruction list ; sum_type_equality_functions_code : Instruction list ; sum_type_equality_table : Map<(TypeName*Type list), addr> }
+let mutable other_code_sections = { jump_tables = [] ; sum_type_equality_functions_code = [] ; sum_type_equality_table = Map.empty}
 
 // type TypeDec<'T>  = TypeName*((TypeParam list)*TypeInTypeDec<'T>)
 let pureConsOffsetTable (tdecs : TypeDec<AbsType> list) : PureConsOffsetTable * (Instruction list) =
@@ -612,7 +612,7 @@ let rec compileExp  (const_tabs : ConstantTables)
     let cons_exp_labels = List.map (fun cons -> newLab (sprintf "%s_eval_exp" cons)) cons_lst
     let cons_label_map = List.zip cons_lst cons_exp_labels |> Map.ofList
   
-    let jmp_tab_label = newName (sprintf "d.jmp_tab_line_%i" (fst pos)) // This label is going to be unique therefore we don't use newLab
+    let jmp_tab_label = newName (sprintf "d.jmp_tab_line_%i" (fst pos))
     other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL jmp_tab_label ; WORDLABELS cons_exp_labels]}
     let case_exp_addr_reg = newReg "case_exp_addr"
     let jmp_cons_exp_code = [ LA (case_exp_addr_reg, jmp_tab_label)           // Need to load address of jmp table.
@@ -820,12 +820,12 @@ let rec compileExp  (const_tabs : ConstantTables)
       let code2 = compileExp const_tabs e2 vtable t2
       let falseLabel = newLab "false"
 
-      let rec checkEquality rt1 rt2 tp =
+      let rec checkEquality rt1 rt2 tp false_label =
         match tp with
         | Base Bool | Base Int | Base Char ->
-          [ BNE (unpackRegTreeSingle rt1, unpackRegTreeSingle rt2, falseLabel) ]
+          [ BNE (unpackRegTreeSingle rt1, unpackRegTreeSingle rt2, false_label) ]
         | Tuple tps ->
-          List.collect (fun (rt1, rt2, tp) -> checkEquality rt1 rt2 tp) (List.zip3 (unpackRegTreeTuple rt1) (unpackRegTreeTuple rt2) tps)
+          List.collect (fun (rt1, rt2, tp) -> checkEquality rt1 rt2 tp false_label) (List.zip3 (unpackRegTreeTuple rt1) (unpackRegTreeTuple rt2) tps)
         | Array elem_tp ->
           let src_sizes = getElemSizes elem_tp
           let size1_reg = newReg "size1" (* size of input/output array *)
@@ -853,7 +853,7 @@ let rec compileExp  (const_tabs : ConstantTables)
                               @ loadRegsFromAddresses arg2_reg_tree src2_addr_reg_list src_sizes
                               @ incrementAddressesByElemSize src1_addr_reg_list src_sizes
                               @ incrementAddressesByElemSize src2_addr_reg_list src_sizes
-                              @ checkEquality arg1_reg_tree arg2_reg_tree elem_tp
+                              @ checkEquality arg1_reg_tree arg2_reg_tree elem_tp false_label
 
           let loop_footer_code =
                   [ ADDI (i_reg, i_reg, 1)
@@ -862,7 +862,7 @@ let rec compileExp  (const_tabs : ConstantTables)
                   ]
           get_sizes_code
           @ [ BEQ (src1_arr_reg, src2_arr_reg, loop_end) // If the arrays are stored at the same address we do not want to check all their elements.
-            ; BNE (size1_reg, size2_reg, falseLabel) ]
+            ; BNE (size1_reg, size2_reg, false_label) ]
           @ src1_start_addr_code
           @ src2_start_addr_code
           @ init_regs_code
@@ -870,13 +870,112 @@ let rec compileExp  (const_tabs : ConstantTables)
           @ loop_equal_code
           @ loop_footer_code
         | TypeVar e -> impossible e
-        | TypeId _ -> failwith "TypeDec not implmented in CodeGen."
+        | TypeId (tpid, tpargs) -> // | TypeId of TypeName * GType<'V> list
+          let arg1_reg = RN (minReg)
+          let arg2_reg = RN (minReg+1)
+
+          let generateSumTypeEqualityFunction (equality_function_label : addr) : Instruction list =
+            let equality_return_label = newLab (sprintf "return_%s" tpid)
+            let sum_false_label = newLab (sprintf "%s_false" tpid)
+
+            let sum_val1_addr_reg = newReg "sum_val1" // ARGUMENTS NEED TO BE PUT IN THESE!
+            let sum_val2_addr_reg = newReg "sum_val2"
+            let cons1_id_reg = newReg "cons1_id"
+            let cons2_id_reg = newReg "cons2_id"
+            let load_cons_id_code = [ LW (cons1_id_reg, sum_val1_addr_reg, 0) ; LW (cons2_id_reg, sum_val2_addr_reg, 0) ]
+            let compare_cons_code = [ BNE (cons1_id_reg, cons2_id_reg, sum_false_label) ]
+            // ==================== START OF SECTION COPIED FROM CASES ====================
+            let (tppars, cons_abstp_opt_lst) = // Removed finding of type id.
+              match SymTab.lookup tpid ttab with
+              | Some (tp_pars, Sum cons_abstp_opt_lst) -> (tp_pars, cons_abstp_opt_lst)
+              | _ -> failwith (sprintf "No sum type with type id %s is in the type table." tpid)
+            let (cons_lst, abstp_opt_lst) = List.unzip cons_abstp_opt_lst
+            let tvtab = SymTab.fromList (List.zip tppars tpargs)
+            let cons_id_case_reg = newReg "cons_id_case_equality"
+            let case_end_label = newLab "case_end_equality"
+            
+            let cons_equal_labels = List.map (fun cons -> newLab (sprintf "%s_equal" cons)) cons_lst
+            let cons_label_map = List.zip cons_lst cons_equal_labels |> Map.ofList
+          
+            let jmp_tab_label = newName (sprintf "d.jmp_tab_equality_%s" tpid)
+            other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL jmp_tab_label ; WORDLABELS cons_equal_labels]}
+            let case_addr_reg = newReg "case_addr_reg"
+            let jmp_cons_exp_code = [ LA (case_addr_reg, jmp_tab_label) // Need to load address of jmp table.
+                                    ; SLLI (cons1_id_reg, cons1_id_reg, 2) // Add cons_id*4 to address of jmp_table to get address of the address of the case_exp_section.
+                                    ; ADD (case_addr_reg, case_addr_reg, cons1_id_reg)
+                                    ; LW (case_addr_reg, case_addr_reg, 0) // Load address of the case_exp_section.
+                                    ; JR (case_addr_reg, [sum_val1_addr_reg ; sum_val2_addr_reg], cons_equal_labels) // Jump to case_exp_section.
+                                    ]
+            let eval_case_equality_code =
+              List.collect (fun (cons, abstp_opt) ->
+                match abstp_opt with
+                | None -> [ LABEL (Map.find cons cons_label_map) ; J case_end_label ]
+                | Some abstp ->
+                  let tp = substituteTypeVars tvtab abstp
+                  let rt1' = newRegTree (sprintf "%s_payload1" cons) tp
+                  let rt2' = newRegTree (sprintf "%s_payload2" cons) tp
+                  let (load_payload_code1, load_payload_code2) =
+                      List.mapi2 (fun i payload_reg1 payload_reg2 ->
+                        (LW (payload_reg1, sum_val1_addr_reg, (1+i)*4), LW (payload_reg2, sum_val2_addr_reg, (1+i)*4))
+                      ) (regTreeTraversal rt1') (regTreeTraversal rt2')
+                      |> List.unzip
+                  [ LABEL (Map.find cons cons_label_map) ]
+                  @ load_payload_code1
+                  @ load_payload_code2
+                  @ checkEquality rt1' rt2' tp sum_false_label
+                  @ [J case_end_label]
+              ) cons_abstp_opt_lst
+            // ==================== END OF SECTION COPIED FROM CASES ====================
+            let collected_code =
+              let equal_body =
+                [ MV (sum_val1_addr_reg, arg1_reg)
+                ; MV (sum_val2_addr_reg, arg2_reg)]
+                @ load_cons_id_code
+                @ compare_cons_code
+                @ jmp_cons_exp_code
+                @ eval_case_equality_code
+                @ [LABEL case_end_label]
+              // does the number of registered spilled here make any difference?
+              let (equal_body_reg_alloced, _, _, spilled) = RegAlloc.registerAlloc equal_body (Set.empty) minReg maxCaller maxReg 0
+              if spilled > 0 then printWarning (sprintf "%i Register(s) spilled during Code Generation for Equal function for %s%s" spilled tpid (ppTpArgs ppType (Some tpargs)))
+
+              [ LABEL equality_function_label 
+              ; COMMENT (sprintf "EQUALITY check for %s%s " tpid (ppTpArgs ppType (Some tpargs))) ]
+              @ [ SW (Rra, Rsp, 0) // SAVE RA ON STACK
+                ; ADDI (Rsp, Rsp, -4) ]
+              @ equal_body_reg_alloced
+              @ [ LI (arg1_reg, 1) 
+                ; J equality_return_label ] // SET RETURN VALUE TO TRUE AND JUMP DOWN TO RETURN LABEL
+              @ [ LABEL sum_false_label ]
+              @ [ LI (arg1_reg, 0)
+                ; J equality_return_label ] // SET RETURN VALUE TO FALSE AND JUMP DOWN TO RETURN LABEL
+              @ [ LABEL equality_return_label]
+              @ [ LW (Rra, Rsp, 4) // SAVE RA ON STACK
+                ; ADDI (Rsp, Rsp, 4)
+                ; JR (Rra, [], [])] // RETURN TO CALL? (GET RA FROM STACK)
+            collected_code
+          
+          let equality_function_label =
+            match Map.tryFind (tpid, tpargs) other_code_sections.sum_type_equality_table with
+            | Some equality_function_label -> equality_function_label
+            | None ->
+              let equality_function_label = newLab (sprintf "e.%s" tpid)
+              let equality_function_code = generateSumTypeEqualityFunction equality_function_label
+              other_code_sections <- {other_code_sections with
+                                          sum_type_equality_functions_code = other_code_sections.sum_type_equality_functions_code@equality_function_code
+                                        ; sum_type_equality_table = Map.add (tpid, tpargs) equality_function_label other_code_sections.sum_type_equality_table}
+              equality_function_label
+
+          [ MV (arg1_reg, unpackRegTreeSingle rt1)  // Move rt1 and rt2 into argument registers
+          ; MV (arg2_reg, unpackRegTreeSingle rt2)
+          ; JAL (equality_function_label, [arg1_reg ; arg2_reg])              // Call equality_function
+          ; BEQ (arg1_reg, Rzero, false_label) ]       // If return value == 0 then jump to falseLabel
 
       let place = unpackRegTreeSingle reg_tree
       code1
       @ code2
       @ [ LI (place, 0) ]
-      @ checkEquality t1 t2 tp
+      @ checkEquality t1 t2 tp falseLabel
       @ [ LI (place, 1)
         ; LABEL falseLabel
         ]
@@ -1316,6 +1415,8 @@ let compile (prog : MonomorphizedProg) : Instruction list =
       (* code for user functions *)
     @ [COMMENT "User functions"]
     @ funsCode
+    @ [COMMENT "Sum type equality functions"]
+    @ other_code_sections.sum_type_equality_functions_code
       (* pre-defined ord: char -> int and chr: int -> char *)
     @ [COMMENT "Library functions in Fasto namespace"]
     @ [LABEL "f.ord"; (* char returned unmodified, interpreted as int *)

@@ -1,0 +1,6 @@
+type option<<'a>> = Some of 'a | None
+
+fun int main() =
+    if (Some<<option<<int>>>> (Some<<int>> 10)) == (Some<<option<<int>>>> (Some<<int>> 10)) then
+        let _ = write("THE SAME") in 1
+    else let _ = write("DIFFERENT") in 0
