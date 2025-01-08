@@ -1,0 +1,26 @@
+type option = Some of int | None
+
+fun bool eq_opt (option o1, option o2) =
+    case o1 of
+      Some i =>
+        case o2 of
+          Some i_ => i == i_
+        | None => false
+        esac
+    | None =>
+        case o2 of
+          Some _ => false
+        | None => true
+        esac
+    esac
+
+fun bool main() = 
+    let a = (1,2,3,4) in
+    let b = a.0 in
+    let c = (((1,2),3), 4) in
+    let d = c.0.0.0 in
+    let e = (1,2,3,Some 4) in
+    let f = e.3 in
+    let g = (1,2,write(3), 1) in
+    let correct = (b == 1) && (d == 1) && eq_opt((Some 4), f) && (g.3 == 1)
+    in write(correct)

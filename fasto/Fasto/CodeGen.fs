@@ -936,9 +936,9 @@ let rec compileExp  (const_tabs : ConstantTables)
                 @ eval_case_equality_code
                 @ [LABEL case_end_label]
               // does the number of registered spilled here make any difference?
-              let (equal_body_reg_alloced, _, _, spilled) = RegAlloc.registerAlloc equal_body (Set.empty) minReg maxCaller maxReg 0
+              let (equal_body_reg_alloced, _, _, spilled) = RegAlloc.registerAlloc equal_body (Set.singleton arg1_reg) minReg maxCaller maxReg 0
               if spilled > 0 then printWarning (sprintf "%i Register(s) spilled during Code Generation for Equal function for %s%s" spilled tpid (ppTpArgs ppType (Some tpargs)))
-
+              // HAVE TO SAVE CALLER SAVES REGISTERS.... (use the functions stacksave... from compile fun.)
               [ LABEL equality_function_label 
               ; COMMENT (sprintf "EQUALITY check for %s%s " tpid (ppTpArgs ppType (Some tpargs))) ]
               @ [ SW (Rra, Rsp, 0) // SAVE RA ON STACK
@@ -950,7 +950,7 @@ let rec compileExp  (const_tabs : ConstantTables)
               @ [ LI (arg1_reg, 0)
                 ; J equality_return_label ] // SET RETURN VALUE TO FALSE AND JUMP DOWN TO RETURN LABEL
               @ [ LABEL equality_return_label]
-              @ [ LW (Rra, Rsp, 4) // SAVE RA ON STACK
+              @ [ LW (Rra, Rsp, 4) // LOAD RA FROM STACK
                 ; ADDI (Rsp, Rsp, 4)
                 ; JR (Rra, [], [])] // RETURN TO CALL? (GET RA FROM STACK)
             collected_code
@@ -960,10 +960,9 @@ let rec compileExp  (const_tabs : ConstantTables)
             | Some equality_function_label -> equality_function_label
             | None ->
               let equality_function_label = newLab (sprintf "e.%s" tpid)
+              other_code_sections <- {other_code_sections with sum_type_equality_table = Map.add (tpid, tpargs) equality_function_label other_code_sections.sum_type_equality_table}
               let equality_function_code = generateSumTypeEqualityFunction equality_function_label
-              other_code_sections <- {other_code_sections with
-                                          sum_type_equality_functions_code = other_code_sections.sum_type_equality_functions_code@equality_function_code
-                                        ; sum_type_equality_table = Map.add (tpid, tpargs) equality_function_label other_code_sections.sum_type_equality_table}
+              other_code_sections <- {other_code_sections with sum_type_equality_functions_code = other_code_sections.sum_type_equality_functions_code@equality_function_code}
               equality_function_label
 
           [ MV (arg1_reg, unpackRegTreeSingle rt1)  // Move rt1 and rt2 into argument registers
