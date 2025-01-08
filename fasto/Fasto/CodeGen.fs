@@ -396,6 +396,25 @@ let applyRegs  ( fid  : addr
     @ stack_move_back_code
     @ return_code
 
+(* code for saving and restoring callee-saves registers *)
+let rec stackSave (currentReg  : int)
+                  (maxReg      : int)
+                  (savecode    : Instruction list)
+                  (restorecode : Instruction list)
+                  (offset      : int)
+                : (Instruction list * Instruction list * int) =
+    if currentReg > maxReg
+    then (savecode, restorecode, offset)  (* done *)
+    else let noffset = offset-4 (* adjust offset *)
+         stackSave (currentReg+1)
+                   maxReg
+                   (SW (RN currentReg, Rsp, noffset)
+                    :: savecode) (* save register *)
+                   (LW (RN currentReg, Rsp, noffset)
+                    :: restorecode) (* restore register *)
+                   noffset (* next offset *)
+
+
 (* Compile 'e' under bindings 'vtable', putting the result in register tree 'reg_tree'. *)
 let rec compileExp  (const_tabs : ConstantTables)
                     (e          : MonomorphizedExp)
@@ -936,13 +955,15 @@ let rec compileExp  (const_tabs : ConstantTables)
                 @ eval_case_equality_code
                 @ [LABEL case_end_label]
               // does the number of registered spilled here make any difference?
-              let (equal_body_reg_alloced, _, _, spilled) = RegAlloc.registerAlloc equal_body (Set.singleton arg1_reg) minReg maxCaller maxReg 0
+              let (equal_body_reg_alloced, _, maxr, spilled) = RegAlloc.registerAlloc equal_body (Set.singleton arg1_reg) minReg maxCaller maxReg 0
+              let (savecode, restorecode, offset) = stackSave (maxCaller+1) maxr [] [] (-4(*Rra*) )
               if spilled > 0 then printWarning (sprintf "%i Register(s) spilled during Code Generation for Equal function for %s%s" spilled tpid (ppTpArgs ppType (Some tpargs)))
               // HAVE TO SAVE CALLER SAVES REGISTERS.... (use the functions stacksave... from compile fun.)
-              [ LABEL equality_function_label 
-              ; COMMENT (sprintf "EQUALITY check for %s%s " tpid (ppTpArgs ppType (Some tpargs))) ]
-              @ [ SW (Rra, Rsp, 0) // SAVE RA ON STACK
-                ; ADDI (Rsp, Rsp, -4) ]
+              [ COMMENT (sprintf "EQUALITY check for %s%s " tpid (ppTpArgs ppType (Some tpargs)))
+              ; LABEL equality_function_label ]
+              @ [ SW (Rra, Rsp, -4) ] // SAVE RA ON STACK
+              @ savecode
+              @ [ADDI (Rsp,Rsp,offset-4*spilled)]
               @ equal_body_reg_alloced
               @ [ LI (arg1_reg, 1) 
                 ; J equality_return_label ] // SET RETURN VALUE TO TRUE AND JUMP DOWN TO RETURN LABEL
@@ -950,9 +971,14 @@ let rec compileExp  (const_tabs : ConstantTables)
               @ [ LI (arg1_reg, 0)
                 ; J equality_return_label ] // SET RETURN VALUE TO FALSE AND JUMP DOWN TO RETURN LABEL
               @ [ LABEL equality_return_label]
-              @ [ LW (Rra, Rsp, 4) // LOAD RA FROM STACK
-                ; ADDI (Rsp, Rsp, 4)
-                ; JR (Rra, [], [])] // RETURN TO CALL? (GET RA FROM STACK)
+              @ [ ADDI (Rsp,Rsp,-offset+4*spilled) ]
+              @ restorecode           (* restore callee-saves registers *)
+              @ [ LW (Rra, Rsp, -4)
+                ; JR (Rra, [], []) ](* restore return addr *)
+                 
+              // @ [ LW (Rra, Rsp, 4) // LOAD RA FROM STACK
+              //   ; ADDI (Rsp, Rsp, 4)
+              //   ; JR (Rra, [], [])] // RETURN TO CALL? (GET RA FROM STACK)
             collected_code
           
           let equality_function_label =
@@ -1317,23 +1343,6 @@ and compilePat  (const_tabs : ConstantTables)
   
   (code, (bindRegTreeToPat (0,0) vtable pat reg_tree))
         
-(* code for saving and restoring callee-saves registers *)
-let rec stackSave (currentReg  : int)
-                  (maxReg      : int)
-                  (savecode    : Instruction list)
-                  (restorecode : Instruction list)
-                  (offset      : int)
-                : (Instruction list * Instruction list * int) =
-    if currentReg > maxReg
-    then (savecode, restorecode, offset)  (* done *)
-    else let noffset = offset-4 (* adjust offset *)
-         stackSave (currentReg+1)
-                   maxReg
-                   (SW (RN currentReg, Rsp, noffset)
-                    :: savecode) (* save register *)
-                   (LW (RN currentReg, Rsp, noffset)
-                    :: restorecode) (* restore register *)
-                   noffset (* next offset *)
 
 (* add function arguments to symbol table *)
 and getArgs  (parms   : Param<Type> list)
