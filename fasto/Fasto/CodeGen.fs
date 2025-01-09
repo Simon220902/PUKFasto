@@ -633,7 +633,7 @@ let rec compileExp  (const_tabs : ConstantTables)
     let cons_label_map = List.zip cons_lst cons_exp_labels |> Map.ofList
   
     let jmp_tab_label = newName (sprintf "d.jmp_tab_line_%i" (fst pos))
-    other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL jmp_tab_label ; WORDLABELS cons_exp_labels]}
+    other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL jmp_tab_label ; ADDRS cons_exp_labels]}
     let case_exp_addr_reg = newReg "case_exp_addr"
     let jmp_cons_exp_code = [ LA (case_exp_addr_reg, jmp_tab_label)           // Need to load address of jmp table.
                             ; SLLI (cons_id_reg, cons_id_reg, 2) // Add cons_id*4 to address of jmp_table to get address of the address of the case_exp_section.
@@ -818,7 +818,7 @@ let rec compileExp  (const_tabs : ConstantTables)
             // Address table (We add them to the jump tables)
             let cons_str_addr_tab_label = newName (sprintf "d.constructor_str_tab_line_%s" tpid)
             // Updating different code_sections
-            other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL cons_str_addr_tab_label ; WORDLABELS constructor_str_labels]
+            other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL cons_str_addr_tab_label ; ADDRS constructor_str_labels]
                                                           ; constructor_strings_table = other_code_sections.constructor_strings_table @ constructor_label_strings
                                                           ; constructor_str_table = Map.add tpid cons_str_addr_tab_label other_code_sections.constructor_str_table }
             // Return label of string address table
@@ -854,7 +854,7 @@ let rec compileExp  (const_tabs : ConstantTables)
           let cons_write_labels = List.map (fun cons -> newLab (sprintf "%s_write" cons)) cons_lst
           let cons_label_map = List.zip cons_lst cons_write_labels |> Map.ofList
           let jmp_tab_label = newName (sprintf "d.jmp_tab_write_%s" tpid)
-          other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL jmp_tab_label ; WORDLABELS cons_write_labels]}
+          other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL jmp_tab_label ; ADDRS cons_write_labels]}
           let case_addr_reg = newReg "case_addr_reg"
           let jmp_cons_write_code = [ LA (case_addr_reg, jmp_tab_label) // Need to load address of jmp table.
                                     // cons_id_reg has already been multiplied with 4 when finding the cons string
@@ -1059,7 +1059,7 @@ let rec compileExp  (const_tabs : ConstantTables)
             let cons_label_map = List.zip cons_lst cons_equal_labels |> Map.ofList
           
             let jmp_tab_label = newName (sprintf "d.jmp_tab_equality_%s" tpid)
-            other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL jmp_tab_label ; WORDLABELS cons_equal_labels]}
+            other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL jmp_tab_label ; ADDRS cons_equal_labels]}
             let case_addr_reg = newReg "case_addr_reg"
             let jmp_cons_exp_code = [ LA (case_addr_reg, jmp_tab_label) // Need to load address of jmp table.
                                     ; SLLI (cons1_id_reg, cons1_id_reg, 2) // Add cons_id*4 to address of jmp_table to get address of the address of the case_exp_section.

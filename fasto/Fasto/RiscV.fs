@@ -84,7 +84,7 @@ type Instruction =
   | ALIGN   of int         (* align to power of 2. 0 = byte, 2 = word *)
   | BYTE    of int list    (* byte data; list must be non-empty *)
   | WORD    of int list    (* word data; list must be non-empty *)
-  | WORDLABELS of addr list(* word data; list must be non-empty *)
+  | ADDRS of addr list(* word data; list must be non-empty *)
 
 (* Legacy mnemomics for MIPS compatibility *)
 (*
@@ -153,7 +153,7 @@ and ppInst inst =
     | ALIGN s  -> "\t.align\t" + string s
     | BYTE ns  -> "\t.byte\t" + String.concat ", " (List.map string ns)
     | WORD ns  -> "\t.word\t" + String.concat ", " (List.map string ns)
-    | WORDLABELS ns  -> "\t.word\t" + String.concat ", " ns
+    | ADDRS ns  -> "\t.word\t" + String.concat ", " ns
 
 and ppReg r =
   match r with
