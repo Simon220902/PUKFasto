@@ -1,6 +1,6 @@
-data tree<<'a>> = Branch of (tree<<'a>>, 'a , tree<<'a>>) | Leaf of 'a
+data Tree<<'a>> = Branch of (Tree<<'a>>, 'a , Tree<<'a>>) | Leaf of 'a
 type c = char
-fun 'a write_inorder<<'a>>(tree<<'a>> t) =
+fun 'a write_inorder<<'a>>(Tree<<'a>> t) =
     case t of
       Branch (t1, c, t2) =>
         let _ = write_inorder<<'a>>(t1) in
