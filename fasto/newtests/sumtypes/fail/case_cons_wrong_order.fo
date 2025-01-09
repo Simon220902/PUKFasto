@@ -1,4 +1,4 @@
-type a = A
+data a = A
        | B of int
        | C of (int, int)
        | D of (int, int, int)

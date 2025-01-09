@@ -1,3 +1,3 @@
-type b = D of a<<int, char, bool>> | E
-type a = A of int | B of char | C of bool
+data b = D of a<<int, char, bool>> | E
+data a = A of int | B of char | C of bool
 fun int main() = write(1)

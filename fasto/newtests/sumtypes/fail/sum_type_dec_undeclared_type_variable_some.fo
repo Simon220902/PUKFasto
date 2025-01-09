@@ -1,2 +1,2 @@
-type a<<'b>> = A of 'a | B of int
+data a<<'b>> = A of 'a | B of int
 fun int main() = write(1)

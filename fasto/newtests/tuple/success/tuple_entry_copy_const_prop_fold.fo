@@ -1,4 +1,4 @@
-type option = Some of int | None
+data option = Some of int | None
 
 fun bool eq_opt (option o1, option o2) =
     case o1 of

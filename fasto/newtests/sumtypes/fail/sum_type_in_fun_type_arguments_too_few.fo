@@ -1,4 +1,4 @@
-type either<<'a, 'b>> = Left of 'a | Right of 'b
+data either<<'a, 'b>> = Left of 'a | Right of 'b
 fun int f(either<<int>> a) = 10
 fun int main () =
     let _ = f(Left<<int, char>> 10)

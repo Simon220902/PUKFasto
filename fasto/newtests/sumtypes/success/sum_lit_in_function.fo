@@ -1,4 +1,4 @@
-type option<<'a>> = Some of 'a | None
+data option<<'a>> = Some of 'a | None
 
 fun option<<int>> divide(int a, int b) =
     if b == 0 then None<<int>>

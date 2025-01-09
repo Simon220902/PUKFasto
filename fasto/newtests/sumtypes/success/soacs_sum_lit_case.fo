@@ -1,4 +1,4 @@
-type option = Some of int | None
+data option = Some of int | None
 // Map CHECK
 // Reduce CHECK
 // Replicate CHECK

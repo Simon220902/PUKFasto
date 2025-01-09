@@ -1,6 +1,6 @@
 type a = c
 type c = (a, a, a) 
-type b = A of int | B of a
+data b = A of int | B of a
 
 fun int f (a a) =
     case a of

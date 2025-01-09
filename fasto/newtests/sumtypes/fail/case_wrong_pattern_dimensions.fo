@@ -1,4 +1,4 @@
-type option<<'a>> = Some of 'a | None
+data option<<'a>> = Some of 'a | None
 
 fun int main() =
     let ic_opt = Some<<(int, char)>> (10, 'a') in

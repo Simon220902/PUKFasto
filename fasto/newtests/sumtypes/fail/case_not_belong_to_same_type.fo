@@ -1,6 +1,6 @@
-type a = A
+data a = A
        | B of int
-type b = C of (int, int)
+data b = C of (int, int)
        | D of (int, int, int)
 
 fun int main() =

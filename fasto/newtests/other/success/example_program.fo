@@ -1,4 +1,4 @@
-type tree<<'a>> = Branch of (tree<<'a>>, 'a , tree<<'a>>) | Leaf of 'a
+data tree<<'a>> = Branch of (tree<<'a>>, 'a , tree<<'a>>) | Leaf of 'a
 type c = char
 fun 'a write_inorder<<'a>>(tree<<'a>> t) =
     case t of

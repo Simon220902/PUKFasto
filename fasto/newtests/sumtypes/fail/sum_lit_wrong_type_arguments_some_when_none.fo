@@ -1,4 +1,4 @@
-type option = Some of int | None
+data option = Some of int | None
 
 fun int main() =
     let _ = Some<<int>> 10 in

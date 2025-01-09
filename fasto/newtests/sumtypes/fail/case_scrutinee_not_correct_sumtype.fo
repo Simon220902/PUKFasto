@@ -1,6 +1,6 @@
-type option = Some of int
+data option = Some of int
             | None
-type either = Left of int | Right of char
+data either = Left of int | Right of char
 fun int main() =
     let a = Left 10 in
     case a of

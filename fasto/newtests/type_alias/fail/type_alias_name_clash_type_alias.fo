@@ -1,6 +1,6 @@
 type a = b
 
-type b = A of int | B of a
+data b = A of int | B of a
 
 type a = int
 

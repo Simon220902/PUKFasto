@@ -1,5 +1,5 @@
 type a = b
-type b = A of int | B of a
+data b = A of int | B of a
 
 fun int f (a a) =
     case a of
