@@ -1,0 +1,31 @@
+type string = [char]
+
+type exp = Plus of (exp, exp) | Map of (exp, funarg) | Arr of [int] | Var of char | Int of int
+type funarg = Lambda of exp | FunName of string
+
+fun bool write_equal<<'a>>('a v1, 'a v2) =
+    let b = (v1 == v2) in
+    let _ = write("It is ", b, " that: ", v1, "==", v2, "\n") in
+    b
+
+fun bool writeEqualExps(exp e1, exp e2) = write_equal<<exp>>(e1, e2)
+
+fun bool writeEqualFunargs(funarg e1, funarg e2) = write_equal<<funarg>>(e1, e2)
+
+fun bool main() =
+    let program1a = Map (Arr {1,2,3}, Lambda (Plus (Var 'a', Int 1))) in
+    let program1b = Map (Arr {1,2,3}, Lambda (Plus (Var 'b', Int 1))) in
+    let res = writeEqualExps(program1a, program1b) in
+    let program2a = Lambda (Int 1) in
+    let program2b = FunName "some_func" in
+    let _ = writeEqualFunargs(program2a, program2b) in
+    let program3_1_a = Map (Arr {1,2,3}, Lambda (Map (Arr {3,4,5}, Lambda (Map (Arr {6,7,8}, Lambda (Map (Arr {9,10,11}, Lambda (Int 12)))))))) in
+    let program3_1_b = Map (Arr {1,2,3}, Lambda (Map (Arr {3,4,5}, Lambda (Map (Arr {6,7,8}, Lambda (Map (Arr {9,10,11}, Lambda (Int 13)))))))) in
+    let _ = writeEqualExps(program3_1_a, program3_1_b) in
+    let program3_2_a = Map (Arr {1,2,3}, Lambda (Map (Arr {3,4,5}, Lambda (Map (Arr {6,7,8}, Lambda (Map (Arr {9,10,11}, Lambda (Int 12)))))))) in
+    let program3_2_b = Map (Arr {1,2,3}, Lambda (Map (Arr {3,4,5}, Lambda (Map (Arr {6,7,8}, Lambda (Map (Arr {9,10,11}, Lambda (Int 12)))))))) in
+    let _ = writeEqualExps(program3_2_a, program3_2_b) in
+    let program4a = Plus (Int (reduce(fn int (int acc, int elem) => acc + elem, 0, {1,2,3,4})), Int (44)) in
+    let program4b = Plus (Int (10), Int (11*2*2)) in
+    writeEqualExps(program4a, program4b)
+

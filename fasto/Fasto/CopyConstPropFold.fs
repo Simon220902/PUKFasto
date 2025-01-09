@@ -32,6 +32,13 @@ let rec substituteTypeVars tvtab abstp =
   | TypeId (tp_id, tp_args) ->
     TypeId (tp_id, List.map (substituteTypeVars tvtab) tp_args)
 
+let rec isPropagatable bool e : bool = 
+    match e with
+    | TupleLit (es, tp, pos) -> List.fold isPropagatable bool es
+    | SumLit (_, _, Some e', _) -> isPropagatable bool e'
+    | Var _ | Constant _ | SumLit _ -> bool
+    | _ -> false
+
 let rec copyConstPropFoldExp (const_tabs : ConstantTables)
                              (vtable : VarTable)
                              (e      : MonomorphizedExp) =
@@ -63,7 +70,7 @@ let rec copyConstPropFoldExp (const_tabs : ConstantTables)
     | TupleEntry (e, e_tp, i, pos) ->
         let e' = copyConstPropFoldExp' vtable e
         match e' with
-        | Constant (TupleVal vals, p) -> Constant (vals.[i], p)
+        | TupleLit (es, tp, pos) when isPropagatable true e' -> es.[i]
         | _ -> TupleEntry (e', e_tp, i, pos)
 
     | Let (pat, ed, tp, body, pos) ->
