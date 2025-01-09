@@ -23,8 +23,9 @@ type VarTable = SymTab.SymTab<RegTree>
 type PureConsOffsetTable = SymTab.SymTab<int> // This saves the index into the pure constructor table for each pure constructor.
 type ConstantTables = { ttab: TypeTable<AbsType>; ctab: ConsTable ; pcofftab : PureConsOffsetTable}
 
-type OtherCodeSections = { jump_tables : Instruction list ; sum_type_equality_functions_code : Instruction list ; sum_type_equality_table : Map<(TypeName*Type list), addr> }
-let mutable other_code_sections = { jump_tables = [] ; sum_type_equality_functions_code = [] ; sum_type_equality_table = Map.empty}
+type WriteOrEqual = W | EQ
+type OtherCodeSections = { jump_tables : Instruction list ; sum_type_write_equal_functions_code : Instruction list ; sum_type_write_equal_fun_table : Map<(TypeName*(Type list)*WriteOrEqual), addr> ; constructor_str_table : Map<TypeName, addr> ; constructor_strings_table : (addr*ConsName) list }
+let mutable other_code_sections = { jump_tables = [] ; sum_type_write_equal_functions_code = [] ; sum_type_write_equal_fun_table = Map.empty ; constructor_str_table = Map.empty ; constructor_strings_table = [] }
 
 // type TypeDec<'T>  = TypeName*((TypeParam list)*TypeInTypeDec<'T>)
 let pureConsOffsetTable (tdecs : TypeDec<AbsType> list) : PureConsOffsetTable * (Instruction list) =
@@ -787,10 +788,151 @@ let rec compileExp  (const_tabs : ConstantTables)
         @ [ LABEL write_closing_bracket ]
         @ [ LA (Ra0, "m.rcurly")
           ; JAL ("p.message", [Ra0]) ]
-      | TypeId (tp_id, tp_args) -> // We write out the pointer for tests purposes.
-        [ LA (Ra0, "m.typeid_write_test_msg")
-          ; JAL ("p.message", [Ra0]) ]
-        @ [ MV(Ra0,(unpackRegTreeSingle rt)); JAL("p.putint", [Ra0]) ]
+      | TypeId (tpid, tp_args) -> // We write out the pointer for tests purposes.
+        let arg_reg = RN minReg
+        let generateSumTypeWriteFunction write_function_label =
+          let (tppars, cons_abstp_opt_lst) = // Removed finding of type id.
+                match SymTab.lookup tpid ttab with
+                | Some (tp_pars, Sum cons_abstp_opt_lst) -> (tp_pars, cons_abstp_opt_lst)
+                | _ -> failwith (sprintf "No sum type with type id %s is in the type table." tpid)
+          let (cons_lst, _) = List.unzip cons_abstp_opt_lst
+          let tvtab = SymTab.fromList (List.zip tppars tp_args)
+          // If constructor has payload we put a space after the constructor directly in the string constant
+          let updateConstructorStringTables cons_abstp_opt_lst =
+            // The string constants
+            let geneateConstructorString cons = 
+              let normalChars =
+                  String.map (fun c -> if System.Char.IsLetterOrDigit c then c else 'X') cons
+              let str0  = normalChars.Substring(0, min 7 normalChars.Length)
+              let label = newName ("s.constructor_"+str0)
+              (label, cons)
+            let constructor_label_strings =
+              List.map (fun (cons, abstp_opt) ->
+                let cons' =
+                  match abstp_opt with
+                  | Some _ -> cons+" "
+                  | None -> cons
+                geneateConstructorString cons'
+              )cons_abstp_opt_lst
+            let (constructor_str_labels, _) = List.unzip constructor_label_strings
+            // Address table (We add them to the jump tables)
+            let cons_str_addr_tab_label = newName (sprintf "d.constructor_str_tab_line_%s" tpid)
+            // Updating different code_sections
+            other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL cons_str_addr_tab_label ; WORDLABELS constructor_str_labels]
+                                                          ; constructor_strings_table = other_code_sections.constructor_strings_table @ constructor_label_strings
+                                                          ; constructor_str_table = Map.add tpid cons_str_addr_tab_label other_code_sections.constructor_str_table }
+            // Return label of string address table
+            cons_str_addr_tab_label
+          
+          let cons_str_addr_tab_label = updateConstructorStringTables cons_abstp_opt_lst
+          // Write code for sum types
+          let sum_val_addr_reg = newReg "sum_val"
+          let cons_id_reg = newReg "cons_id"
+          let cons_str_addr_reg =  newReg "cons_str_addr"
+
+          let load_cons_id_code = [LW (cons_id_reg, sum_val_addr_reg, 0)]
+          let load_cons_str_addr_code =
+            [ LA (cons_str_addr_reg, cons_str_addr_tab_label )
+            ; SLLI (cons_id_reg, cons_id_reg, 2)
+            ; ADD (cons_str_addr_reg, cons_str_addr_reg, cons_id_reg)
+            ; LW (cons_str_addr_reg, cons_str_addr_reg, 0)]
+          let write_cons_str_code = [ MV (Ra0, cons_str_addr_reg)
+                                    ; JAL("p.putstring", [Ra0]) ]
+          
+          // let match_cons_id_code = ...
+          // let write_payload_code = ...  // This needs to be a match statement on the consid.
+          //                               // Where each case (if it has payload we recursively call genWriteCodeCompositeTypes rt tp)
+          // *sum_val
+          // cons_id = sum_val[0]
+          // cons_str = cons_strings[cons_id]
+          // write cons_str
+          // match cons_id with
+          // | ... p1 -> write p1
+          // | ... p2 -> write p2
+          // matchend
+          let case_end_label = newLab "case_end_write"
+          let cons_write_labels = List.map (fun cons -> newLab (sprintf "%s_write" cons)) cons_lst
+          let cons_label_map = List.zip cons_lst cons_write_labels |> Map.ofList
+          let jmp_tab_label = newName (sprintf "d.jmp_tab_write_%s" tpid)
+          other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL jmp_tab_label ; WORDLABELS cons_write_labels]}
+          let case_addr_reg = newReg "case_addr_reg"
+          let jmp_cons_write_code = [ LA (case_addr_reg, jmp_tab_label) // Need to load address of jmp table.
+                                    // cons_id_reg has already been multiplied with 4 when finding the cons string
+                                    ; ADD (case_addr_reg, case_addr_reg, cons_id_reg)
+                                    ; LW (case_addr_reg, case_addr_reg, 0) // Load address of the case_exp_section.
+                                    ; JR (case_addr_reg, [sum_val_addr_reg], cons_write_labels) // Jump to case_exp_section.
+                                    ]
+          let eval_case_write_code =
+            List.collect (fun (cons, abstp_opt) ->
+              match abstp_opt with
+              | None -> [ LABEL (Map.find cons cons_label_map) ; J case_end_label ]
+              | Some abstp ->
+                let tp = substituteTypeVars tvtab abstp
+                let rt = newRegTree (sprintf "%s_payload" cons) tp
+                let load_payload_code =
+                    List.mapi (fun i payload_reg ->
+                      LW (payload_reg, sum_val_addr_reg, (1+i)*4)
+                    ) (regTreeTraversal rt)
+                let open_parenthesis_code =
+                  match tp with
+                  | TypeId _ -> 
+                    [ LA (Ra0, "m.lparen")
+                    ; JAL ("p.message", [Ra0]) ]
+                  | _ -> []
+                let close_parenthesis_code =
+                  match tp with
+                  | TypeId _ -> 
+                    [ LA (Ra0, "m.rparen")
+                    ; JAL ("p.message", [Ra0]) ]
+                  | _ -> []
+                
+                [ LABEL (Map.find cons cons_label_map) ]
+                @ load_payload_code
+                @ open_parenthesis_code
+                @ genWriteCodeCompositeTypes rt tp
+                @ close_parenthesis_code
+                @ [J case_end_label]
+            ) cons_abstp_opt_lst
+          
+          // ONLY PRINTING CONSTRUCTOR AT THE MOMENT
+          let body =
+            [MV (sum_val_addr_reg, arg_reg)]
+            @ load_cons_id_code
+            @ load_cons_str_addr_code
+            @ write_cons_str_code
+            @ jmp_cons_write_code
+            @ eval_case_write_code
+            @ [ LABEL case_end_label ]
+          
+          let (write_body_reg_alloced, _, maxr, spilled) = RegAlloc.registerAlloc body (Set.singleton arg_reg) minReg maxCaller maxReg 0
+          let (savecode, restorecode, offset) = stackSave (maxCaller+1) maxr [] [] (-4(*Rra*) )
+          if spilled > 0 then printWarning (sprintf "%i Register(s) spilled during Code Generation for Write function for %s%s" spilled tpid (ppTpArgs ppType (Some tp_args)))
+          // HAVE TO SAVE CALLER SAVES REGISTERS.... (use the functions stacksave... from compile fun.)
+          [ COMMENT (sprintf "Write for %s%s " tpid (ppTpArgs ppType (Some tp_args)))
+          ; LABEL write_function_label ]
+          @ [ SW (Rra, Rsp, -4) ] // SAVE RA ON STACK
+          @ savecode
+          @ [ADDI (Rsp,Rsp,offset-4*spilled)]
+          @ write_body_reg_alloced
+          @ [ ADDI (Rsp,Rsp,-offset+4*spilled) ]
+          @ restorecode           (* restore callee-saves registers *)
+          @ [ LW (Rra, Rsp, -4)
+            ; JR (Rra, [], []) ](* restore return addr *)
+
+        // Check whether the write "function" already exists.
+        let write_function_label =
+          match Map.tryFind (tpid, tp_args, W) other_code_sections.sum_type_write_equal_fun_table with
+          | Some write_function_label -> write_function_label
+          | None ->
+            let write_function_label = newLab (sprintf "w.%s" tpid)
+            other_code_sections <- {other_code_sections with sum_type_write_equal_fun_table = Map.add (tpid, tp_args, W) write_function_label other_code_sections.sum_type_write_equal_fun_table}
+            let write_function_code = generateSumTypeWriteFunction write_function_label
+            other_code_sections <- {other_code_sections with sum_type_write_equal_functions_code = other_code_sections.sum_type_write_equal_functions_code@write_function_code}
+            write_function_label
+
+        [ MV (arg_reg, unpackRegTreeSingle rt)      // Move rt into argument register
+        ; JAL (write_function_label, [arg_reg]) ]  // Call write_function
+        //Map (Arr {1,2,3}, Lambda (Plus (Var 'a', Int 1))) in
 
 
     let genWriteCode rt tp =
@@ -982,13 +1124,13 @@ let rec compileExp  (const_tabs : ConstantTables)
             collected_code
           
           let equality_function_label =
-            match Map.tryFind (tpid, tpargs) other_code_sections.sum_type_equality_table with
+            match Map.tryFind (tpid, tpargs, EQ) other_code_sections.sum_type_write_equal_fun_table with
             | Some equality_function_label -> equality_function_label
             | None ->
               let equality_function_label = newLab (sprintf "e.%s" tpid)
-              other_code_sections <- {other_code_sections with sum_type_equality_table = Map.add (tpid, tpargs) equality_function_label other_code_sections.sum_type_equality_table}
+              other_code_sections <- {other_code_sections with sum_type_write_equal_fun_table = Map.add (tpid, tpargs, EQ) equality_function_label other_code_sections.sum_type_write_equal_fun_table}
               let equality_function_code = generateSumTypeEqualityFunction equality_function_label
-              other_code_sections <- {other_code_sections with sum_type_equality_functions_code = other_code_sections.sum_type_equality_functions_code@equality_function_code}
+              other_code_sections <- {other_code_sections with sum_type_write_equal_functions_code = other_code_sections.sum_type_write_equal_functions_code@equality_function_code}
               equality_function_label
 
           [ MV (arg1_reg, unpackRegTreeSingle rt1)  // Move rt1 and rt2 into argument registers
@@ -1424,7 +1566,7 @@ let compile (prog : MonomorphizedProg) : Instruction list =
     @ [COMMENT "User functions"]
     @ funsCode
     @ [COMMENT "Sum type equality functions"]
-    @ other_code_sections.sum_type_equality_functions_code
+    @ other_code_sections.sum_type_write_equal_functions_code
       (* pre-defined ord: char -> int and chr: int -> char *)
     @ [COMMENT "Library functions in Fasto namespace"]
     @ [LABEL "f.ord"; (* char returned unmodified, interpreted as int *)
@@ -1539,6 +1681,9 @@ let compile (prog : MonomorphizedProg) : Instruction list =
         LABEL "m.DivZero";
         ASCIIZ "division by zero"
        ]
+    @ (* Collected constructor string literals for Write *)
+       (COMMENT "Collected constructor string literals for Write (including lengths)" ::
+        List.collect buildString other_code_sections.constructor_strings_table)
     @ (* Collected string literals from Fasto program *)
        (COMMENT "String literals (including lengths) from program" ::
         List.concat stringdata)

@@ -1,15 +1,16 @@
 type tree<<'a>> = B of (tree<<'a>>, 'a , tree<<'a>>) | L of 'a
-fun char write_inorder(tree<<char>> t) =
+type c = char // THINK ABOUT IF IT OBSCURES THE PICTURE WITH Constructor's type arguments
+fun 'a write_inorder<<'a>>(tree<<'a>> t) =
     case t of
       B (t1, c, t2) =>
-        let _ = write_inorder(t1) in
+        let _ = write_inorder<<'a>>(t1) in
         let _ = write(c) in
-        write_inorder(t2)
+        write_inorder<<'a>>(t2)
     | L c => write(c)
     esac
-fun char main() =
-    let t = B<<char>> (
-                B<<char>> (L<<char>> '!', 'F', L<<char>> 'A'),
-                'S', B<<char>> (L<<char>> 'T', 'O', L<<char>> '!')
+fun c main() =
+    let t = B<<c>> (
+                B<<c>> (L<<c>> '!', 'F', L<<c>> 'A'),
+                'S', B<<c>> (L<<c>> 'T', 'O', L<<c>> '!')
             )
-    in write_inorder(t)
+    in write_inorder<<c>>(t)
