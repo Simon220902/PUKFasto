@@ -121,9 +121,9 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 // WHAT EXACTLY SHOULD THE TYPE DECLARATIONS BE? A separate declaration thing? and how should we implement this in the parser.
 %start Prog
 %type <AbSyn.UntypedProg> Prog
-%type <(AbSyn.TypeDec<Untype> list) * (AbSyn.UntypedFunDec list)> TypeOrFunDecs
-%type <AbSyn.TypeDec<Untype>> SumTypeDec
-%type <AbSyn.TypeDec<Untype>> AliasDec
+%type <(AbSyn.TypeDec list) * (AbSyn.UntypedFunDec list)> TypeOrFunDecs
+%type <AbSyn.TypeDec> SumTypeDec
+%type <AbSyn.TypeDec> AliasDec
 %type <AbSyn.UntypedFunDec> Fun
 %type <AbSyn.AbsType> AbsType
 %type <AbSyn.UntypedExp> Exp
@@ -160,23 +160,24 @@ Fun : AbsType FunID LDBLBRACKET TypeVars RDBLBRACKET LPAR Paramz RPAR EQ Exp
     | AbsType FunID LPAR Paramz RPAR EQ Exp
            { FunDec (fst $2, [], Type $1, $4, $7, snd $2) }
 ;
-SumTypeDec  : TypeID EQ SumTypeCases
+// Right now we don't track positions of Type declarations.
+SumTypeDec : TypeID EQ SumTypeCases
               { (fst $1, ([], Sum ($3))) }
-            | TypeID LDBLBRACKET TypeVars RDBLBRACKET EQ SumTypeCases
+           | TypeID LDBLBRACKET TypeVars RDBLBRACKET EQ SumTypeCases
               { (fst $1, ($3, Sum ($6))) }
 ;
 AliasDec    : TypeID EQ AbsType
-              { (fst $1, ([], Alias (Type ($3)))) }
+              { (fst $1, ([], Alias ($3))) }
             | TypeID LDBLBRACKET TypeVars RDBLBRACKET EQ AbsType
-              { (fst $1, ($3, Alias (Type ($6)))) } 
+              { (fst $1, ($3, Alias ($6))) } 
 ;
 
 SumTypeCases : ConsID OF AbsType BAR SumTypeCases
-                { (fst $1, Some (Type $3))::$5 }
+                { (fst $1, Some ($3))::$5 }
              | ConsID            BAR SumTypeCases
                 { (fst $1, None)::$3 }
              | ConsID OF AbsType
-                { [(fst $1, Some (Type $3))] }
+                { [(fst $1, Some ($3))] }
              | ConsID
                 { [(fst $1, None)] }
 ;

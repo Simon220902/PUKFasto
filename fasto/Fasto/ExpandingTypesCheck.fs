@@ -98,7 +98,7 @@ and collectEdgesFunArg (node_map : NodeMap) (graph : Graph) (src_nodes : Node li
   | FunName (fname, tp_args_opt) -> addEdgeToGraph src_nodes node_map fname tp_args_opt graph
   | Lambda (_, _, body, _) -> collectEdgesExp node_map graph src_nodes body
 
-let collectEdgesTypeInTypeDec (node_map : NodeMap) (graph : Graph) (src_nodes : Node list) (tp_in_tp_dec : TypeInTypeDec<AbsType>) : Graph =
+let collectEdgesTypeInTypeDec (node_map : NodeMap) (graph : Graph) (src_nodes : Node list) (tp_in_tp_dec : TypeInTypeDec) : Graph =
     let rec collectSumTypes graph = function
         | Base _ -> graph
         | Array tp -> collectSumTypes graph tp
@@ -138,7 +138,7 @@ let expandingTypesCheckFunDecs (fdecs : (FunDec<AbsType> list)) : unit =
             (List.map (fun tp_param -> (fname, tp_param)) tp_params, body, fname))
     expandingTypesCheck fdecs fun_decl_pat_fun collectEdgesExp "function"
 
-let expandingTypesCheckTypeDecs (tdecs : (TypeDec<AbsType> list)) : unit =
+let expandingTypesCheckTypeDecs (tdecs : (TypeDec list)) : unit =
     let type_decl_pat_fun = 
         (fun (tp_name, (tp_params, tp_in_tpdec)) -> 
             (List.map (fun tp_param -> (tp_name, tp_param)) tp_params, tp_in_tpdec, tp_name))

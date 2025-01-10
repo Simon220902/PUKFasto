@@ -174,7 +174,7 @@ let compile (filename : string) optimiser : Unit =
 
 let interpret (filename : string) : Unit =
     let pgm = parseFastoFile filename
-    printfn "Program is:\n\n%s" (ppProg ppUntype ppUntype pgm)
+    printfn "Program is:\n\n%s" (ppProg ppUntype pgm)
     printfn "\n+-----------------------------------------+"
     printfn "\n| You might need to enter some input now. |"
     printfn "\n+-----------------------------------------+"
@@ -196,7 +196,7 @@ let printOptimised (argFilename : string) optimiser : Unit =
     ExpandingTypesCheck.expandingTypesCheckFunDecs (snd pgm_decorated)
     let pgm_monomorphized = Monomorphization.monomorphizeProg pgm_decorated
     let pgm_optimised = optimiser pgm_monomorphized
-    printfn "%s\n" (ppProg ppAbsType ppType pgm_optimised)
+    printfn "%s\n" (ppProg ppType pgm_optimised)
 
 let printMonomorphized (argFilename : string) : Unit =
     let pgm = parseFastoFile argFilename
@@ -204,7 +204,7 @@ let printMonomorphized (argFilename : string) : Unit =
     let pgm_decorated = TypeChecker.checkProg pgm
     ExpandingTypesCheck.expandingTypesCheckFunDecs (snd pgm_decorated)
     let pgm_monomorphized = Monomorphization.monomorphizeProg pgm_decorated
-    printfn "%s\n" (ppProg ppAbsType ppType pgm_monomorphized)
+    printfn "%s\n" (ppProg ppType pgm_monomorphized)
 
 let withoutOptimisations (prog : MonomorphizedProg) = prog
 

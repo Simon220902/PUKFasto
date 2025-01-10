@@ -17,7 +17,7 @@ type Propagatee =
   | SumProp   of ConsName * (Propagatee option) * ((Type list) option)
 
 type VarTable = SymTab.SymTab<Propagatee>
-type ConstantTables = { ctab : ConsTable ; ttab : TypeTable<AbsType>}
+type ConstantTables = { ctab : ConsTable ; ttab : TypeTable}
 
 // COPIED FROM TypeChecker:
 let rec substituteTypeVars tvtab abstp =
