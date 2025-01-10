@@ -21,14 +21,14 @@ type RegTree = TupleReg of (RegTree list) | Place of reg
 
 type VarTable = SymTab.SymTab<RegTree>
 type PureConsOffsetTable = SymTab.SymTab<int> // This saves the index into the pure constructor table for each pure constructor.
-type ConstantTables = { ttab: TypeTable<AbsType>; ctab: ConsTable ; pcofftab : PureConsOffsetTable}
+type ConstantTables = { ttab: TypeTable; ctab: ConsTable ; pcofftab : PureConsOffsetTable}
 
 type WriteOrEqual = W | EQ
 type OtherCodeSections = { jump_tables : Instruction list ; sum_type_write_equal_functions_code : Instruction list ; sum_type_write_equal_fun_table : Map<(TypeName*(Type list)*WriteOrEqual), addr> ; constructor_str_table : Map<TypeName, addr> ; constructor_strings_table : (addr*ConsName) list }
 let mutable other_code_sections = { jump_tables = [] ; sum_type_write_equal_functions_code = [] ; sum_type_write_equal_fun_table = Map.empty ; constructor_str_table = Map.empty ; constructor_strings_table = [] }
 
 // type TypeDec<'T>  = TypeName*((TypeParam list)*TypeInTypeDec<'T>)
-let pureConsOffsetTable (tdecs : TypeDec<AbsType> list) : PureConsOffsetTable * (Instruction list) =
+let pureConsOffsetTable (tdecs : TypeDec list) : PureConsOffsetTable * (Instruction list) =
   let (num_pc, pc_offset_lst, pc_id_lst) =
     List.fold ( fun (num_pc, pc_offset_lst, pc_id_lst) (_, (_, tp_in_tp_dec)) ->
       match tp_in_tp_dec with

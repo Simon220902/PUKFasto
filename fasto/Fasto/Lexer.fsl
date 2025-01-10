@@ -49,6 +49,7 @@ let keyword (s, pos) =
        | "false"        -> Parser.FALSE pos
        | "not"          -> Parser.NOT pos
        | "type"         -> Parser.TYPE pos
+       | "data"         -> Parser.DATA pos
        | "of"           -> Parser.OF pos
        | "case"         -> Parser.CASE pos
        | "esac"         -> Parser.ESAC pos

@@ -25,7 +25,7 @@ exception MyError of string * Position
 type FunTable = SymTab.SymTab<(FunName list * AbsType * AbsType list * Position)>
 type VarTable = SymTab.SymTab<AbsType>
 type TypeVarTable = SymTab.SymTab<AbsType>
-type ConstantTables = { ttab: TypeTable<AbsType>; ctab: ConsTable; ftab: FunTable}
+type ConstantTables = { ttab: TypeTable; ctab: ConsTable; ftab: FunTable}
 
 (* Table of predefined conversion functions *)
 let initFunctionTable : FunTable =
@@ -85,7 +85,7 @@ let rec typeToAbsType (tp : Type) : AbsType =
   | TypeVar e -> TypeVar (impossible e)
   | TypeId (tp_id, tp_args) -> TypeId (tp_id, List.map typeToAbsType tp_args)
 
-let rec substituteTypeVars (ttab : TypeTable<AbsType>) tvtab abstp =
+let rec substituteTypeVars (ttab : TypeTable) tvtab abstp =
   match abstp with
   | Base btp -> Base btp
   | Array abstp -> Array (substituteTypeVars ttab tvtab abstp)
@@ -97,7 +97,7 @@ let rec substituteTypeVars (ttab : TypeTable<AbsType>) tvtab abstp =
       failwith "Type variable not bound to type. Should have been caught by type checker."
   | TypeId (tp_id, tp_args) -> TypeId (tp_id, List.map (substituteTypeVars ttab tvtab) tp_args)
   
-let rec removeTypeAlias (ttab : TypeTable<AbsType>) abstp =
+let rec removeTypeAlias (ttab : TypeTable) abstp =
   match abstp with
   | Base _ | TypeVar _ -> abstp
   | Array abstp' -> Array (removeTypeAlias ttab abstp')
@@ -591,7 +591,7 @@ and checkFunWithVtable  (const_tabs : ConstantTables)
 (* Convert a funDec into the (fname, ([arg types], result type),
    pos) entries that the function table, ftab, consists of, and
    update the function table with that entry. *)
-let updateFunctionTable  (ttab   : TypeTable<AbsType>)
+let updateFunctionTable  (ttab   : TypeTable)
                          (ftab   : FunTable)
                          (fundec : UntypedFunDec)
                        : FunTable =
@@ -648,8 +648,7 @@ let checkFun  (const_tabs : ConstantTables)
     checkFunWithVtable const_tabs (SymTab.empty()) funpos fundec
 
 let checkProg (prog : UntypedProg) : TypedProg =
-    let (untyped_tdecs, fdecs) = prog
-    let tdecs = tdecsUntypedToAbsType untyped_tdecs
+    let (tdecs, fdecs) = prog
     let ttab = buildTtab tdecs 
     let ftab = List.fold (updateFunctionTable ttab) initFunctionTable fdecs
     let const_tabs = {ttab = ttab; ctab = buildCtab tdecs; ftab = ftab}

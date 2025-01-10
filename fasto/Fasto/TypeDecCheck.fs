@@ -5,7 +5,7 @@ open ExpandingTypesCheck
 
 exception MyError of string
 
-let validateTypeDecs (tdecs : TypeDec<AbsType> list) : unit =
+let validateTypeDecs (tdecs : TypeDec list) : unit =
   let rec extractTypeVarsFromType abstp : Set<'V> =
     match abstp with
       | Base _ -> Set.empty
@@ -58,7 +58,7 @@ let validateTypeDecs (tdecs : TypeDec<AbsType> list) : unit =
     else ()
   ) (List.countBy fst cons_tpid_ls)
   // Go through Aliases in order and check that they make sense and only refer to things already defined.
-  let rec checkTypeIdsInType (ttab :TypeTable<'T>) tp_name abstp =
+  let rec checkTypeIdsInType (ttab :TypeTable) tp_name abstp =
     match abstp with
     | TypeId (tp_id, tp_args) ->
       match SymTab.lookup tp_id ttab with
@@ -86,8 +86,7 @@ let validateTypeDecs (tdecs : TypeDec<AbsType> list) : unit =
     ) cons_abstp_opt_lst
   ) sum_type_tdecs 
 
-let checkTypeDecs (untyped_tdecs : TypeDec<Untype> list) : unit =
-  let tdecs = tdecsUntypedToAbsType untyped_tdecs
+let checkTypeDecs (tdecs : TypeDec list) : unit =
   try
     validateTypeDecs tdecs |> ignore
     expandingTypesCheckTypeDecs tdecs |> ignore

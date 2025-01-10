@@ -1,7 +1,7 @@
 type string = [char]
 
-type exp = Plus of (exp, exp) | Map of (exp, funarg) | Arr of [int] | Var of char | Int of int
-type funarg = Lambda of exp | FunName of string
+data exp = Plus of (exp, exp) | Map of (exp, funarg) | Arr of [int] | Var of char | Int of int
+data funarg = Lambda of exp | FunName of string
 
 fun bool main() =
     let program1a = Map (Arr {1,2,3}, Lambda (Plus (Var 'a', Int 1))) in

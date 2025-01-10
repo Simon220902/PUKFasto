@@ -1,13 +1,13 @@
 //Array type payload
-type rt<<'a>> = R of [rt<<'a>>]
+data rt<<'a>> = R of [rt<<'a>>]
 //Tuple type payload
-type tp<<'a, 'b>> = A of ('a, 'b) | B of ('b, 'a) | AB of (('a, 'b), ('b, 'a)) | C of sp<<'a, 'b>>
+data tp<<'a, 'b>> = A of ('a, 'b) | B of ('b, 'a) | AB of (('a, 'b), ('b, 'a)) | C of sp<<'a, 'b>>
 //SumType type payload
-type sp<<'a, 'b>> = Srt of rt<<'a>> | Stp of tp<<'b, 'a>>
+data sp<<'a, 'b>> = Srt of rt<<'a>> | Stp of tp<<'b, 'a>>
 type tpalias = sp<<int, bool>>
 //TypeAlias type payload
-type eitherOption<<'a, 'b, 'c>> = Opt of option<<'a>> | Eit of either<<'b, 'c>> | Alias of tpalias
-type either<<'a, 'b>> = Left of 'a | Right of 'b
-type option<<'a>> = Some of 'a | None
+data eitherOption<<'a, 'b, 'c>> = Opt of option<<'a>> | Eit of either<<'b, 'c>> | Alias of tpalias
+data either<<'a, 'b>> = Left of 'a | Right of 'b
+data option<<'a>> = Some of 'a | None
 
 fun int main() = write(1)

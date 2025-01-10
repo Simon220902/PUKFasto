@@ -95,7 +95,7 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 %token <char * Position> CHARLIT
 %token <string * Position> STRINGLIT TYPEVAR LOWERID UPPERID
 //keywords
-%token <Position> BOOL CHAR ELSE FN FUN IF IN INT LET THEN TRUE FALSE TYPE OF CASE ESAC
+%token <Position> BOOL CHAR ELSE FN FUN IF IN INT LET THEN TRUE FALSE TYPE DATA OF CASE ESAC
 //specials
 %token <Position> IOTA LENGTH MAP READ REDUCE FILTER SCAN REPLICATE WRITE
 //symbols
@@ -121,9 +121,9 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 // WHAT EXACTLY SHOULD THE TYPE DECLARATIONS BE? A separate declaration thing? and how should we implement this in the parser.
 %start Prog
 %type <AbSyn.UntypedProg> Prog
-//%type <AbSyn.UntypedFunDec list> FunDecs
-%type <(AbSyn.TypeDec<Untype> list) * (AbSyn.UntypedFunDec list)> TypeOrFunDecs
-%type <AbSyn.TypeDec<Untype>> TypeDec
+%type <(AbSyn.TypeDec list) * (AbSyn.UntypedFunDec list)> TypeOrFunDecs
+%type <AbSyn.TypeDec> SumTypeDec
+%type <AbSyn.TypeDec> AliasDec
 %type <AbSyn.UntypedFunDec> Fun
 %type <AbSyn.AbsType> AbsType
 %type <AbSyn.UntypedExp> Exp
@@ -139,7 +139,8 @@ let make_tuple_constant pos (constant_vals : (AbSyn.Value * AbSyn.Type) list) =
 
 VarID  : LOWERID  { $1 } ;
 FunID  : LOWERID  { $1 } ;
-TypeID : LOWERID  { $1 } ;
+TypeID : LOWERID  { $1 }
+       | UPPERID  { $1 } ;
 ConsID : UPPERID  { $1 } ;
 
 Prog :    TypeOrFunDecs EOF   { $1 }
@@ -147,7 +148,9 @@ Prog :    TypeOrFunDecs EOF   { $1 }
 
 TypeOrFunDecs : FUN Fun TypeOrFunDecs
                     { (fst $3, $2 :: (snd $3)) }
-                | TYPE TypeDec TypeOrFunDecs
+                | TYPE AliasDec TypeOrFunDecs
+                  { ($2 :: (fst $3),  snd $3) }
+                | DATA SumTypeDec TypeOrFunDecs
                   { ($2 :: (fst $3),  snd $3) }
                 |     {([], [])}
 ;
@@ -158,22 +161,23 @@ Fun : AbsType FunID LDBLBRACKET TypeVars RDBLBRACKET LPAR Paramz RPAR EQ Exp
            { FunDec (fst $2, [], Type $1, $4, $7, snd $2) }
 ;
 // Right now we don't track positions of Type declarations.
-TypeDec : TypeID EQ AbsType
-           { (fst $1, ([], Alias (Type ($3)))) }
-        | TypeID LDBLBRACKET TypeVars RDBLBRACKET EQ AbsType
-           { (fst $1, ($3, Alias (Type ($6)))) }
-        | TypeID EQ SumTypeCases
-           { (fst $1, ([], Sum ($3))) }
-        | TypeID LDBLBRACKET TypeVars RDBLBRACKET EQ SumTypeCases
-           { (fst $1, ($3, Sum ($6))) }
+SumTypeDec : TypeID EQ SumTypeCases
+              { (fst $1, ([], Sum ($3))) }
+           | TypeID LDBLBRACKET TypeVars RDBLBRACKET EQ SumTypeCases
+              { (fst $1, ($3, Sum ($6))) }
+;
+AliasDec    : TypeID EQ AbsType
+              { (fst $1, ([], Alias ($3))) }
+            | TypeID LDBLBRACKET TypeVars RDBLBRACKET EQ AbsType
+              { (fst $1, ($3, Alias ($6))) } 
 ;
 
 SumTypeCases : ConsID OF AbsType BAR SumTypeCases
-                { (fst $1, Some (Type $3))::$5 }
+                { (fst $1, Some ($3))::$5 }
              | ConsID            BAR SumTypeCases
                 { (fst $1, None)::$3 }
              | ConsID OF AbsType
-                { [(fst $1, Some (Type $3))] }
+                { [(fst $1, Some ($3))] }
              | ConsID
                 { [(fst $1, None)] }
 ;

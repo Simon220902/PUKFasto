@@ -97,11 +97,10 @@ type empty = Empty of empty
 type Type = GType<empty>
 type Untype = Unit | Type of AbsType
 
-// type TypeDec<'T>  = TypeName*((TypeParam list)*'T)
-type TypeInTypeDec<'T>  = Alias of 'T | Sum of (ConsName * ('T option)) list
-type TypeDec<'T>  = TypeName*((TypeParam list)*TypeInTypeDec<'T>)
+type TypeInTypeDec  = Alias of AbsType | Sum of (ConsName * (AbsType option)) list
+type TypeDec  = TypeName*((TypeParam list)*TypeInTypeDec)
 
-type TypeTable<'T> = SymTab.SymTab<(TypeParam list)*TypeInTypeDec<'T>> // (TypeParameter list * AbsType)
+type TypeTable = SymTab.SymTab<(TypeParam list)*TypeInTypeDec> // (TypeParameter list * AbsType)
 type ConsTable = SymTab.SymTab<TypeName> // Though this we specifically want to be a Sum type.
 
 let rec impossible ((Empty e) : empty) : 'a = impossible e
@@ -242,7 +241,7 @@ and FunArg<'T> =
 type FunDec<'T> =
   FunDec of FunName * TypeVar list * 'T * Param<'T> list * Exp<'T> * Position
 
-type Prog<'TpDec, 'TpFunDec> = (TypeDec<'TpDec> list) * (FunDec<'TpFunDec> list)
+type Prog<'TpFunDec> = (TypeDec list) * (FunDec<'TpFunDec> list)
 
 type UntypedExp = Exp<Untype>
 type TypedExp = Exp<AbsType>
@@ -256,9 +255,9 @@ type UntypedFunArg = FunArg<Untype>
 type TypedFunArg = FunArg<AbsType>
 type MonomorphizedFunArg = FunArg<Type>
 
-type UntypedProg = Prog<Untype, Untype>
-type TypedProg = Prog<AbsType, AbsType>
-type MonomorphizedProg =  Prog<AbsType, Type>
+type UntypedProg = Prog<Untype>
+type TypedProg = Prog<AbsType>
+type MonomorphizedProg =  Prog<Type>
 
 
 (* Functions for extracting function properties *)
@@ -275,23 +274,12 @@ let untypeToAbsType (untp : Untype) : AbsType =
   | Unit -> failwithf "Untype was expected to be Type of AbsType but was Unit. This should not be possible after parsing."
   | Type abstp -> abstp
 
-let tdecsUntypedToAbsType (untype_tdecs : TypeDec<Untype> list) : TypeDec<AbsType> list = 
-  List.map (fun (tpid, (tp_pars, tp_in_tp_dec)) ->
-                            match tp_in_tp_dec with
-                            | Alias untp -> (tpid, (tp_pars, Alias (untypeToAbsType untp)))
-                            | Sum (cons_abstp_opt_lst) -> 
-                              let tp_in_tp_dec = cons_abstp_opt_lst
-                                                 |> List.map (fun (cn, atp_opt) -> (cn, Option.map (fun untp -> untypeToAbsType untp) atp_opt))
-                                                 |> Sum
-                              (tpid, (tp_pars, tp_in_tp_dec))
-                        ) untype_tdecs
-
 // The functions buildTtab and buildCtab Assumes that the type declarations have already been checked.
-let buildTtab (tdecs : (TypeDec<GType<'V>> list)) : TypeTable<GType<'V>> =
+let buildTtab (tdecs : (TypeDec list)) : TypeTable =
   List.fold (fun ttab (tp_name, (tp_pars, tp_in_tpdec)) ->
     SymTab.bind tp_name (tp_pars, tp_in_tpdec) ttab
   ) (SymTab.empty()) tdecs
-let buildCtab (tdecs : (TypeDec<GType<'V>> list)) : ConsTable =
+let buildCtab (tdecs : (TypeDec list)) : ConsTable =
   List.fold (fun ctab (tp_name, (tp_pars, tp_in_tpdec)) ->
     match tp_in_tpdec with
     | Alias _ -> ctab
@@ -415,23 +403,23 @@ let ppFun pp_tp d = function
                                                 (indent (d+1)) + (ppExp pp_tp (d+1) body)
                                                )
 
-let ppTypeDec d pp_tp (tpdec : TypeDec<'T>) =
+let ppTypeDec d (tpdec : TypeDec) =
   let (tp_name, (tp_param_lst, tp_in_tpdec)) = tpdec
   "type " + tp_name + (ppTpPars tp_param_lst) + " = " +
     (match tp_in_tpdec with
-    | Alias tp -> pp_tp tp
+    | Alias tp -> ppAbsType tp
     | Sum cons_tps_opt_lst -> 
       List.map (fun (cons, tp_opt) -> 
         match tp_opt with
-        | Some tp -> cons + " of " + pp_tp tp
+        | Some tp -> cons + " of " + ppAbsType tp
         | None -> cons
       ) cons_tps_opt_lst
       |> String.concat "\n  | ")
 
 (* Pretty pringint a program *)
-let ppProg ppTpTpDec ppTpFunDec  p =
+let ppProg ppTpFunDec  p =
   let (tdecs, fdecs) = p
-  (String.concat "\n\n" (List.map (ppTypeDec 0 ppTpTpDec) tdecs)) + "\n\n" +
+  (String.concat "\n\n" (List.map (ppTypeDec 0) tdecs)) + "\n\n" +
   (String.concat "\n\n" (List.map (ppFun ppTpFunDec 0) fdecs)) + "\n"
 
 let expPos = function
