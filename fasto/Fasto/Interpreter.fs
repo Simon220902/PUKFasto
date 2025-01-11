@@ -547,6 +547,10 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
           | SumVal (cons, val_opt, tp) ->
             printf "%s" cons
             match val_opt with
+            | Some (SumVal (cons', val_opt', tp')) ->
+              printf " ("
+              writeValComp (SumVal (cons', val_opt', tp'))
+              printf ")"
             | Some v ->
               printf " "
               writeValComp v
