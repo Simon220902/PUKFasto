@@ -1,7 +1,7 @@
 type string = [char]
 
-type exp = Plus of (exp, exp) | Map of (exp, funarg) | Arr of [int] | Var of char | Int of int
-type funarg = Lambda of exp | FunName of string
+data exp = Plus of (exp, exp) | Map of (exp, funarg) | Arr of [int] | Var of char | Int of int
+data funarg = Lambda of exp | FunName of string
 
 fun bool write_equal<<'a>>('a v1, 'a v2) =
     let b = (v1 == v2) in

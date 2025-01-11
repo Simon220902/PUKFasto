@@ -1,0 +1,5 @@
+It is  false  that:  Map (Arr {1, 2, 3}, Lambda (Plus (Var 'a', Int 1))) == Map (Arr {1, 2, 3}, Lambda (Plus (Var 'b', Int 1))) 
+It is  false  that:  Lambda (Int 1) == FunName "some_func" 
+It is  false  that:  Map (Arr {1, 2, 3}, Lambda (Map (Arr {3, 4, 5}, Lambda (Map (Arr {6, 7, 8}, Lambda (Map (Arr {9, 10, 11}, Lambda (Int 12)))))))) == Map (Arr {1, 2, 3}, Lambda (Map (Arr {3, 4, 5}, Lambda (Map (Arr {6, 7, 8}, Lambda (Map (Arr {9, 10, 11}, Lambda (Int 13)))))))) 
+It is  true  that:  Map (Arr {1, 2, 3}, Lambda (Map (Arr {3, 4, 5}, Lambda (Map (Arr {6, 7, 8}, Lambda (Map (Arr {9, 10, 11}, Lambda (Int 12)))))))) == Map (Arr {1, 2, 3}, Lambda (Map (Arr {3, 4, 5}, Lambda (Map (Arr {6, 7, 8}, Lambda (Map (Arr {9, 10, 11}, Lambda (Int 12)))))))) 
+It is  true  that:  Plus (Int 10, Int 44) == Plus (Int 10, Int 44)
