@@ -1,7 +1,0 @@
-fun ([char],int,char) id (([char],int,char) x) = x
-
-fun ([char],int,char) main () =
-  let msg = "hello _" in
-  let num = 2 in
-  let c   = 'c' in
-  write(id((msg,num,c)))

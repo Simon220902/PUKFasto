@@ -1,3 +1,0 @@
-fun int main () =
-  let double_arr = map(fn (int, int, int) (int i) => (i, i + 1, i+2), iota(10)) in
-  write(double_arr[5].2)

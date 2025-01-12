@@ -1,5 +1,0 @@
-fun int main () =
-  let x = (1,2) in
-  let y = ((), x) in
-  let (_, (_, v)) = y in
-  write(v)

@@ -1,6 +1,0 @@
-fun bool main () =
-  let arr1 = iota(10) in
-  let char_arr1 = map(fn char (int i) => chr(i+65), arr1) in
-  let nested_arr1 = map(fn [(int, [char])] (int i) => replicate(i, (i, char_arr1)), arr1) in
-  let nested_arr2 = map(fn [(int, [char])] (int i) => replicate(i, (i, char_arr1)), arr1) in
-  write(nested_arr1 == nested_arr2)

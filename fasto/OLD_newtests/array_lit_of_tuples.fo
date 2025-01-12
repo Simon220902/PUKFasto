@@ -1,6 +1,0 @@
-fun [(int, char)] main () =
-  let a = {(1, 'a'), (2, 'b'), (3, 'c'), (4, 'd')} in
-  let (i, c) = a[3] in
-  let _ = write(i) in
-  let _ = write(c) in
-  a

@@ -1,9 +1,0 @@
-fun ('a, 'b, 'c) threetuple<<'a, 'b, 'c>>('a a, 'b b, 'c c) = (a,b,c)
-
-fun bool main() =
-  let it = threetuple<<int, int, int>>(1,2,3) in
-  let ct = threetuple<<char, char, char>>('a','b','c') in
-  let tt = threetuple<<(int, char), (char, int, int), (bool, bool)>>((1,'a'), ('b',2,3), (false, true)) in
-  let b = (it == (1,2,3)) && (ct == ('a','b','c')) && (tt == ((1,'a'), ('b',2,3), (false, true))) in
-  write(b)
-
