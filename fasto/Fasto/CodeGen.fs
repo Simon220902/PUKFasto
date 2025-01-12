@@ -250,7 +250,7 @@ let compileArrayAddresses (addr_reg_list : reg list) (byte_size_offset_reg : reg
   let addr_offset_code = 
     match addr_reg_list with
     | r::rs -> [ ADDI (r, place, 4) ]
-    | [] -> [] //failwith "Arrays of the empty tuple not yet implemented."
+    | [] -> []
   let choose_offset_reg = function
     | ESByte -> byte_size_offset_reg
     | ESWord -> word_size_offset_reg
@@ -428,8 +428,6 @@ let rec compileExp  (const_tabs : ConstantTables)
       [ LI ((unpackRegTreeSingle reg_tree), n) ] (* assembler will generate appropriate
                            instruction sequence for any value n *)
   | Constant (BoolVal p, _) ->
-      (* TODO project task 1: represent `true`/`false` values as `1`/`0` *)
-      //failwith "Unimplemented code generation for boolean constants"
       match p with
       | true -> [ LI ((unpackRegTreeSingle reg_tree), 1)]
       | false -> [ LI ((unpackRegTreeSingle reg_tree), 0)]
@@ -555,13 +553,6 @@ let rec compileExp  (const_tabs : ConstantTables)
       let code2 = compileExp const_tabs e2 vtable (Place t2)
       code1 @ code2 @ [SUB ((unpackRegTreeSingle reg_tree),t1,t2)]
 
-  (* TODO project task 1:
-     Look in `AbSyn.fs` for the expression constructors `Times`, ...
-     `Times` is very similar to `Plus`/`Minus`.
-     For `Divide`, you may ignore division by zero for a quick first
-     version, but remember to come back and clean it up later.
-     `Not` and `Negate` are simpler; you can use `XORI` for `Not`
-  *)
   | Times (e1, e2, pos) ->
       let t1 = newReg "times_L"
       let t2 = newReg "times_R"
@@ -1506,7 +1497,7 @@ and getArgs  (parms   : Param<Type> list)
 (* compile function declaration *)
 and compileFun (const_tabs : ConstantTables) (fundec : MonomorphizedFunDec) : Instruction list =
     let (FunDec (fname, tp_vars, resty, args, exp, (line,col))) = fundec
-    if tp_vars <> [] then failwith "FunDec not yet implemented for TypeVars in compileFun."
+    if tp_vars <> [] then failwith "FunDec should not contain TypeVars after monomorphization."
     (* make a vtable from bound formal parameters,
          then evaluate expression in this context, return it *)
     (* arguments passed in registers and on stack, "move" into local vars. *)

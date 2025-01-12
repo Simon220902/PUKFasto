@@ -1,0 +1,23 @@
+data optI = Some of int | None
+fun int main() =
+    let _ = g(10)in
+    let _ = f(10)in
+    0
+
+fun (optI,optI) f(int x) = 
+    let i_opt_1 = Some x in
+    let i_opt_2 = Some (write(20)) in
+    (i_opt_1, i_opt_2)
+
+
+fun (int, int) g(int x) = 
+    let i_some = Some x in
+    let i_none = None in
+    (case i_some of
+      Some i => i+10
+    | None => 0
+    esac,
+    case i_none of
+      Some i => i+10
+    | None => 0
+    esac)

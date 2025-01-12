@@ -1,0 +1,2 @@
+fun ([char],int) main() =
+    let s = "hello" in (s, length(s))

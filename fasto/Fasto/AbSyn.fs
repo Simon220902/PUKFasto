@@ -303,10 +303,10 @@ let rec ppPat d = function
   | Variable id   -> id
   | TuplePat pats -> "(" + (String.concat ", " (List.map (ppPat d) pats )) + ")"
 
-let ppParam pp_tp = function //| _-> "| ppParam not yet implemented for new types |"
+let ppParam pp_tp = function
   | Param(pat, tp) -> pp_tp tp + " " + (ppPat 0 pat)
 
-let rec ppParams pp_tp = function //| _-> "| ppParams not yet implemented for new types |"
+let rec ppParams pp_tp = function
   | [] -> ""
   | [bd] -> ppParam pp_tp bd
   | bd::l -> ppParam pp_tp bd + ", " + ppParams pp_tp l
@@ -337,7 +337,6 @@ let newLine exp = match exp with
                      | _     -> "\n"
 
 let rec ppExp (pp_tp : 'T -> string) d = function 
-  // | _ -> " | PPEXP NOT YET IMPLEMENTED FOR THE NEW TYPES | "
   | Constant(v, _)              -> ppVal d v
   | StringLit(s,_)              -> "\"" + toCString s + "\""
   | ArrayLit(es, t, _)          -> "{ " + (String.concat ", " (List.map (ppExp pp_tp d) es)) + " }"

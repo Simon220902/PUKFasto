@@ -1,0 +1,11 @@
+data option<<'a>> = Some of 'a | None
+
+fun int main() =
+    case Some<<option<<int>>>> (Some<<int>> 10) of
+      Some i_opt =>
+        case i_opt of
+          Some i => i
+        | None => 0
+        esac
+    | None => 0
+    esac

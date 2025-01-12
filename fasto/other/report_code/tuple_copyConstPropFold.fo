@@ -1,0 +1,12 @@
+fun int main() =
+    let _ = f()
+    in let _ = g(0) in 0
+
+fun int f() =
+    let a = ((1, 2), read(int)) in let b = a.0 in b.0
+    // After copyConstPropFold this becomes:
+    //let a = ((1, 2), read(int)) in let b = a.0 in a.0.0
+fun int g(int x) =
+    let a = ((x, 2), 3) in let b = a.0 in b.0
+    // After copyConstPropFold this becomes:
+    //let a = ((x, 2), 3) in let b = (x,2) in x

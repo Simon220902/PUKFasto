@@ -20,7 +20,7 @@ let rec inlineInExp (graph : CallGraph)
             ArrayLit (List.map (inlineInExp graph prog) es, t, pos)
         | TupleLit  (es, t, pos) ->
           TupleLit ((List.map (inlineInExp graph prog) es), t, pos)
-        | SumLit (cons, tp_args_opt, e_opt, pos) -> //failwith "Sum types not yet implemented in Inlining."
+        | SumLit (cons, tp_args_opt, e_opt, pos) -> 
             SumLit (cons, tp_args_opt, Option.map (inlineInExp graph prog) e_opt, pos)
         | Var _ -> e
         | Plus (e1, e2, pos) ->
@@ -149,7 +149,7 @@ let inlineInFunction (graph : CallGraph)
                      (prog : MonomorphizedProg)
                      (FunDec (fname, tp_vars, rettype, paramls, body, pos)) =
     if tp_vars <> [] then
-        failwith "inlineInFunction not yet implemeneted for type vars"
+        failwith "There should be no type variables after monomorphization."
     FunDec (fname, [], rettype, paramls, inlineInExp graph prog body, pos)
 
 let inlineOptimiseProgram (prog : MonomorphizedProg) =

@@ -166,20 +166,8 @@ let rec copyConstPropFoldExp (const_tabs : ConstantTables)
     | TupleLit (es, t, pos) ->
         TupleLit (List.map (copyConstPropFoldExp' vtable) es, t, pos)
     | SumLit (cons, tp_args_opt, e_opt, pos) ->
-        // Just do this instead:
         let e_opt' = Option.map (copyConstPropFoldExp' vtable) e_opt
         SumLit (cons, tp_args_opt, e_opt', pos)
-        // let tpid =
-        //     match SymTab.lookup cons const_tabs.ctab with
-        //     | Some tpid -> tpid
-        //     | None -> failwithf "Constructor %s was not in type decs" cons
-        // let tp =  TypeId (tpid, (Option.defaultValue [] tp_args_opt))
-        // let e_opt' = Option.map (copyConstPropFoldExp' vtable) e_opt
-        // match  e_opt' with
-        // | Some (Constant (v, p)) ->
-        //     Constant (SumVal (cons, Some v, tp), pos)
-        // | None -> Constant (SumVal (cons, None, tp), pos)
-        // | _ -> SumLit (cons, tp_args_opt, e_opt', pos)
     | Plus (e1, e2, pos) ->
         let e1' = copyConstPropFoldExp' vtable e1
         let e2' = copyConstPropFoldExp' vtable e2
@@ -338,7 +326,7 @@ let copyConstPropFoldFunDec const_tabs = function
         let renamed_body = AlphaRenaming.rename parameter_renametab body
         let body' = copyConstPropFoldExp const_tabs (SymTab.empty ()) renamed_body
         FunDec (fname, [], rettype, paramls, body', loc)
-    | FunDec _ -> failwith "FunDec for typevars not yet implemented."
+    | FunDec _ -> failwith "FunDec should not contain TypeVars after monomorphization."
 
 let optimiseProgram (prog : MonomorphizedProg) = 
     let (tdecs, fdecs) = prog

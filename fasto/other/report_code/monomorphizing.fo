@@ -1,0 +1,5 @@
+fun int g<<'a,'b>>() =
+    g<<int,'a>>() + f<<int,'b>>()
+fun int f<<'a,'b>>() =
+    g<<int,'b>>() + f<<int,['a]>>()
+fun int main() = f<<int,int>>()

@@ -1,0 +1,14 @@
+fun ['a] append<<'a>>(['a] a, ['a] b) =
+    map(fn 'a (int i) =>
+            if i < length(a) then a[i]
+            else b[i-length(a)]
+        , iota(length(a)+length(b)))
+
+fun ['a] collect<<'a>>([['a]] arr_of_arr, ['a] empty_arr) =
+    reduce(fn ['a] (['a] elem, ['a] acc) =>
+            append<<'a>>(elem, acc)
+          , empty_arr, arr_of_arr)
+
+fun [int] main() =
+    let arr_of_arr = {{1,2,3}, {4,5,6}} in
+    write(collect<<int>>(arr_of_arr, replicate(0, arr_of_arr[0][0])))

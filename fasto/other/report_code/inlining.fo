@@ -1,0 +1,4 @@
+fun int f(int x, int y, int z) = x+y+z
+fun int main() = f(1,2,3)
+// After inlining this becomes:
+//fun int main() = let (x,y,z) = (1,2,3) in x+y+z

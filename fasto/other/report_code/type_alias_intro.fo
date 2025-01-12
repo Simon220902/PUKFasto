@@ -1,0 +1,5 @@
+type pos = (int,int)
+type vel = (int,int)
+fun pos move(pos (x,y), vel (vx,vy)) = (x+vx, y+vy)
+
+fun pos main() = move((1,1), (2,2))

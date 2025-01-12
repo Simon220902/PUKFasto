@@ -188,6 +188,11 @@ let interpretSimple (filename : string) : AbSyn.Value =
     TypeDecCheck.checkTypeDecs (fst pgm) |> ignore
     Interpreter.evalProg pgm
 
+let printTypeChecked (argFilename : string) : Unit =
+    let pgm = parseFastoFile argFilename
+    TypeDecCheck.checkTypeDecs (fst pgm) |> ignore
+    let pgm_decorated = TypeChecker.checkProg pgm
+    printfn "%s\n" (ppProg ppAbsType pgm_decorated)
 
 let printOptimised (argFilename : string) optimiser : Unit =
     let pgm = parseFastoFile argFilename
@@ -257,6 +262,8 @@ let main (paramList: string[]) : int =
               | None         -> bad ()
       | [|"-m"; file|] ->
           printMonomorphized (sanitiseFilename file)
+      | [|"-t"; file|] ->
+          printTypeChecked (sanitiseFilename file)
       | _ -> bad ()
     0
   with

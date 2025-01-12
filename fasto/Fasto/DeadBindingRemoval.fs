@@ -75,14 +75,7 @@ let rec removeDeadBindingsInExp (e : MonomorphizedExp) : (bool * DBRtab * Monomo
             (ios,
              uses,
              SumLit (cons, tp_args_opt, e_opt', pos))
-        (* ToDO: Task 3: implement the cases of `Var`, `Index` and `Let` expressions below *)
         | Var (name, pos) ->
-            (* Task 3, Hints for the `Var` case:
-                  - 1st element of result tuple: can a variable name contain IO?
-                  - 2nd element of result tuple: you have discovered a name, hence
-                        you need to record it in a new symbol table.
-                  - 3rd element of the tuple: should be the optimised expression.
-            *)
             (false, (recordUse name (SymTab.empty ())), Var (name, pos))
         | Plus (x, y, pos) ->
             let (xios, xuses, x') = removeDeadBindingsInExp x
@@ -115,7 +108,7 @@ let rec removeDeadBindingsInExp (e : MonomorphizedExp) : (bool * DBRtab * Monomo
             (ios1 || ios2 || ios3,
              SymTab.combine (SymTab.combine uses1 uses2) uses3,
              If (e1', e2', e3', pos))
-        | Case (e, t, cons_patopt_exp_lst, pos) -> //failwith "Case of expressions not yet implemented" 
+        | Case (e, t, cons_patopt_exp_lst, pos) ->
             let (io, uses_e, e') = removeDeadBindingsInExp e
             let (cons, patopts, es) = List.unzip3 cons_patopt_exp_lst
             let (ios, uses_es, es') = unzip3 (List.map (fun e -> removeDeadBindingsInExp e) es)
@@ -275,7 +268,7 @@ and removeDeadBindingsInFunArg (farg : MonomorphizedFunArg) =
 
 let removeDeadBindingsInFunDec (fndec : MonomorphizedFunDec) =
     let (FunDec (fname, tp_vars, rettype, paramls, body, pos)) = fndec
-    if tp_vars <> [] then failwith "FunDec with type vars not yet implemented."
+    if tp_vars <> [] then failwith "FunDec should not contain TypeVars after monomorphization."
     let (_, _, body') = removeDeadBindingsInExp body
     FunDec (fname, tp_vars, rettype, paramls, body', pos)
 

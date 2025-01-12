@@ -1,0 +1,2 @@
+fun int f((int,int) (a,b)) = a+b
+fun int main() = f((10,10))

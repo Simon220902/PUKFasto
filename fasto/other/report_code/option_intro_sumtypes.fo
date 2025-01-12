@@ -1,0 +1,17 @@
+data Option<<'a>> = Some of 'a | None
+fun Option<<'a>> tryFind<<'a>>(['a] arr, 'a elem) =
+    let elems = filter(fn bool ('a e) => e==elem, arr) in
+    if 0 < length(elems) then Some<<'a>> elems[0]
+    else None<<'a>>
+
+data List<<'a>> = Cons of ('a, List<<'a>>) | Nil
+
+data option = SomeInt of int | NoneInt
+
+fun option pow2opt(option i_opt) =
+    case i_opt of
+      SomeInt i => SomeInt (i*i)
+    | NoneInt => NoneInt
+    esac
+
+fun Option<<int>> main() = write(tryFind<<int>> ({10, 1}, 1))
