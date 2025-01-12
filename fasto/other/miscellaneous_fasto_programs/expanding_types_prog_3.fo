@@ -1,3 +1,0 @@
-fun int f0<<'a,'b>>() = f1<<[('a)],int>>()
-fun int f1<<'a,'b>>() = f0<<int,['a]>>()
-fun int main() = f1<<int,int>>()

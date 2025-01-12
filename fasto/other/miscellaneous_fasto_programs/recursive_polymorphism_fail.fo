@@ -1,6 +1,0 @@
-fun int expand<<'a>>('a a, int i) =
-  if i == 0 then i
-  else expand<<('a, 'a)>>((a,a), i-1)
-
-fun int main() =
-  expand<<int>>(10, 10)

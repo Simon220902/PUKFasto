@@ -1,7 +1,0 @@
-type option<<'a>> = Some of 'a | None
-
-fun int expandingType<<'a>> ('a a) =
-    let _ = expandingType <<('a, 'a)>> ((a, a)) in 1
-
-fun int main() =
-    expandingType<<int>> (10)

@@ -1,7 +1,0 @@
-fun int main() = f<<int>>()
-fun int f<<'a>>() = g<<['a]>>()
-fun int g<<'a>>() = g<<[int]>>()
-
-// main<0> = f<int>
-// f<1> = g<[V0]>
-// g<1> = g<[int]>

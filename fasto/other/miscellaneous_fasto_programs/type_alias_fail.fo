@@ -1,5 +1,0 @@
-type a = a
-
-fun a f(a arg1) = arg1
-fun int main() =
-    let _ = f(10) in 0

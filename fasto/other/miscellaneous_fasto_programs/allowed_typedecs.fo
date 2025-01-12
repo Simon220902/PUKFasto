@@ -1,2 +1,0 @@
-type option<<'a>> = Some of 'a | None
-type il_sum = Cons of option<<(int, il_sum)>>

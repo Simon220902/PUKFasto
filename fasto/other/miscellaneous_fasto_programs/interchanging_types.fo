@@ -1,8 +1,0 @@
-fun bool switch_type_args<<'a, 'b>>(int counter, 'a a, 'b b) =
-  if counter < 5 then
-    let _ = write("a =", a ,"| b =", b, "\n") in
-    switch_type_args<<'b, 'a>>(counter+1, b, a)
-  else true
-
-fun bool main() =
-    switch_type_args<<(int, int), [char]>>(0, (10, 10), "12345678")

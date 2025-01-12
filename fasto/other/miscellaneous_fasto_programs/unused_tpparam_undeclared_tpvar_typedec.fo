@@ -1,2 +1,0 @@
-type a<<'a, 'b>> = int
-type b<<'a>> = A of 'a | B of 'b

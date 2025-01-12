@@ -1,2 +1,0 @@
-fun int foo<<'a>> ('a x) = if false then foo<<[char]>>("hello") else 0
-fun int main() = foo<<int>>(4)
