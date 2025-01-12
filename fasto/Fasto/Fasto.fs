@@ -67,11 +67,6 @@ let rec lexAllTokens lexbuf =
 
 // Parse program from string.
 let parseString (s : string) : AbSyn.UntypedProg =
-    // let lexed_buffer = LexBuffer<_>.FromBytes (Encoding.UTF8.GetBytes s)
-    // printfn "LEXED PROGRAM:"
-    // lexAllTokens lexed_buffer
-    // let parsed_program = Parser.Prog Lexer.Token <| LexBuffer<_>.FromBytes (Encoding.UTF8.GetBytes s)
-    // printfn "PARSED PROGRAM:\n%A" parsed_program
     Parser.Prog Lexer.Token <| LexBuffer<_>.FromBytes (Encoding.UTF8.GetBytes s)
 
 

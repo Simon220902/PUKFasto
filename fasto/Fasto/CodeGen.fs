@@ -27,7 +27,6 @@ type WriteOrEqual = W | EQ
 type OtherCodeSections = { jump_tables : Instruction list ; sum_type_write_equal_functions_code : Instruction list ; sum_type_write_equal_fun_table : Map<(TypeName*(Type list)*WriteOrEqual), addr> ; constructor_str_table : Map<TypeName, addr> ; constructor_strings_table : (addr*ConsName) list }
 let mutable other_code_sections = { jump_tables = [] ; sum_type_write_equal_functions_code = [] ; sum_type_write_equal_fun_table = Map.empty ; constructor_str_table = Map.empty ; constructor_strings_table = [] }
 
-// type TypeDec<'T>  = TypeName*((TypeParam list)*TypeInTypeDec<'T>)
 let pureConsOffsetTable (tdecs : TypeDec list) : PureConsOffsetTable * (Instruction list) =
   let (num_pc, pc_offset_lst, pc_id_lst) =
     List.fold ( fun (num_pc, pc_offset_lst, pc_id_lst) (_, (_, tp_in_tp_dec)) ->
@@ -50,8 +49,6 @@ let pureConsOffsetTable (tdecs : TypeDec list) : PureConsOffsetTable * (Instruct
 let loadPureConsAddress offset (place : reg)  : Instruction list =
   [LA (place, "d.PureConsTable") ; ADDI (place, place, 4*offset)]
 
-
-// COPIED FROM TypeChecker:
 let rec substituteTypeVars tvtab abstp =
   match abstp with
   | Base btp -> Base btp
@@ -261,6 +258,7 @@ let compileArrayAddresses (addr_reg_list : reg list) (byte_size_offset_reg : reg
       compileStartAddressesHelper (eszs) (a2::ass) (code @ [ADD (a2, a1, (choose_offset_reg esz1))])
     | _ -> code
   addr_offset_code @ compileStartAddressesHelper elem_sizes addr_reg_list []
+
 (* dynalloc(size_reg, reg_tree, ty) generates code for allocating arrays of heap
    memory by incrementing the Rhp register (heap pointer) by a number of words.
    The arguments for this function are as follows:
@@ -476,7 +474,6 @@ let rec compileExp  (const_tabs : ConstantTables)
     |> List.concat
   
   | SumLit (cons, tp_args_opt, exp_opt, pos) ->
-    // Sum of (((ConsName * (GType<'V> option)) list))
     let tp_id =
       match SymTab.lookup cons ctab with
       | Some tp_id -> tp_id
@@ -626,11 +623,11 @@ let rec compileExp  (const_tabs : ConstantTables)
     let jmp_tab_label = newName (sprintf "d.jmp_tab_line_%i" (fst pos))
     other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL jmp_tab_label ; ADDRS cons_exp_labels]}
     let case_exp_addr_reg = newReg "case_exp_addr"
-    let jmp_cons_exp_code = [ LA (case_exp_addr_reg, jmp_tab_label)           // Need to load address of jmp table.
-                            ; SLLI (cons_id_reg, cons_id_reg, 2) // Add cons_id*4 to address of jmp_table to get address of the address of the case_exp_section.
+    let jmp_cons_exp_code = [ LA (case_exp_addr_reg, jmp_tab_label)                         // Need to load address of jmp table.
+                            ; SLLI (cons_id_reg, cons_id_reg, 2)                            // Add cons_id*4 to address of jmp_table to get address of the address of the case_exp_section.
                             ; ADD (case_exp_addr_reg, case_exp_addr_reg, cons_id_reg)
-                            ; LW (case_exp_addr_reg, case_exp_addr_reg, 0)            // Load address of the case_exp_section.
-                            ; JR (case_exp_addr_reg, [match_val_addr_reg], cons_exp_labels)//@(regTreeTraversal reg_tree))                              // Jump to case_exp_section.
+                            ; LW (case_exp_addr_reg, case_exp_addr_reg, 0)                  // Load address of the case_exp_section.
+                            ; JR (case_exp_addr_reg, [match_val_addr_reg], cons_exp_labels) 
                             ]
   
     let eval_case_exps_code =
@@ -738,7 +735,7 @@ let rec compileExp  (const_tabs : ConstantTables)
         let src_sizes = getElemSizes elem_tp
         let size_reg = newReg "size" (* size of input/output array *)
 
-        let src_arr_reg  = unpackRegTreeSingle rt //newReg "arr1"  (* address of array 1 *)
+        let src_arr_reg  = unpackRegTreeSingle rt  (* address of array 1 *)
         let src_addr_reg_list = newRegTree "src_arr_addr" elem_tp |> regTreeTraversal
         let arg_reg_tree = newRegTree "arg" elem_tp
         let get_size_code = [ LW (size_reg, src_arr_reg, 0) ]
@@ -753,7 +750,7 @@ let rec compileExp  (const_tabs : ConstantTables)
         let loop_beg = newLab "loop_beg"
         let loop_end = newLab "loop_end"
         let loop_header_code = [ LABEL (loop_beg)
-                                ; BGE (i_reg, size_reg, loop_end) // checks if i_reg is 
+                                ; BGE (i_reg, size_reg, loop_end) 
                                 ]
         let loop_write_code = loadRegsFromAddresses arg_reg_tree src_addr_reg_list src_sizes
                             @ incrementAddressesByElemSize src_addr_reg_list src_sizes
@@ -779,10 +776,10 @@ let rec compileExp  (const_tabs : ConstantTables)
         @ [ LABEL write_closing_bracket ]
         @ [ LA (Ra0, "m.rcurly")
           ; JAL ("p.message", [Ra0]) ]
-      | TypeId (tpid, tp_args) -> // We write out the pointer for tests purposes.
+      | TypeId (tpid, tp_args) ->
         let arg_reg = RN minReg
         let generateSumTypeWriteFunction write_function_label =
-          let (tppars, cons_abstp_opt_lst) = // Removed finding of type id.
+          let (tppars, cons_abstp_opt_lst) =
                 match SymTab.lookup tpid ttab with
                 | Some (tp_pars, Sum cons_abstp_opt_lst) -> (tp_pars, cons_abstp_opt_lst)
                 | _ -> failwith (sprintf "No sum type with type id %s is in the type table." tpid)
@@ -829,18 +826,7 @@ let rec compileExp  (const_tabs : ConstantTables)
             ; LW (cons_str_addr_reg, cons_str_addr_reg, 0)]
           let write_cons_str_code = [ MV (Ra0, cons_str_addr_reg)
                                     ; JAL("p.putstring", [Ra0]) ]
-          
-          // let match_cons_id_code = ...
-          // let write_payload_code = ...  // This needs to be a match statement on the consid.
-          //                               // Where each case (if it has payload we recursively call genWriteCodeCompositeTypes rt tp)
-          // *sum_val
-          // cons_id = sum_val[0]
-          // cons_str = cons_strings[cons_id]
-          // write cons_str
-          // match cons_id with
-          // | ... p1 -> write p1
-          // | ... p2 -> write p2
-          // matchend
+
           let case_end_label = newLab "case_end_write"
           let cons_write_labels = List.map (fun cons -> newLab (sprintf "%s_write" cons)) cons_lst
           let cons_label_map = List.zip cons_lst cons_write_labels |> Map.ofList
@@ -848,7 +834,7 @@ let rec compileExp  (const_tabs : ConstantTables)
           other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL jmp_tab_label ; ADDRS cons_write_labels]}
           let case_addr_reg = newReg "case_addr_reg"
           let jmp_cons_write_code = [ LA (case_addr_reg, jmp_tab_label) // Need to load address of jmp table.
-                                    // cons_id_reg has already been multiplied with 4 when finding the cons string
+                                                                        // cons_id_reg has already been multiplied with 4 when finding the cons string
                                     ; ADD (case_addr_reg, case_addr_reg, cons_id_reg)
                                     ; LW (case_addr_reg, case_addr_reg, 0) // Load address of the case_exp_section.
                                     ; JR (case_addr_reg, [sum_val_addr_reg], cons_write_labels) // Jump to case_exp_section.
@@ -885,7 +871,6 @@ let rec compileExp  (const_tabs : ConstantTables)
                 @ [J case_end_label]
             ) cons_abstp_opt_lst
           
-          // ONLY PRINTING CONSTRUCTOR AT THE MOMENT
           let body =
             [MV (sum_val_addr_reg, arg_reg)]
             @ load_cons_id_code
@@ -898,7 +883,7 @@ let rec compileExp  (const_tabs : ConstantTables)
           let (write_body_reg_alloced, _, maxr, spilled) = RegAlloc.registerAlloc body (Set.singleton arg_reg) minReg maxCaller maxReg 0
           let (savecode, restorecode, offset) = stackSave (maxCaller+1) maxr [] [] (-4(*Rra*) )
           if spilled > 0 then printWarning (sprintf "%i Register(s) spilled during Code Generation for Write function for %s%s" spilled tpid (ppTpArgs ppType (Some tp_args)))
-          // HAVE TO SAVE CALLER SAVES REGISTERS.... (use the functions stacksave... from compile fun.)
+
           [ COMMENT (sprintf "Write for %s%s " tpid (ppTpArgs ppType (Some tp_args)))
           ; LABEL write_function_label ]
           @ [ SW (Rra, Rsp, -4) ] // SAVE RA ON STACK
@@ -923,8 +908,6 @@ let rec compileExp  (const_tabs : ConstantTables)
 
         [ MV (arg_reg, unpackRegTreeSingle rt)      // Move rt into argument register
         ; JAL (write_function_label, [arg_reg]) ]  // Call write_function
-        //Map (Arr {1,2,3}, Lambda (Plus (Var 'a', Int 1))) in
-
 
     let genWriteCode rt tp =
       match tp with
@@ -1013,7 +996,7 @@ let rec compileExp  (const_tabs : ConstantTables)
                   ; LABEL loop_end
                   ]
           get_sizes_code
-          @ [ BEQ (src1_arr_reg, src2_arr_reg, loop_end) // If the arrays are stored at the same address we do not want to check all their elements.
+          @ [ BEQ (src1_arr_reg, src2_arr_reg, loop_end) // If the arrays are stored at the same address we do not want to check their elements.
             ; BNE (size1_reg, size2_reg, false_label) ]
           @ src1_start_addr_code
           @ src2_start_addr_code
@@ -1022,7 +1005,7 @@ let rec compileExp  (const_tabs : ConstantTables)
           @ loop_equal_code
           @ loop_footer_code
         | TypeVar e -> impossible e
-        | TypeId (tpid, tpargs) -> // | TypeId of TypeName * GType<'V> list
+        | TypeId (tpid, tpargs) ->
           let arg1_reg = RN (minReg)
           let arg2_reg = RN (minReg+1)
 
@@ -1030,14 +1013,13 @@ let rec compileExp  (const_tabs : ConstantTables)
             let equality_return_label = newLab (sprintf "return_%s" tpid)
             let sum_false_label = newLab (sprintf "%s_false" tpid)
 
-            let sum_val1_addr_reg = newReg "sum_val1" // ARGUMENTS NEED TO BE PUT IN THESE!
+            let sum_val1_addr_reg = newReg "sum_val1"
             let sum_val2_addr_reg = newReg "sum_val2"
             let cons1_id_reg = newReg "cons1_id"
             let cons2_id_reg = newReg "cons2_id"
             let load_cons_id_code = [ LW (cons1_id_reg, sum_val1_addr_reg, 0) ; LW (cons2_id_reg, sum_val2_addr_reg, 0) ]
             let compare_cons_code = [ BNE (cons1_id_reg, cons2_id_reg, sum_false_label) ]
-            // ==================== START OF SECTION COPIED FROM CASES ====================
-            let (tppars, cons_abstp_opt_lst) = // Removed finding of type id.
+            let (tppars, cons_abstp_opt_lst) =
               match SymTab.lookup tpid ttab with
               | Some (tp_pars, Sum cons_abstp_opt_lst) -> (tp_pars, cons_abstp_opt_lst)
               | _ -> failwith (sprintf "No sum type with type id %s is in the type table." tpid)
@@ -1052,11 +1034,11 @@ let rec compileExp  (const_tabs : ConstantTables)
             let jmp_tab_label = newName (sprintf "d.jmp_tab_equality_%s" tpid)
             other_code_sections <- {other_code_sections with jump_tables = other_code_sections.jump_tables @ [LABEL jmp_tab_label ; ADDRS cons_equal_labels]}
             let case_addr_reg = newReg "case_addr_reg"
-            let jmp_cons_exp_code = [ LA (case_addr_reg, jmp_tab_label) // Need to load address of jmp table.
-                                    ; SLLI (cons1_id_reg, cons1_id_reg, 2) // Add cons_id*4 to address of jmp_table to get address of the address of the case_exp_section.
+            let jmp_cons_exp_code = [ LA (case_addr_reg, jmp_tab_label)                                               // Need to load address of jmp table.
+                                    ; SLLI (cons1_id_reg, cons1_id_reg, 2)                                            // Add cons_id*4 to address of jmp_table to get address of the address of the case_exp_section.
                                     ; ADD (case_addr_reg, case_addr_reg, cons1_id_reg)
-                                    ; LW (case_addr_reg, case_addr_reg, 0) // Load address of the case_exp_section.
-                                    ; JR (case_addr_reg, [sum_val1_addr_reg ; sum_val2_addr_reg], cons_equal_labels) // Jump to case_exp_section.
+                                    ; LW (case_addr_reg, case_addr_reg, 0)                                            // Load address of the case_exp_section.
+                                    ; JR (case_addr_reg, [sum_val1_addr_reg ; sum_val2_addr_reg], cons_equal_labels)  // Jump to case_exp_section.
                                     ]
             let eval_case_equality_code =
               List.collect (fun (cons, abstp_opt) ->
@@ -1077,7 +1059,7 @@ let rec compileExp  (const_tabs : ConstantTables)
                   @ checkEquality rt1' rt2' tp sum_false_label
                   @ [J case_end_label]
               ) cons_abstp_opt_lst
-            // ==================== END OF SECTION COPIED FROM CASES ====================
+
             let collected_code =
               let equal_body =
                 [ MV (sum_val1_addr_reg, arg1_reg)
@@ -1087,14 +1069,14 @@ let rec compileExp  (const_tabs : ConstantTables)
                 @ jmp_cons_exp_code
                 @ eval_case_equality_code
                 @ [LABEL case_end_label]
-              // does the number of registered spilled here make any difference?
+              
               let (equal_body_reg_alloced, _, maxr, spilled) = RegAlloc.registerAlloc equal_body (Set.singleton arg1_reg) minReg maxCaller maxReg 0
               let (savecode, restorecode, offset) = stackSave (maxCaller+1) maxr [] [] (-4(*Rra*) )
               if spilled > 0 then printWarning (sprintf "%i Register(s) spilled during Code Generation for Equal function for %s%s" spilled tpid (ppTpArgs ppType (Some tpargs)))
-              // HAVE TO SAVE CALLER SAVES REGISTERS.... (use the functions stacksave... from compile fun.)
+              
               [ COMMENT (sprintf "EQUALITY check for %s%s " tpid (ppTpArgs ppType (Some tpargs)))
               ; LABEL equality_function_label ]
-              @ [ SW (Rra, Rsp, -4) ] // SAVE RA ON STACK
+              @ [ SW (Rra, Rsp, -4) ]
               @ savecode
               @ [ADDI (Rsp,Rsp,offset-4*spilled)]
               @ equal_body_reg_alloced
@@ -1108,10 +1090,6 @@ let rec compileExp  (const_tabs : ConstantTables)
               @ restorecode           (* restore callee-saves registers *)
               @ [ LW (Rra, Rsp, -4)
                 ; JR (Rra, [], []) ](* restore return addr *)
-                 
-              // @ [ LW (Rra, Rsp, 4) // LOAD RA FROM STACK
-              //   ; ADDI (Rsp, Rsp, 4)
-              //   ; JR (Rra, [], [])] // RETURN TO CALL? (GET RA FROM STACK)
             collected_code
           
           let equality_function_label =
@@ -1124,10 +1102,10 @@ let rec compileExp  (const_tabs : ConstantTables)
               other_code_sections <- {other_code_sections with sum_type_write_equal_functions_code = other_code_sections.sum_type_write_equal_functions_code@equality_function_code}
               equality_function_label
 
-          [ MV (arg1_reg, unpackRegTreeSingle rt1)  // Move rt1 and rt2 into argument registers
+          [ MV (arg1_reg, unpackRegTreeSingle rt1)                // Move rt1 and rt2 into argument registers
           ; MV (arg2_reg, unpackRegTreeSingle rt2)
-          ; JAL (equality_function_label, [arg1_reg ; arg2_reg])              // Call equality_function
-          ; BEQ (arg1_reg, Rzero, false_label) ]       // If return value == 0 then jump to falseLabel
+          ; JAL (equality_function_label, [arg1_reg ; arg2_reg])  // Call equality_function
+          ; BEQ (arg1_reg, Rzero, false_label) ]                  // If return value == 0 then jump to falseLabel
 
       let place = unpackRegTreeSingle reg_tree
       code1
@@ -1250,7 +1228,6 @@ let rec compileExp  (const_tabs : ConstantTables)
       let get_size_code = [ LW (size_reg, src_arr_reg, 0) ]
       let (dynalloc_code, dst_addr_reg_list) = dynalloc (size_reg, place, ret_type)
       let src_start_addr_code = compileStartArrayAddresses src_addr_reg_list size_reg src_sizes src_arr_reg
-      //let dst_start_addr_code = compileStartArrayAddresses dst_addr_reg_list size_reg dst_sizes place
 
       let (loop_header_code, loop_footer_code, _) = compileLoopFooterHeaderSOAC size_reg
       (* map is 'arr[i] = f(old_arr[i])'. *)
@@ -1442,14 +1419,12 @@ and applyFunArg (const_tabs : ConstantTables)
     | FunName (s, var_tps) ->
       if var_tps <> None then failwith "After monomorphization we expect no Type arguments when calling functions."
       let tmp_reg_tree = copyRegTree "fun_arg_res" reg_tree
-      // applyRegs(s, args, reg_tree, pos)
       applyRegs(s, args, tmp_reg_tree, pos)
       @ List.map MV (List.zip (regTreeTraversal reg_tree) (regTreeTraversal tmp_reg_tree)) // Copy from tmp regs to place.
     | Lambda (ret_tp, parms, body, lampos) ->
       let pats = List.map (fun (Param (pat, ty)) -> pat) parms
       let vtable' = List.fold2 (bindRegTreeToPat pos) vtable pats args
       let tmp_reg_tree = newRegTree "fun_arg_res" ret_tp // This is needed when we have arrays as input
-      // compileExp const_tabs body vtable' reg_tree
       compileExp const_tabs body vtable' tmp_reg_tree
       @ List.map MV (List.zip (regTreeTraversal reg_tree) (regTreeTraversal tmp_reg_tree)) // Copy from tmp regs to place.
 

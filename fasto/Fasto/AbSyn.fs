@@ -100,8 +100,8 @@ type Untype = Unit | Type of AbsType
 type TypeInTypeDec  = Alias of AbsType | Sum of (ConsName * (AbsType option)) list
 type TypeDec  = TypeName*((TypeParam list)*TypeInTypeDec)
 
-type TypeTable = SymTab.SymTab<(TypeParam list)*TypeInTypeDec> // (TypeParameter list * AbsType)
-type ConsTable = SymTab.SymTab<TypeName> // Though this we specifically want to be a Sum type.
+type TypeTable = SymTab.SymTab<(TypeParam list) * TypeInTypeDec>
+type ConsTable = SymTab.SymTab<TypeName>
 
 let rec impossible ((Empty e) : empty) : 'a = impossible e
 
@@ -116,10 +116,8 @@ type Value =
 
 type Pat =
   | Wildcard
-  // | ConstantPat of Value // Wait until we introduce proper errors in pattern matching
   | Variable of VarName
   | TuplePat of Pat list
-  // | SUMTYPE SOMETHING
 
 let extractNamesFromPattern (pat : Pat) : VarName list =
   let rec extractNamesFromPatternHelper lst pat =
@@ -274,7 +272,8 @@ let untypeToAbsType (untp : Untype) : AbsType =
   | Unit -> failwithf "Untype was expected to be Type of AbsType but was Unit. This should not be possible after parsing."
   | Type abstp -> abstp
 
-// The functions buildTtab and buildCtab Assumes that the type declarations have already been checked.
+// The functions buildTtab and buildCtab
+// Assume that the type declarations have already been checked.
 let buildTtab (tdecs : (TypeDec list)) : TypeTable =
   List.fold (fun ttab (tp_name, (tp_pars, tp_in_tpdec)) ->
     SymTab.bind tp_name (tp_pars, tp_in_tpdec) ttab
@@ -327,7 +326,7 @@ let rec ppVal d = function
   | CharVal c          -> "'" + toCString (string c) + "'"
   | ArrayVal (vals, t) -> "{ " + (String.concat ", " (List.map (ppVal d) vals)) + " }"
   | TupleVal vals -> "(" + (String.concat ", " (List.map (ppVal d) vals)) + ")"
-  | SumVal (cons, val_opt, tp) -> //cons + (match val_opt with Some v -> " " + (ppVal d v) | None -> "")
+  | SumVal (cons, val_opt, tp) ->
     let tp_lst_opt = match tp with TypeId (_, []) -> None | TypeId (_, tpargs) -> Some tpargs | _ -> failwith "SumVal type was not type id"
     cons + (ppTpArgs ppType tp_lst_opt)
          + (match val_opt with Some v -> " " + (ppVal d v) | None -> "")
@@ -365,10 +364,10 @@ let rec ppExp (pp_tp : 'T -> string) d = function
                                     String.concat ("\n"+(indent d)+"| ") (List.map (fun (cons, pat_opt, case_exp) ->
                                                                                       cons + " "
                                                                                       + (match pat_opt with
-                                                                                        | Some pat -> ppPat 0 pat
+                                                                                        | Some pat -> ppPat d pat
                                                                                         | None -> "") + " =>\n" + (indent (d+1)) + (ppExp pp_tp d case_exp)
                                                                                     ) cases)
-                                    ) // This will not give a proper program but it is alright for now.
+                                    )
   | Apply (id, var_tps_opt, args_tps, _) -> id + ppTpArgs ppAbsType var_tps_opt
                                                + "(" + (String.concat ", " (List.map (ppExp pp_tp d) (List.map fst args_tps))) + ")"
   | Let (pat, e1, _, e2, _) -> ("\n" + indent (d+1) + "let " + (ppPat d pat) + " = " +

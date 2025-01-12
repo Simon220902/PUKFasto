@@ -5,17 +5,6 @@ open System.Collections.Generic
 
 exception MyError of string * Position
 
-(*
-Plan for monomorphization:
-- Make a function table of all abstract functions.
-- Find main. Go through its body and for each function used add them to the set with the concrete types used.
-- For these functions add them to the concrete function table and monomorphize its body. (By binding the abstract )
-
-
-Go through each call to functions and replace them with PROPER TYPES.
-This also requires retyping of expressions but that should be "relatively" simple match replace.
-*)
-
 type AbsFunTable = SymTab.SymTab<TypedFunDec>
 type VarTable = SymTab.SymTab<AbsType>
 type TypeVarTable = SymTab.SymTab<Type>
@@ -47,7 +36,7 @@ let typedFnameToFnameTpArgs (typed_fname : FunName) : (FunName*(Type list)) =
   let chompDoubleUnderscoreName s : string * (char list) =
     let rec chompDoubleUnderscoreNameHelper (name : char list) (s : char list) : (char list) * (char list) = 
       match s with
-      | '_'::'_'::cs -> chompDoubleUnderscoreNameHelper ('_'::name) cs //REPLACE WITH SINGLE '_'
+      | '_'::'_'::cs -> chompDoubleUnderscoreNameHelper ('_'::name) cs
       | '_'::cs -> (List.rev name, cs)
       | c::cs -> chompDoubleUnderscoreNameHelper (c::name) cs
       | _ -> failwithf "FunName was not formatted correctly: %s" typed_fname
@@ -87,7 +76,7 @@ let typedFnameToFnameTpArgs (typed_fname : FunName) : (FunName*(Type list)) =
   let tps = extractTypesFromTpArgStr [] tp_args_char_lst |>  List.rev
   (fname, tps)
 
-let rec absTypeToType tvtab abstp : Type = // We know they will be bound since we checked it in the type checker.
+let rec absTypeToType tvtab abstp : Type =
   match abstp with
   | Base btp -> Base btp
   | Tuple abstps -> Tuple (List.map (absTypeToType tvtab) abstps)
@@ -95,7 +84,7 @@ let rec absTypeToType tvtab abstp : Type = // We know they will be bound since w
   | TypeVar s -> 
     match SymTab.lookup s tvtab with
     | Some tp -> tp
-    | None -> failwith (sprintf "TYPEVAR '%s NOT PRESENT IN tvtab." s)
+    | None -> failwith (sprintf "TYPEVAR '%s NOT PRESENT IN tvtab." s) // We know they will be bound since we checked it in the type checker.
   | TypeId (tp_id, abstp_args) -> TypeId (tp_id, List.map (absTypeToType tvtab) abstp_args)
 
 let rec absTypeParamToTypeParam tvtab (Param (pat, abstp)) = Param (pat, absTypeToType tvtab abstp)
@@ -160,8 +149,6 @@ let rec monomorphizeExp (ftab : AbsFunTable)
         Apply (fname', None, Monos_tps es_tps, p)
       else 
         let typed_fname = typedFname fname var_tps'
-          // if tpvars = [] then fname
-          // else typedFname fname var_tps'
         let ftvtab = SymTab.fromList (List.zip tpvars var_tps') 
         calls.Add((fname, var_tps'),(typed_fname, ftvtab))
         Apply (typed_fname, None, Monos_tps es_tps, p)
@@ -206,7 +193,6 @@ and monomorphizeFunArg (calls : FunToNewFun)
 let monomorphizeFunDec (absftab : AbsFunTable)
                        (calls : FunToNewFun)
                        (fname : string)
-                       (var_tps' : Type list) // UNUSED!!!
                        (fname' : string)
                        (tvtab : TypeVarTable)
                        : (MonomorphizedFunDec * FunToNewFun) =
@@ -219,7 +205,6 @@ let monomorphizeFunDec (absftab : AbsFunTable)
     (FunDec (fname', [], rettype', parms', body', fpos), calls)
 
 let monomorphizeProg ((tdecs, fdecs) : TypedProg) : MonomorphizedProg =
-  // HERE WE SHOULD CALL FunDecCheck!
   let absftab = SymTab.fromList (List.map2 (fun (FunDec (fname, _, _, _, _, _)) f -> (fname, f)) fdecs fdecs)
   
   let (mainf, calls) = 
@@ -240,8 +225,8 @@ let monomorphizeProg ((tdecs, fdecs) : TypedProg) : MonomorphizedProg =
     | [] -> mono_fundecs
     | fname'::fns ->
       let calls_as_list = calls |> Seq.map (fun kvp -> (kvp.Key, kvp.Value)) |> Seq.toList
-      let ((fname, tp_args'), (fname', tvtab)) = List.find (fun ((_, _), (f', _)) -> f' = fname') calls_as_list
-      let (mono_fundec, calls') = monomorphizeFunDec absftab calls fname tp_args' fname' tvtab
+      let ((fname, _), (fname', tvtab)) = List.find (fun ((_, _), (f', _)) -> f' = fname') calls_as_list
+      let (mono_fundec, calls') = monomorphizeFunDec absftab calls fname fname' tvtab
       monomorphizeFunCalls (mono_fundecs@[mono_fundec]) calls'
 
   (tdecs, monomorphizeFunCalls [mainf] calls)

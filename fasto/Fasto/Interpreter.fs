@@ -30,7 +30,7 @@ exception MyError of string * Position
 
 type FunTable = SymTab.SymTab<UntypedFunDec>
 type VarTable = SymTab.SymTab<Value>
-type TypeVarTable = SymTab.SymTab<Type> // A type var needs to bind to some CONCRETE Type. (Basically the transitive closure)
+type TypeVarTable = SymTab.SymTab<Type> // A type var needs to bind to some CONCRETE Type
 type ConstantTables = { ttab: TypeTable; ctab: ConsTable; ftab: FunTable}
 (* Build a function table, which associates a function names with function
    declarations. *)
@@ -170,7 +170,7 @@ let bindPattern (pos : Position) (vtab : VarTable) (pat : Pat) (v : Value) : Var
         if (List.length vals) = (List.length pats) then
           List.fold2 bindPatternHelper vtab pats vals // This will catch if any of the dimensions do not fit futher down.
         else
-          reportWrongValuePat "dimensions" pat v pos // IF we have a let (a,b,(c,d,e)) = (1,2,(3,4)) in ... this will result in the error "Bad dimensions for tuple value, pattern was: (c, d, e) but got tuple value: (3, 4)" and some position information.
+          reportWrongValuePat "dimensions" pat v pos
       | _ -> reportWrongValuePat "value" pat v pos
   bindPatternHelper vtab pat v
 
@@ -235,7 +235,7 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
   | TupleLit (l, _, pos) ->
         let els = List.map (fun x -> evalExp(x, vtab, const_tabs, tvtab)) l
         TupleVal els
-  | StringLit(s, pos) -> // POSSIBLE SIMPLY REMOVE THIS <3
+  | StringLit(s, pos) -> 
         let cvs = List.map (fun c -> CharVal c) (Seq.toList s)
         ArrayVal (cvs, Base Char)
   | SumLit (cons, untp_lst_opt, exp_opt, pos) ->
@@ -392,7 +392,6 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
             raise (MyError (sprintf "Costructors have to come in the order they are defined, expected %s but was %s" 
               cons case_cons, pos))
         ) (List.zip cons_lst pat_opt_lst) cons_abstp_opt_lst
-      
 
     // Evaluate the match_exp
     let match_v = evalExp (match_exp, vtab, const_tabs, tvtab)
@@ -420,7 +419,6 @@ let rec evalExp (e : UntypedExp, vtab : VarTable, const_tabs    : ConstantTables
         | None   -> raise (MyError("Call to unknown function "+fid, pos))
   | Let (pat, e1, _, e2, pos) ->
         let res = evalExp(e1, vtab, const_tabs, tvtab)
-        // Now we need to handle the pattern match on the result
         let nvtab = bindLet pos "let" vtab pat res
         evalExp(e2, nvtab, const_tabs, tvtab)
   | Index(a_e, i_e, tp, pos) ->

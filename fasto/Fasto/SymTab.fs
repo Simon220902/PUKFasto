@@ -5,10 +5,11 @@ module SymTab
 open System
 
 (*
-A symbol table is just a list of tuples identifiers and values. This allows for
+A symbol table is just a map of strings to some type 'a. This allows for
 easy shadowing, as a shadowing binding can be quickly placed at the head of the
 list.
 *)
+
 type SymTab<'a> = Map<string, 'a>
 
 let empty () = Map.empty

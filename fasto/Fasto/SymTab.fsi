@@ -7,8 +7,6 @@ active binding is the one made most recently.
 
 module SymTab
   (* A symbol table with values of type 'a. *)
-  //type SymTab<'a> = SymTab of (string * 'a) list    
-  //  when 'a : equality
 
   (* Create an empty symbol table. *)
   val empty : unit -> SymTab<'a> when 'a : equality 

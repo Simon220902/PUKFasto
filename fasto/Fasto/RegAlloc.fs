@@ -220,9 +220,9 @@ let rec conflicts = function
 
 let graph ilist llist callerSaves =
   let rs = Set.union callerSaves (findRegs llist) |> Set.toList
-  if llist = [] then    //CHANGE MADE HERE
-    []                  //CHANGE MADE HERE
-  else                  //CHANGE MADE HERE
+  if llist = [] then    
+    []                  
+  else                  
     List.zip rs (List.map (fun r -> conflicts (ilist, ((List.tail llist)@[Set.empty]), callerSaves, r)) rs)
 
 (* finds move-related registers *)
@@ -451,9 +451,9 @@ let rec registerAlloc (ilist : Instruction list)
     let allocs1 = allocs @ (List.map (fun r -> (r, RN 0)) (Set.toList deadRegs))
     let ilist1 = filterNullMoves ilist allocs1
     let ilist2 = List.concat (List.map (renameReg allocs1) ilist1)
-    if llist = [] then                                          //CHANGE MADE HERE
-      (ilist2, Set.empty, maxreg allocs 0, spilled)             //CHANGE MADE HERE
-    else                                                        //CHANGE MADE HERE
+    if llist = [] then                                          
+      (ilist2, Set.empty, maxreg allocs 0, spilled)             
+    else                                                        
       (ilist2, List.head llist, maxreg allocs 0, spilled)
   with
     | (Not_colourable sr) ->

@@ -12,14 +12,13 @@ open AbSyn
    name or a constant value. *)
 type Propagatee =
     ConstProp of Value
-  | VarProp   of VarName * ((int*Type) list) // VarProp has a list of possible tuple entries (an entry consists of an index and the type of the tuple being indexed into)
-  | TupleProp of Propagatee list * Type // A tuple of any of the above propagatable types
+  | VarProp   of VarName * ((int*Type) list)    // VarProp has a list of possible tuple entries (an entry consists of an index and the type of the tuple being indexed into)
+  | TupleProp of Propagatee list * Type         // A tuple of any of the above propagatable types
   | SumProp   of ConsName * (Propagatee option) * ((Type list) option)
 
 type VarTable = SymTab.SymTab<Propagatee>
 type ConstantTables = { ctab : ConsTable ; ttab : TypeTable}
 
-// COPIED FROM TypeChecker:
 let rec substituteTypeVars tvtab abstp =
   match abstp with
   | Base btp -> Base btp
@@ -191,20 +190,14 @@ let rec copyConstPropFoldExp (const_tabs : ConstantTables)
         match (e1', e2') with
         | (Constant (IntVal v1, _), Constant (IntVal v2, _)) ->
             Constant (BoolVal (v1 = v2), pos)
-        | _ ->
-            if false (* e1' = e2' *)  (* <- this would be unsafe! (why?) *)
-            then Constant (BoolVal true, pos)
-            else Equal (e1', e2', tp, pos)
+        | _ -> Equal (e1', e2', tp, pos)
     | Less (e1, e2, pos) ->
         let e1' = copyConstPropFoldExp' vtable e1
         let e2' = copyConstPropFoldExp' vtable e2
         match (e1', e2') with
         | (Constant (IntVal v1, _), Constant (IntVal v2, _)) ->
             Constant (BoolVal (v1 < v2), pos)
-        | _ ->
-            if false (* e1' = e2' *)  (* <- as above *)
-            then Constant (BoolVal false, pos)
-            else Less (e1', e2', pos)
+        | _ -> Less (e1', e2', pos)
     | If (e1, e2, e3, pos) ->
         let e1' = copyConstPropFoldExp' vtable e1
         match e1' with

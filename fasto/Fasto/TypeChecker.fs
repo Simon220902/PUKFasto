@@ -21,7 +21,7 @@ open AbSyn
 
 (* An exception for reporting type errors. *)
 exception MyError of string * Position
-//                     number of typevaribles, ..., ..., ...
+
 type FunTable = SymTab.SymTab<(FunName list * AbsType * AbsType list * Position)>
 type VarTable = SymTab.SymTab<AbsType>
 type TypeVarTable = SymTab.SymTab<AbsType>
@@ -124,7 +124,6 @@ let makeTypeVarTable ttab fname pos var_tps_opt tp_vars : TypeVarTable =
     else SymTab.fromList (List.zip tp_vars (List.map (removeTypeAlias ttab) var_tps))
   | None -> 
     if tp_vars <> [] then
-    // This needs to be changed if we implement type inference.
       reportError (sprintf "Function %s expects %i type arguments but none were given."
         fname (List.length tp_vars)) pos 
     else SymTab.empty()
@@ -193,7 +192,7 @@ and checkExp  (const_tabs : ConstantTables)
     | TupleLit (exps, _, pos) ->
         let (tps, exps) = (List.map (checkExp const_tabs vtab) exps) |> List.unzip
         (Tuple tps, TupleLit (exps, Tuple tps, pos))
-    | SumLit (cons, untp_args_opt, exp_opt, pos) -> //    of ConsName * (AbsType list) option * Exp<'T> option * Position
+    | SumLit (cons, untp_args_opt, exp_opt, pos) ->
         let abstp_args_opt = Option.map (List.map (fun untp -> untypeToAbsType untp)) untp_args_opt
         // - That the constructor exists.
         let cons_tp_id =

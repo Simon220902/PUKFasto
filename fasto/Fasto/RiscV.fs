@@ -84,7 +84,7 @@ type Instruction =
   | ALIGN   of int         (* align to power of 2. 0 = byte, 2 = word *)
   | BYTE    of int list    (* byte data; list must be non-empty *)
   | WORD    of int list    (* word data; list must be non-empty *)
-  | ADDRS of addr list(* word data; list must be non-empty *)
+  | ADDRS of addr list     (* word data; list must be non-empty *)
 
 (* Legacy mnemomics for MIPS compatibility *)
 (*

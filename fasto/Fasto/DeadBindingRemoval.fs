@@ -146,7 +146,7 @@ let rec removeDeadBindingsInExp (e : MonomorphizedExp) : (bool * DBRtab * Monomo
             let (body_has_io, body_uses, body') = removeDeadBindingsInExp body
             let names = extractNamesFromPattern pat
             let names_used = List.collect (fun name -> match SymTab.lookup name body_uses with Some _ -> [name] | None -> []) names
-            match (names_used, e_has_io) with // I do not know if this is entirely correct.
+            match (names_used, e_has_io) with
                 // The optimized expression will be either
                 | ([], false) -> // just the optimized body (if it doesn't use `name` _and_ `e` does not contain IO)
                   (body_has_io, body_uses, body')
