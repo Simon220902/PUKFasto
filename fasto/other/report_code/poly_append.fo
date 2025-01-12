@@ -1,0 +1,9 @@
+fun ['a] append<<'a>>(['a] a, ['a] b) =
+    map(fn 'a (int i) =>
+            if i < length(a) then a[i]
+            else b[i-length(a)]
+        , iota(length(a)+length(b)))
+fun [char] main () =
+    let i_arr = append<<int>>({1,2,3}, {4,5,6}) in
+    let c_arr = append<<char>>("Hello ", "World!")in
+    c_arr
